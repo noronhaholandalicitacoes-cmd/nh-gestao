@@ -3628,7 +3628,7 @@ function itensAbrir(id){
     + 'O que ficar em branco a NH entende como “não vou cotar”.'
     + (cols.length
         ? ' Este processo é de <b>'+esc(_itRotuloNatureza(d.natureza))+'</b>, então informe também '
-          + '<b>'+esc(cols.map(function(x){return x.rot;}).join('</b> e <b>'))+'</b> por item.'
+          + '<b>'+cols.map(function(x){return esc(x.rot);}).join('</b> e <b>')+'</b> por item.'   /* 28/11/2026: o esc vinha depois do join e mostrava as tags na tela */
         : '')
     + '</div>'
     /* A NH também digita valores aqui pelo lado dela quando o cliente
@@ -4593,6 +4593,11 @@ html,body{max-width:100%;overflow-x:clip}
   .it-voltar{display:inline-flex!important}
   body.light-theme .it-x{background:rgba(0,0,0,.05)!important;border-color:rgba(0,0,0,.12)!important;color:#141414!important}
 }
+
+/* Botão principal da janela (Enviar valores) em laranja — no vidro ele tinha ficado apagado */
+.it-bt.pri,#it-salvar{background:#f97316!important;color:#111!important;border-color:#f97316!important;font-weight:700!important;box-shadow:0 8px 22px rgba(249,115,22,.3)!important}
+.it-bt.pri:hover,#it-salvar:hover{background:#fb8a3c!important}
+.it-bt.pri:disabled,#it-salvar:disabled{opacity:.6}
 
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
