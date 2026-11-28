@@ -4099,7 +4099,7 @@ body.light-theme::before{
 
 /* ── A placa de vidro (o que flutua) ── */
 .header,.stat,.card,.filtros-wrap,.toast,.it-modal,.v-foco,.per-pop,.nh-acesso .ac-card{
-  background:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.06) 100%),var(--s1)!important;
+  background:radial-gradient(520px circle at var(--vd-mx,var(--vd-tx,18%)) var(--vd-my,var(--vd-ty,-20%)),rgba(255,255,255,.10),transparent 60%),linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.06) 100%),var(--s1)!important;
   -webkit-backdrop-filter:var(--vd-blur)!important;backdrop-filter:var(--vd-blur)!important;
   border:1px solid var(--vd-borda)!important;
   box-shadow:inset 0 1px 0 var(--vd-luz),inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.04),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important;
@@ -4323,6 +4323,85 @@ body.light-theme .stat.on .stat-n,body.light-theme .stat[aria-pressed="true"] .s
 body.light-theme .vc-fato,body.light-theme .vc-dados{background:rgba(0,0,0,.025)!important;border:1px solid rgba(0,0,0,.07)!important}
 body.light-theme .filtros-wrap .f-btn,body.light-theme .v-chip,body.light-theme .per-btn{border:1px solid rgba(0,0,0,.08)!important}
 
+/* ═══ DETALHES DO iOS 26 — 28/11/2026 ═══════════════════════════════════ */
+body{--vd-mola:cubic-bezier(.34,1.56,.64,1);--vd-suave:cubic-bezier(.22,1,.36,1)}
+
+/* 4. Cantos concêntricos: o de dentro acompanha o de fora */
+.card{border-radius:26px!important}
+.vc-fato,.vc-dados,.vc-obj,.vc-obj-local,.score-wrap,.viab-completa,.perg,.info-row{border-radius:12px!important}
+.stat{border-radius:22px!important}
+.filtros-wrap{border-radius:24px!important}
+
+/* 2. Cápsula de ações no cabeçalho */
+.vd-acoes{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px;gap:2px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.vd-acoes .hd-btn,.vd-acoes .nh-quem{background:transparent!important;border:0!important;border-radius:999px!important;box-shadow:none!important}
+.vd-acoes .hd-btn{width:34px!important;height:34px!important}
+.vd-acoes .hd-btn:hover,.vd-acoes .nh-quem:hover{background:rgba(255,255,255,.09)!important}
+body.light-theme .vd-acoes{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff}
+body.light-theme .vd-acoes .hd-btn:hover{background:rgba(0,0,0,.05)!important}
+
+/* 3. Cabeçalho que encolhe + borda de rolagem */
+.header{transition:padding .45s var(--vd-suave),margin .45s var(--vd-suave)}
+body.vd-rolou .header{padding-top:7px!important;padding-bottom:7px!important}
+.vd-frase-hd,.vd-frase-hd em{transition:font-size .45s var(--vd-suave),opacity .3s}
+body.vd-rolou .vd-frase-hd{font-size:16px}
+body.vd-rolou .vd-frase-hd em{font-size:19px}
+.nh-selo{transition:transform .45s var(--vd-suave)}
+body.vd-rolou .nh-selo{transform:scale(.8)}
+.logo-info .sub{transition:opacity .3s,max-height .3s;max-height:20px;overflow:hidden}
+body.vd-rolou .logo-info .sub{opacity:0;max-height:0}
+.vd-borda{position:fixed;left:0;right:0;top:0;height:118px;z-index:99;pointer-events:none;opacity:0;transition:opacity .35s;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent);
+  background:linear-gradient(rgba(11,11,12,.75),transparent)}
+body.light-theme .vd-borda{background:linear-gradient(rgba(242,241,239,.8),transparent)}
+body.vd-rolou .vd-borda{opacity:1}
+
+/* 5. Toque com mola */
+button,.f-btn,.v-chip,.per-btn,.stat,.btn-part,.hd-btn,.meta-link,.itens-bt,.arq-bt,.it-bt,.status-pill,.vd-tabbar button{
+  transition:transform .5s var(--vd-mola),background-color .2s,border-color .2s,color .2s,box-shadow .25s!important}
+button:active,.f-btn:active,.v-chip:active,.per-btn:active,.btn-part:active,.hd-btn:active,.meta-link:active,.itens-bt:active,.arq-bt:active,.it-bt:active,.vd-tabbar button:active{
+  transform:scale(.94)!important;transition-duration:.12s!important}
+.stat:active{transform:scale(.97)!important;transition-duration:.12s!important}
+.card-head:active{transform:scale(.995)}
+
+/* 7. Janelas e partes que abrem: nascem com mola */
+@keyframes vdBrota{0%{transform:scale(.12);opacity:0;filter:blur(8px)}55%{opacity:1;filter:blur(0)}100%{transform:scale(1);opacity:1}}
+.vd-brota{animation:vdBrota .55s var(--vd-mola) both}
+@keyframes vdAbre{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.perg-corpo,.viab-completa,.card:not(.recolhido) > .card-acoes,.per-pop{animation:vdAbre .42s var(--vd-mola) both;transform-origin:top center}
+
+/* 1. Barra de filtros flutuante (celular) */
+.vd-tabbar{display:none}
+@media (max-width:760px){
+  #filtros-status{display:none!important}
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  .vd-tabbar{display:flex;position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;
+    gap:2px;padding:5px;border-radius:999px;max-width:calc(100vw - 20px);
+    background:radial-gradient(260px circle at var(--vd-tx,30%) var(--vd-ty,0%),rgba(255,255,255,.12),transparent 60%),rgba(20,20,22,.55);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+    border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 16px 40px rgba(0,0,0,.5);
+    transition:padding .45s var(--vd-mola),gap .45s var(--vd-mola)}
+  .vd-tabbar button{border:0;background:transparent;color:#c4c4cc;font:600 11px 'Geist',sans-serif;padding:7px 10px;border-radius:999px;
+    display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;max-width:120px;white-space:nowrap;overflow:hidden;opacity:1;
+    transition:max-width .45s var(--vd-mola),padding .45s var(--vd-mola),opacity .25s,background-color .2s,transform .5s var(--vd-mola)!important}
+  .vd-tabbar button .n{font-size:16px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
+  .vd-tabbar button.on{background:#f97316;color:#111}
+  .vd-tabbar button.on .n{color:#111}
+  .vd-tabbar.mini{gap:0;padding:4px}
+  .vd-tabbar.mini button:not(.on){max-width:0;padding-left:0;padding-right:0;opacity:0}
+  .vd-tabbar.mini button.on{flex-direction:row;gap:7px;padding:8px 16px}
+  body.light-theme .vd-tabbar{background:rgba(255,255,255,.72);border-color:rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(0,0,0,.14)}
+  body.light-theme .vd-tabbar button{color:#52525b}
+  body.light-theme .vd-tabbar button .n{color:#141414}
+  body.light-theme .vd-tabbar button.on .n{color:#111}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .vd-brota,.perg-corpo,.viab-completa,.card:not(.recolhido) > .card-acoes,.per-pop{animation:none!important}
+}
+
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
 
@@ -4340,6 +4419,128 @@ body.light-theme .filtros-wrap .f-btn,body.light-theme .v-chip,body.light-theme 
 @media (prefers-reduced-motion:reduce){body::before{animation:none}}
 
 </style>
+<script id="vidro-liquido-js">
+/* ═══ VIDRO LÍQUIDO — interações no estilo iOS 26 (28/11/2026) ═══════════
+   Pedido do cliente: "quero todas" (os detalhes da linguagem do iOS 26).
+   Só aparência e movimento; nenhuma regra do Viabilidade muda.
+     1. Barra de filtros flutuante embaixo (celular), que encolhe ao rolar
+     2. Botões do cabeçalho agrupados numa cápsula
+     3. Cabeçalho que encolhe ao rolar + borda de rolagem desfocada
+     6. Brilho do vidro que segue o mouse e a inclinação do celular
+     7. Janela de itens que "nasce" do botão tocado
+   (4 e 5 — cantos concêntricos e toque com mola — são só CSS.) */
+(function () {
+  'use strict';
+  if (window.__vdLiquido) return;
+  window.__vdLiquido = true;
+
+  /* 2. Cápsula de ações do cabeçalho */
+  function capsula() {
+    var sair = document.getElementById('btn-sair');
+    if (sair && sair.parentElement) sair.parentElement.classList.add('vd-acoes');
+  }
+
+  /* 3. Borda de rolagem: faixa desfocada sob o cabeçalho */
+  var borda = document.createElement('div');
+  borda.className = 'vd-borda';
+  borda.setAttribute('aria-hidden', 'true');
+
+  /* 1. Barra de filtros flutuante (aparece só no celular, pelo CSS) */
+  var FILTROS = [['pendente', 'Pendentes'], ['analise', 'Em análise'], ['sim', 'Participar'], ['nao', 'Recusados'], ['todos', 'Todos']];
+  var tab = document.createElement('nav');
+  tab.className = 'vd-tabbar';
+  tab.setAttribute('aria-label', 'Filtrar processos');
+  tab.innerHTML = FILTROS.map(function (f) {
+    return '<button type="button" data-f="' + f[0] + '"><span class="n"></span><span class="t">' + f[1] + '</span></button>';
+  }).join('');
+  tab.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (tab.classList.contains('mini') && !b.classList.contains('on')) return;
+    if (tab.classList.contains('mini')) { tab.classList.remove('mini'); return; }
+    if (typeof setFiltroStatus === 'function') {
+      setFiltroStatus(b.getAttribute('data-f'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    sincronizar();
+  });
+  function sincronizar() {
+    var f = typeof FILTRO_STATUS !== 'undefined' ? FILTRO_STATUS : '';
+    tab.querySelectorAll('button').forEach(function (b) {
+      var k = b.getAttribute('data-f');
+      b.classList.toggle('on', k === f);
+      var st = document.querySelector('#filtros-status .stat[data-f="' + k + '"] .stat-n');
+      b.querySelector('.n').textContent = st ? st.textContent.trim() : '';
+    });
+  }
+
+  /* 3 + 1. Rolagem: cabeçalho compacto e barra que encolhe descendo */
+  var ultimoY = 0, pedido = false;
+  function rolar() {
+    pedido = false;
+    var y = window.scrollY || 0;
+    document.body.classList.toggle('vd-rolou', y > 24);
+    if (y > ultimoY + 6 && y > 140) tab.classList.add('mini');
+    else if (y < ultimoY - 6 || y < 140) tab.classList.remove('mini');
+    ultimoY = y;
+  }
+  window.addEventListener('scroll', function () { if (!pedido) { pedido = true; requestAnimationFrame(rolar); } }, { passive: true });
+
+  /* 6. Brilho que segue o mouse (computador) e a inclinação (Android).
+     No iPhone o giroscópio exige pedir permissão — não pedimos, para não
+     assustar o cliente com um aviso do sistema; lá o brilho fica fixo. */
+  var VIDROS = '.header,.stat,.card,.filtros-wrap,.it-modal,.vd-tabbar,.ac-form';
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var el = e.target.closest && e.target.closest(VIDROS);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    el.style.setProperty('--vd-mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    el.style.setProperty('--vd-my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  }, { passive: true });
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+    var raiz = document.documentElement;
+    window.addEventListener('deviceorientation', function (e) {
+      if (e.gamma == null) return;
+      var g = Math.max(-30, Math.min(30, e.gamma)), b = Math.max(-30, Math.min(30, (e.beta || 0) - 45));
+      raiz.style.setProperty('--vd-tx', (50 + g * 1.6).toFixed(1) + '%');
+      raiz.style.setProperty('--vd-ty', (20 + b * 1.6).toFixed(1) + '%');
+    }, { passive: true });
+  }
+
+  /* 7. A janela dos itens nasce do ponto tocado */
+  var ultimoToque = null;
+  document.addEventListener('pointerdown', function (e) { ultimoToque = { x: e.clientX, y: e.clientY }; }, true);
+  function vigiarJanela() {
+    var mo = document.getElementById('mo-itens');
+    if (!mo) return;
+    new MutationObserver(function () {
+      if (mo.style.display !== 'flex') return;
+      var m = mo.querySelector('.it-modal');
+      if (!m) return;
+      requestAnimationFrame(function () {
+        var r = m.getBoundingClientRect();
+        var p = ultimoToque || { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        m.style.transformOrigin = Math.round(p.x - r.left) + 'px ' + Math.round(p.y - r.top) + 'px';
+        m.classList.remove('vd-brota'); void m.offsetWidth; m.classList.add('vd-brota');
+      });
+    }).observe(mo, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  function iniciar() {
+    capsula();
+    document.body.appendChild(borda);
+    document.body.appendChild(tab);
+    var fs = document.getElementById('filtros-status');
+    if (fs) new MutationObserver(sincronizar).observe(fs, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+    sincronizar();
+    vigiarJanela();
+    rolar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+
+</script>
 </body>
 </html>
 
