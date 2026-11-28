@@ -1,4 +1,4 @@
-const CACHE = 'nh-viabilidade-v5';
+const CACHE = 'nh-viabilidade-v6';
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(['./viabilidade.html']); }).catch(function(){}));
   self.skipWaiting();

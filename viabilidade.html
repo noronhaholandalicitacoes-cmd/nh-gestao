@@ -994,6 +994,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
       <div class="ac-anel ac-a1"></div><div class="ac-anel ac-a2"></div><div class="ac-anel ac-a3"></div>
       <div class="ac-marca">NH</div>
     </div>
+    <div class="vd-frase">Uma nova forma de <em>licitar.</em></div>
     <div class="ac-tit">Análise de <span class="grad">Viabilidade</span></div>
     <div class="ac-sub">Entre com o WhatsApp cadastrado para ver<br>os processos das suas empresas</div>
     <!-- FORMULÁRIO DE VERDADE — 27/08/2026.
@@ -1031,6 +1032,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
       <div class="sub" id="hd-sub">Análise de Viabilidade</div>
     </div>
   </div>
+  <div class="vd-frase-hd">Uma nova forma de <em>licitar.</em></div>
   <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
     <div class="badge-pend" id="badge-pend">...</div>
     <button class="hd-btn" id="btn-sino" onclick="ativarNotificacoes()" title="Ativar notificações no celular" style="display:none">🔕</button>
@@ -2595,6 +2597,26 @@ function _empTxt(c){
   return (.299*r+.587*g+.114*b) > 150 ? '#111' : '#fff';
 }
 
+/* ═══ ÍCONES DE TRAÇO E NOMES — 28/11/2026 ════════════════════════════
+   Os emojis (📦 📍 📄 💰 💬 ✅ ❌ 🔍) mudavam de cor e de desenho em cada
+   celular e destoavam do vidro preto fosco. Agora são ícones de traço
+   fino, todos iguais, na cor do texto. */
+var VD_ICO={
+  caixa:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+  pino:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+  moeda:'<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.6c-.5-1-1.5-1.6-2.6-1.6-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.6-2.6-1.6M12 6.4V8M12 16v1.6"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  lupa:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>'
+};
+function vdIco(n){return '<svg class="vd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(VD_ICO[n]||'')+'</svg>';}
+/* "BRUNO OLIVEIRA" → "Bruno Oliveira" (MAIÚSCULAS pareciam grito). */
+function vdNome(s){
+  return String(s||'').toLowerCase().replace(/(^|[\s\/&-])([a-zà-ÿ])/g,function(m,a,b){return a+b.toUpperCase();})
+    .replace(/ (Da|De|Do|Das|Dos|E) /g,function(m){return m.toLowerCase();});
+}
 function renderCard(d){
   var arr=d.arr;
   var id=d.id;
@@ -2646,7 +2668,7 @@ function renderCard(d){
     else if(dias<=3){cls='pz-urg';txt='Faltam '+dias+' dias';}
     else if(dias<=7){cls='pz-med';txt='Faltam '+dias+' dias';}
     else{cls='pz-ok';txt='Faltam '+dias+' dias';}
-    tagPrazo='<span class="prazo-tag '+cls+'" title="Sessão em '+dd+hr+'">'+txt+' · '+dd+'</span>';
+    tagPrazo='<span class="prazo-tag '+cls+'" title="Sessão em '+dd+hr+'">'+txt+'</span>';
   }
 
   /* ⚠️ CARTÃO REORGANIZADO — 03/10/2026.
@@ -2659,6 +2681,12 @@ function renderCard(d){
        4. o objeto, e logo abaixo edital + planilha
        5. a análise da IA, com risco e CAPAG JUNTO da nota
        6. "Sua decisão": prioridade à vista + três botões iguais */
+  function _vdSessao(a){
+    var dt=dataSessao(a); if(!dt) return '—';
+    var t=('0'+dt.getDate()).slice(-2)+'/'+('0'+(dt.getMonth()+1)).slice(-2);
+    if(dt.getHours()||dt.getMinutes()) t+=' · '+('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
+    return t;
+  }
   var fato = function(rot, valor, cls){
     return '<div class="vc-fato' + (cls ? ' ' + cls : '') + '"><span>' + rot + '</span><b>' + valor + '</b></div>';
   };
@@ -2683,23 +2711,27 @@ function renderCard(d){
     '</div>'+
     '<div class="vc-fatos" onclick="if(document.getElementById(\'card-'+id+'\').classList.contains(\'recolhido\'))vcAlternar(\''+id+'\')">'+
       fato('Valor estimado', val>0?fmtMoeda(val):'Não informado', 'destaque')+
-      fato('Município / UF', mun?esc(mun):'—')+
-      fato('Responsável', resp?esc(resp):'—')+
+      /* 28/11/2026: "Município / UF" repetia o título e a data aparecia três
+         vezes. Agora o quadro é a SESSÃO (dia e hora); o município fica para
+         quando o card está aberto. */
+      fato('Sessão', _vdSessao(arr))+
+      fato('Responsável', resp?esc(vdNome(arr[9])):'—')+
+      fato('Município / UF', mun?esc(mun):'—', 'so-aberto')+
     '</div>'+
     /* Objeto com corpo próprio (03/10/2026): era texto cinza solto entre
        os quadros e os botões — "perdido, sem vida". Agora é um bloco com
        título, texto legível, "ver tudo" para objeto longo e o local de
        execução num selo, onde o olho encontra. */
     ((obj||(local&&local!==mun))?'<div class="vc-obj">'+
-      '<div class="vc-obj-cab"><span class="vc-obj-ic">📦</span>Objeto da licitação</div>'+
+      '<div class="vc-obj-cab"><span class="vc-obj-ic">'+vdIco('caixa')+'</span>Objeto da licitação</div>'+
       (obj?'<p class="vc-obj-txt'+(obj.length>220?' longo':'')+'" id="vobj-'+id+'">'+esc(obj)+'</p>'+
         (obj.length>220?'<button type="button" class="vc-obj-mais" onclick="vcObjeto(\''+id+'\',this)">Ver objeto completo ▾</button>':''):'')+
-      (local&&local!==mun?'<div class="vc-obj-local"><span class="vc-obj-ic">📍</span><span><i>Local de execução / entrega</i><b>'+esc(local)+'</b></span></div>':'')+
+      (local&&local!==mun?'<div class="vc-obj-local"><span class="vc-obj-ic">'+vdIco('pino')+'</span><span><i>Local de execução / entrega</i><b>'+esc(local)+'</b></span></div>':'')+
     '</div>':'')+
     /* Edital e planilha lado a lado: os dois são "o que preciso
        ler/preencher antes de decidir". */
     '<div class="vc-links card-links">'+
-      (linkPub?'<a href="'+esc(linkPub)+'" target="_blank" rel="noopener" class="meta-link" onclick="event.stopPropagation()">📄 Consultar Edital / TR</a>':'')+
+      (linkPub?'<a href="'+esc(linkPub)+'" target="_blank" rel="noopener" class="meta-link vd-tile" onclick="event.stopPropagation()"><span class="itens-bt-ic">'+vdIco('doc')+'</span><span class="itens-bt-txt"><b>Edital e TR</b><i>Abrir o documento do órgão</i></span><span class="itens-bt-seta">›</span></a>':'')+
       renderItens(id)+
     '</div>'+
     '<div class="score-wrap">'+
@@ -2726,9 +2758,9 @@ function renderCard(d){
       /* Faixa "Responda até…" retirada a pedido do cliente (05/10/2026). */
       '<div class="btns-part">'+
         '<button class="btn-part'+(isSim(part)?' on-sim':'')+'" onclick="selecionarVoto(\''+id+'\',\'SIM\')">'+
-          (isSim(part)?'✅ Vou participar':'✅ Participar')+'</button>'+
-        '<button class="btn-part'+(isNao(part)?' on-nao':'')+'" onclick="selecionarVoto(\''+id+'\',\'NÃO\')">❌ Não<span class="bp-longo">&nbsp;participar</span></button>'+
-        '<button class="btn-part'+(isAnalise(part)?' on-analise':'')+'" onclick="selecionarVoto(\''+id+'\',\'EM ANÁLISE\')">🔍 <span class="bp-longo">Em&nbsp;</span>análise</button>'+
+          vdIco('check')+'<span class="bp-rot">'+(isSim(part)?'Vou participar':'Participar')+'</span></button>'+
+        '<button class="btn-part'+(isNao(part)?' on-nao':'')+'" onclick="selecionarVoto(\''+id+'\',\'NÃO\')">'+vdIco('x')+'<span class="bp-rot">Não<span class="bp-longo"> participar</span></span></button>'+
+        '<button class="btn-part'+(isAnalise(part)?' on-analise':'')+'" onclick="selecionarVoto(\''+id+'\',\'EM ANÁLISE\')">'+vdIco('lupa')+'<span class="bp-rot"><span class="bp-longo">Em </span>análise</span></button>'+
       '</div>'+
       '<div class="voto-status" id="vst-'+id+'">'+_votoStatusHtml(id, part)+'</div>'+
       /* Justificativa e "Dúvida para a NH" eram dois campos para a mesma
@@ -2885,7 +2917,7 @@ function _pintarVoto(id, valor){
   if(isSim(valor)) bts[0].classList.add('on-sim');
   else if(isNao(valor)) bts[1].classList.add('on-nao');
   else if(isAnalise(valor)) bts[2].classList.add('on-analise');
-  if(bts[0]) bts[0].textContent = isSim(valor) ? '✅ Vou participar' : '✅ Participar';
+  if(bts[0]){ var _r = bts[0].querySelector('.bp-rot'); if(_r) _r.textContent = isSim(valor) ? 'Vou participar' : 'Participar'; else bts[0].textContent = isSim(valor) ? 'Vou participar' : 'Participar'; }
 
   var pill = card.querySelector('.status-pill');
   if(pill) pill.outerHTML = _pillHtml(valor);
@@ -2970,7 +3002,7 @@ function _perguntaHtml(id){
   if(novaResposta) selos += '<em class="perg-selo nova">NH respondeu</em>';
   else if(aguardando) selos += '<em class="perg-selo esp">aguardando resposta</em>';
   var cab = '<button type="button" class="perg-cab" onclick="pergAlternar(\'' + id + '\')" aria-expanded="' + aberto + '">' +
-      '<span>💬 Conversa com a NH</span>' +
+      '<span>' + vdIco('chat') + ' Conversa com a NH</span>' +
       (total ? '<i class="perg-n">' + total + '</i>' : '<i class="perg-dica">dúvida, justificativa ou arquivo</i>') +
       selos + '<span class="perg-seta">' + (aberto ? '▴' : '▾') + '</span>' +
     '</button>';
@@ -3495,7 +3527,7 @@ function renderItens(id){
     if(!temTR) return '';
     return '<div class="itens-bt itens-vazio" title="Processo '+esc(String(id))+
         ' — a NH ainda não preparou a lista de itens deste processo">'+
-      '<span class="itens-bt-ic">💰</span>'+
+      '<span class="itens-bt-ic">'+vdIco('moeda')+'</span>'+
       '<span class="itens-bt-txt"><b>Preços mínimos por item</b>'+
         '<i>a NH ainda está preparando a lista de itens</i></span>'+
     '</div>';
@@ -3517,7 +3549,7 @@ function renderItens(id){
      que não dizia o que se preenche ali. */
   return '<button type="button" class="itens-bt'+estado+'" '+
       'onclick="itensAbrir(\''+esc(id)+'\')">'+
-    '<span class="itens-bt-ic">'+(n >= itens.length ? '✅' : '💰')+'</span>'+
+    '<span class="itens-bt-ic">'+vdIco(n >= itens.length ? 'check' : 'moeda')+'</span>'+
     '<span class="itens-bt-txt">'+
       '<b>Preços mínimos por item</b>'+
       '<i>'+ (n
@@ -4036,6 +4068,563 @@ if(typeof nhFiltrosCompactos==='function'){
     {sel:'#filtros-emp',item:'.f-btn',rotulo:'Empresa',esconder:function(b){return b.previousElementSibling;}}
   ]);
 }
+</script>
+<!-- ═══ VISUAL VIDRO LÍQUIDO (preto fosco + laranja) — no ar desde 28/11/2026.
+     Fonte de verdade: este arquivo. (vidro-liquido.css/.js na pasta são a
+     origem, para levar o mesmo visual ao Portal e ao Gestão.) -->
+<style id="vidro-liquido">
+/* ═══ VIDRO LÍQUIDO — prévia do novo visual (28/11/2026) ════════════════
+   Pedido do cliente: "gostei do vidro líquido" (linguagem da Apple, iOS
+   26 / macOS Tahoe). Esta camada só troca a APARÊNCIA: entra por cima do
+   CSS do Viabilidade, sem mexer em nenhuma função. Quem gera a página de
+   teste é o gerar-vidro.js (viabilidade.html + esta camada).
+   Ideia: fundo de cores vivas e os blocos (cabeçalho, indicadores,
+   cards, filtros, janelas) como placas de vidro fosco flutuando por cima,
+   com fio de luz na borda de cima e cantos bem redondos. */
+
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
+
+/* ── Cores: as superfícies viram vidro (translúcidas) ── */
+body{
+  --nh:#f97316; --nh2:#fb923c;
+  --s1:rgba(18,18,20,.45); --s2:rgba(255,255,255,.04); --s3:rgba(255,255,255,.08);
+  --b1:rgba(255,255,255,.10); --b2:rgba(255,255,255,.16);
+  --t1:#f4f4f5; --t2:#b4b4bb; --t3:#85858e;
+  --vd-borda:rgba(255,255,255,.14); --vd-luz:rgba(255,255,255,.34);
+  --vd-sombra:0 18px 50px rgba(0,0,0,.45);
+  --vd-blur:blur(22px) saturate(180%) brightness(1.1);
+  font-family:'Geist',system-ui,-apple-system,sans-serif!important;
+  background:#0c0c0d!important;
+}
+body.light-theme{
+  --s1:rgba(255,255,255,.62); --s2:rgba(255,255,255,.5); --s3:rgba(255,255,255,.75);
+  --b1:rgba(255,255,255,.75); --b2:rgba(255,255,255,.9);
+  --t1:#141414; --t2:#3f3f46; --t3:#71717a;
+  --vd-borda:rgba(255,255,255,.85); --vd-luz:rgba(255,255,255,.95);
+  --vd-sombra:0 14px 40px rgba(0,0,0,.08);
+  background:#f2f1ef!important;
+}
+
+/* Fonte: Geist em tudo (o CSS antigo fixava Outfit em vários lugares) */
+body,body button,body input,body select,body textarea,body .card,body .stat,body .header{font-family:'Geist',system-ui,-apple-system,sans-serif!important}
+.v-busca{background:transparent!important;border:0!important}
+
+/* ── Fundo: malha de cores vivas, fixa ── */
+#nhd-atmosfera{display:none!important}
+body::before{
+  content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.55) 0,transparent 70%),
+    radial-gradient(22% 24% at 72% 22%,rgba(249,115,22,.32) 0,transparent 70%),
+    radial-gradient(26% 30% at 30% 62%,rgba(234,88,12,.30) 0,transparent 70%),
+    radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.38) 0,transparent 70%),
+    radial-gradient(18% 16% at 55% 96%,rgba(255,255,255,.06) 0,transparent 70%),
+    #0b0b0c!important;
+  animation:vdMalha 40s ease-in-out infinite alternate;
+}
+body.light-theme::before{
+  background:
+    radial-gradient(45% 40% at 0% 0%,rgba(249,115,22,.16) 0,transparent 70%),
+    radial-gradient(40% 40% at 100% 100%,rgba(249,115,22,.10) 0,transparent 70%),
+    #f2f1ef!important;
+}
+@keyframes vdMalha{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-3%,2%) scale(1.06)}}
+
+/* ── A placa de vidro (o que flutua) ── */
+.header,.stat,.card,.filtros-wrap,.toast,.it-modal,.v-foco,.per-pop,.nh-acesso .ac-card{
+  background:radial-gradient(520px circle at var(--vd-mx,var(--vd-tx,18%)) var(--vd-my,var(--vd-ty,-20%)),rgba(255,255,255,.10),transparent 60%),linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.06) 100%),var(--s1)!important;
+  -webkit-backdrop-filter:var(--vd-blur)!important;backdrop-filter:var(--vd-blur)!important;
+  border:1px solid var(--vd-borda)!important;
+  box-shadow:inset 0 1px 0 var(--vd-luz),inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.04),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important;
+}
+/* Só estes precisam de posição relativa (fio de luz/brilho). Cabeçalho é
+   sticky e aviso/calendário são fixos/absolutos — não mexer neles. */
+.stat,.card,.filtros-wrap{position:relative}
+.header{position:sticky!important}
+
+/* Cabeçalho: cápsula flutuante */
+.header{
+  margin:10px 12px 0;border-radius:26px!important;top:10px!important;
+  padding:12px 16px!important;padding-top:calc(12px + env(safe-area-inset-top))!important;
+}
+/* (etiqueta "Prévia do novo visual" retirada ao subir, 28/11/2026) */
+.logo-mark{border-radius:14px!important;box-shadow:0 6px 18px rgba(0,0,0,.25)!important}
+.logo-info .title{font-weight:700!important;letter-spacing:-.02em}
+.logo-info .sub{text-transform:none!important;letter-spacing:0!important;font-weight:500!important}
+
+/* Indicadores (Total, Pendentes...) */
+.stat{border-radius:24px!important;overflow:hidden}
+.stat::before{display:none!important}
+.stat .stat-l{text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:12.5px!important}
+.stat .stat-n{font-family:'Geist',sans-serif!important;font-weight:700!important;letter-spacing:-.03em;color:#fff!important}
+body.light-theme .stat .stat-n{color:#141026!important}
+/* A cor do indicador vira um ponto ao lado do nome, em vez de pintar o número */
+.stat .stat-l::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:currentColor;opacity:.9}
+.stat.s-t .stat-l::before{background:#f97316}.stat.s-p .stat-l::before{background:#a1a1aa}.stat.s-a .stat-l::before{background:#fbbf24}.stat.s-s .stat-l::before{background:#4ade80}.stat.s-n .stat-l::before{background:#f87171}
+.stat.on,.stat[aria-pressed="true"]{background:rgba(10,10,12,.78)!important;border-color:rgba(255,255,255,.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 0 1px rgba(255,255,255,.25),var(--vd-sombra)!important}
+.stat.on .stat-l,.stat[aria-pressed="true"] .stat-l{color:#fff!important}
+.stat.on .stat-n,.stat[aria-pressed="true"] .stat-n{color:#fff!important}
+body.light-theme .stat.on .stat-n,body.light-theme .stat[aria-pressed="true"] .stat-n{color:#9a3412!important}
+
+/* Cards dos processos */
+.card{border-radius:28px!important;overflow:hidden}
+.card:hover{transform:translateY(-2px)}
+.card::before{opacity:.9}
+.vc-fato,.vc-dados,.vc-obj-local,.meta-tag,.info-row,.perg,.perg-msg,.score-wrap,.viab-completa{
+  background:rgba(255,255,255,.035)!important;border-color:rgba(255,255,255,.08)!important;border-radius:16px!important
+}
+body.light-theme .vc-fato,body.light-theme .vc-dados,body.light-theme .vc-obj-local,body.light-theme .meta-tag,
+body.light-theme .info-row,body.light-theme .perg,body.light-theme .perg-msg,body.light-theme .score-wrap,body.light-theme .viab-completa{
+  background:rgba(255,255,255,.5)!important;border-color:rgba(255,255,255,.8)!important
+}
+
+/* Filtros, busca e etiquetas: cápsulas */
+.filtros-wrap{border-radius:24px!important}
+.f-btn,.v-chip,.per-btn,.status-pill,.tag-resp,.prazo-tag,.badge-risco,.badge-capag,.badge-pend,.itens-bt,.arq-bt,.it-bt,.hd-btn{
+  border-radius:999px!important
+}
+.f-btn,.v-chip,.per-btn,.itens-bt,.arq-bt,.it-bt{
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important
+}
+.f-btn.on,.v-chip.on,.per-btn.on{background:#f97316!important;color:#111!important;border-color:transparent!important}
+body.light-theme .f-btn,body.light-theme .v-chip,body.light-theme .per-btn,body.light-theme .itens-bt,body.light-theme .arq-bt,body.light-theme .it-bt{
+  background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.9)!important
+}
+body.light-theme .f-btn.on,body.light-theme .v-chip.on,body.light-theme .per-btn.on{background:#f97316!important;color:#fff!important}
+.v-busca input,#v-busca{
+  border-radius:999px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur)
+}
+body.light-theme .v-busca input,body.light-theme #v-busca{background:rgba(255,255,255,.6)!important;border-color:rgba(255,255,255,.95)!important}
+
+/* Decisão SIM / NÃO / Em análise: botões grandes de vidro */
+.btn-part{border-radius:18px!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn-salvar,.perg-enviar{border-radius:999px!important}
+.just-area,textarea,input[type=text],input[type=number],select{border-radius:16px!important}
+
+/* Janelas (itens do TR etc.) e avisos */
+.it-ov{background:rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.it-modal{border-radius:30px!important}
+.toast{border-radius:999px!important;color:var(--t1)!important}
+.v-foco{border-radius:20px!important}
+
+/* Fio de luz na quina de cima, mais forte no canto esquerdo (como vidro sob uma lâmpada) */
+.header::before,.filtros-wrap::before,.it-modal::before{
+  content:"";position:absolute;left:18px;right:40%;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)
+}
+.stat::after{background:radial-gradient(300px circle at var(--nhd-mx,30%) var(--nhd-my,0%),rgba(255,255,255,.16),transparent 60%)!important;opacity:1!important}
+
+
+/* ═══ Respiro e cor sobre cor — 28/11/2026 (pedido do cliente) ═══════════
+   · Nada de texto colorido sobre fundo colorido: etiquetas viram vidro
+     neutro; a cor fica só no texto/pontinho. Nome da empresa e valores
+     em branco — laranja é para ação.
+   · Respiro: mais margem dentro do card e entre as linhas. */
+.card::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.6) 18%,rgba(255,255,255,.10) 65%,transparent)!important;height:1px!important}
+.card-head{padding:22px 24px 14px 26px!important}
+.vc-topo{gap:10px!important;row-gap:8px!important}
+.card-emp{color:#f4f4f5!important;letter-spacing:.01em!important}
+body.light-theme .card-emp{color:#141414!important}
+.card-licit{margin-top:14px!important;font-size:17px!important;line-height:1.45!important;font-weight:600!important;letter-spacing:-.01em}
+.vc-fatos{padding:6px 24px 22px 26px!important;gap:12px!important}
+.vc-fato{padding:14px 16px!important}
+.vc-fato span{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:500!important;color:var(--t3)!important;display:block;margin-bottom:5px}
+.vc-fato b{font-size:15px!important;font-weight:600!important;color:#f4f4f5!important}
+body.light-theme .vc-fato b{color:#141414!important}
+.prazo-tag,.status-pill,.badge-risco,.badge-capag,.tag-resp,.meta-tag{
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;
+  padding:6px 12px!important;font-weight:600!important
+}
+body.light-theme .prazo-tag,body.light-theme .status-pill,body.light-theme .badge-risco,body.light-theme .badge-capag,body.light-theme .tag-resp,body.light-theme .meta-tag{
+  background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.08)!important
+}
+.prazo-tag{color:#e4e4e7!important}
+.prazo-tag.pz-urg,.prazo-tag.pz-hoje{color:#fdba74!important}
+.status-pill{color:#e4e4e7!important}
+body.light-theme .prazo-tag,body.light-theme .status-pill{color:#3f3f46!important}
+.stat{padding:18px 20px!important}
+.filtros-wrap{padding:16px 18px!important}
+
+
+/* Parte aberta do card (28/11/2026): sem azul (fora da paleta), sem
+   rótulos em MAIÚSCULAS, e decisão em vidro neutro — a cor só no ícone e
+   na escolha feita (aí o botão acende). */
+.card *{text-transform:none!important}
+.vc-obj{border-color:rgba(255,255,255,.12)!important;background:rgba(255,255,255,.035)!important}
+.vc-obj-mais,.vc-obj-cab,.meta-link,.itens-link{color:#fdba74!important}
+.meta-link{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:999px!important}
+body.light-theme .vc-obj-mais,body.light-theme .vc-obj-cab,body.light-theme .meta-link,body.light-theme .itens-link{color:#c2410c!important}
+.btn-part,.btn-part:nth-child(1),.btn-part:nth-child(2),.btn-part:nth-child(3),.btn-part:first-child{
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.14)!important;color:#f4f4f5!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;font-weight:600!important
+}
+body.light-theme .btn-part,body.light-theme .btn-part:nth-child(1),body.light-theme .btn-part:nth-child(2),body.light-theme .btn-part:nth-child(3),body.light-theme .btn-part:first-child{
+  background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.1)!important;color:#141414!important
+}
+.btn-part:hover{border-color:rgba(255,255,255,.3)!important}
+.btn-part.on-sim,.btn-part:first-child.on-sim{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;box-shadow:0 8px 22px rgba(22,163,74,.28)!important}
+.btn-part.on-nao{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important;box-shadow:0 8px 22px rgba(220,38,38,.28)!important}
+.btn-part.on-analise{background:#f97316!important;border-color:#f97316!important;color:#111!important;box-shadow:0 8px 22px rgba(249,115,22,.3)!important}
+
+
+/* ═══ FUNDO NH, ANÉIS E FRASE — 28/11/2026 ══════════════════════════════
+   Pedido: fundo preto fosco com o NH grande em relevo, sem palavra; o
+   vidro precisava de algo atrás para aparecer — as quinas das letras, com
+   fio de luz laranja, ficam desfocadas através das placas. Anéis da logo
+   em laranja e branco (saíram o roxo e o azul). Frase da marca: “Uma nova
+   forma de licitar.” no cabeçalho e na tela de entrada. */
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url('fundo-nh.svg?v=5') center/cover no-repeat;opacity:.9
+}
+body.light-theme::after{opacity:.08;filter:invert(1)}
+
+/* Anéis: arcos finos com rastro de luz (cometa), laranja e branco */
+.nh-selo-anel,.ac-anel{border:0!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px))}
+.nh-selo-anel.a1,.ac-a1{background:conic-gradient(from 0deg,transparent 0 55%,rgba(249,115,22,.15) 70%,#f97316 96%,#ffd3b0 100%)!important}
+.nh-selo-anel.a2,.ac-a2{background:conic-gradient(from 180deg,transparent 0 62%,rgba(255,255,255,.08) 75%,rgba(255,255,255,.85) 100%)!important}
+.nh-selo-anel.a3,.ac-a3{background:conic-gradient(from 90deg,transparent 0 70%,rgba(249,115,22,.10) 80%,rgba(251,146,60,.7) 100%)!important}
+.ac-anel{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.nh-selo .logo-mark{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.4)!important}
+
+/* A frase */
+.vd-frase,.vd-frase-hd{font-family:'Geist',sans-serif;font-weight:300;letter-spacing:-.02em;color:#f4f4f5}
+.vd-frase em,.vd-frase-hd em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;color:#f97316;letter-spacing:0}
+body.light-theme .vd-frase,body.light-theme .vd-frase-hd{color:#141414}
+.vd-frase-hd{flex:1;text-align:center;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding:0 12px}
+.vd-frase-hd em{font-size:26px}
+.vd-frase{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:6px 0 18px;text-align:center}
+.vd-frase em{font-size:1.12em}
+.vd-frase::after{content:"";display:block;width:64%;height:1px;margin:14px auto 0;
+  background:linear-gradient(90deg,transparent,rgba(249,115,22,.9),transparent)}
+@media (max-width:900px){.vd-frase-hd{display:none}}
+
+
+/* Tela de entrada no padrão novo (28/11/2026) */
+.nh-acesso,#login-screen.nh-acesso,body.light-theme #login-screen.nh-acesso{background:transparent!important}
+.nh-acesso .ac-bg{display:none!important}
+.nh-acesso::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url('fundo-nh.svg?v=5') center/cover no-repeat,radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.28),transparent 70%),radial-gradient(35% 35% at 92% 90%,rgba(249,115,22,.2),transparent 70%),#0b0b0c}
+body.light-theme .nh-acesso::before{background:radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.14),transparent 70%),#f2f1ef}
+.nh-acesso > *{position:relative;z-index:1}
+.ac-form{
+  background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,.02) 60%,rgba(255,255,255,.06) 100%),rgba(22,22,24,.42)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid rgba(255,255,255,.14)!important;border-radius:28px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(0,0,0,.35),0 24px 60px rgba(0,0,0,.5)!important
+}
+.ac-campo label{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;font-weight:500!important}
+.ac-campo input{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;color:#f4f4f5!important;border-radius:14px!important}
+.ac-campo input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #1a1a1c inset!important;-webkit-text-fill-color:#f4f4f5!important}
+.ac-btn{background:#f97316!important;color:#111!important;border-radius:999px!important;font-weight:600!important;box-shadow:0 10px 28px rgba(249,115,22,.35)!important}
+.ac-btn:hover{background:#fb8a3c!important}
+.ac-tit{font-size:18px!important;font-weight:500!important;color:#b4b4bb!important;letter-spacing:0!important}
+.ac-tit .grad{background:none!important;-webkit-text-fill-color:#f4f4f5!important;color:#f4f4f5!important}
+.ac-badge{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;text-transform:none!important;letter-spacing:0!important}
+/* Telas largas: a frase entra logo abaixo da logo (a grade tinha 4 linhas de conteúdo; agora 5) */
+@media (min-width:900px){
+  .ac-hero{grid-template-rows:1fr auto auto auto auto auto 1fr!important}
+  .ac-hero .ac-logo{grid-row:2!important}
+  .ac-hero .vd-frase{grid-row:3!important;grid-column:1!important}
+  .ac-hero .ac-tit{grid-row:4!important}
+  .ac-hero .ac-sub{grid-row:5!important}
+  .ac-hero .ac-badge{grid-row:6!important;align-self:start}
+}
+
+/* Textos da tela de entrada sobre o NH laranja: sombra escura para não virar cor sobre cor */
+.ac-hero .vd-frase,.ac-hero .ac-tit,.ac-hero .ac-sub{text-shadow:0 2px 24px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.8)}
+.ac-hero .ac-sub{color:#ececef!important}
+.ac-hero .vd-frase em{color:#fff!important;text-decoration:underline;text-decoration-color:#f97316;text-decoration-thickness:2px;text-underline-offset:6px}
+.ac-hero .ac-tit{color:#d4d4d8!important}
+
+/* Revisão antes de subir (28/11/2026) */
+/* Rótulos dos indicadores maiores (o cliente achou pequenos) */
+.stat .stat-l{font-size:14.5px!important;font-weight:500!important}
+.stat .stat-l::before{width:9px!important;height:9px!important;margin-right:8px!important}
+.stat .stat-n{margin-top:4px}
+@media (max-width:640px){.stat .stat-l{font-size:13px!important}}
+/* Desempenho: com o vidro, desenhar 800+ cards de uma vez pesa no celular.
+   O navegador só monta o card quando ele chega perto da tela. */
+.card{content-visibility:auto;contain-intrinsic-size:auto 190px}
+/* Tema claro: indicador selecionado legível e caixinhas com contorno */
+body.light-theme .stat.on,body.light-theme .stat[aria-pressed="true"]{background:rgba(255,255,255,.96)!important;border-color:#f97316!important;box-shadow:0 0 0 1px rgba(249,115,22,.35),0 10px 30px rgba(249,115,22,.15)!important}
+body.light-theme .stat.on .stat-l,body.light-theme .stat[aria-pressed="true"] .stat-l{color:#9a3412!important}
+body.light-theme .stat.on .stat-n,body.light-theme .stat[aria-pressed="true"] .stat-n{color:#141414!important}
+body.light-theme .vc-fato,body.light-theme .vc-dados{background:rgba(0,0,0,.025)!important;border:1px solid rgba(0,0,0,.07)!important}
+body.light-theme .filtros-wrap .f-btn,body.light-theme .v-chip,body.light-theme .per-btn{border:1px solid rgba(0,0,0,.08)!important}
+
+/* ═══ DETALHES DO iOS 26 — 28/11/2026 ═══════════════════════════════════ */
+body{--vd-mola:cubic-bezier(.34,1.56,.64,1);--vd-suave:cubic-bezier(.22,1,.36,1)}
+
+/* 4. Cantos concêntricos: o de dentro acompanha o de fora */
+.card{border-radius:26px!important}
+.vc-fato,.vc-dados,.vc-obj,.vc-obj-local,.score-wrap,.viab-completa,.perg,.info-row{border-radius:12px!important}
+.stat{border-radius:22px!important}
+.filtros-wrap{border-radius:24px!important}
+
+/* 2. Cápsula de ações no cabeçalho */
+.vd-acoes{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px;gap:2px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.vd-acoes .hd-btn,.vd-acoes .nh-quem{background:transparent!important;border:0!important;border-radius:999px!important;box-shadow:none!important}
+.vd-acoes .hd-btn{width:34px!important;height:34px!important}
+.vd-acoes .hd-btn:hover,.vd-acoes .nh-quem:hover{background:rgba(255,255,255,.09)!important}
+body.light-theme .vd-acoes{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff}
+body.light-theme .vd-acoes .hd-btn:hover{background:rgba(0,0,0,.05)!important}
+
+/* 3. Cabeçalho que encolhe + borda de rolagem */
+.header{transition:padding .45s var(--vd-suave),margin .45s var(--vd-suave)}
+body.vd-rolou .header{padding-top:7px!important;padding-bottom:7px!important}
+.vd-frase-hd,.vd-frase-hd em{transition:font-size .45s var(--vd-suave),opacity .3s}
+body.vd-rolou .vd-frase-hd{font-size:16px}
+body.vd-rolou .vd-frase-hd em{font-size:19px}
+.nh-selo{transition:transform .45s var(--vd-suave)}
+body.vd-rolou .nh-selo{transform:scale(.8)}
+.logo-info .sub{transition:opacity .3s,max-height .3s;max-height:20px;overflow:hidden}
+body.vd-rolou .logo-info .sub{opacity:0;max-height:0}
+.vd-borda{position:fixed;left:0;right:0;top:0;height:118px;z-index:99;pointer-events:none;opacity:0;transition:opacity .35s;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  -webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent);
+  background:linear-gradient(rgba(11,11,12,.75),transparent)}
+body.light-theme .vd-borda{background:linear-gradient(rgba(242,241,239,.8),transparent)}
+body.vd-rolou .vd-borda{opacity:1}
+
+/* 5. Toque com mola */
+button,.f-btn,.v-chip,.per-btn,.stat,.btn-part,.hd-btn,.meta-link,.itens-bt,.arq-bt,.it-bt,.status-pill,.vd-tabbar button{
+  transition:transform .5s var(--vd-mola),background-color .2s,border-color .2s,color .2s,box-shadow .25s!important}
+button:active,.f-btn:active,.v-chip:active,.per-btn:active,.btn-part:active,.hd-btn:active,.meta-link:active,.itens-bt:active,.arq-bt:active,.it-bt:active,.vd-tabbar button:active{
+  transform:scale(.94)!important;transition-duration:.12s!important}
+.stat:active{transform:scale(.97)!important;transition-duration:.12s!important}
+.card-head:active{transform:scale(.995)}
+
+/* 7. Janelas e partes que abrem: nascem com mola */
+@keyframes vdBrota{0%{transform:scale(.12);opacity:0;filter:blur(8px)}55%{opacity:1;filter:blur(0)}100%{transform:scale(1);opacity:1}}
+.vd-brota{animation:vdBrota .55s var(--vd-mola) both}
+@keyframes vdAbre{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.perg-corpo,.viab-completa,.card:not(.recolhido) > .card-acoes,.per-pop{animation:vdAbre .42s var(--vd-mola) both;transform-origin:top center}
+
+/* 1. Barra de filtros flutuante (celular) */
+.vd-tabbar{display:none}
+@media (max-width:760px){
+  #filtros-status{display:none!important}
+  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  .vd-tabbar{display:flex;position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;
+    gap:2px;padding:5px;border-radius:999px;max-width:calc(100vw - 20px);
+    background:radial-gradient(260px circle at var(--vd-tx,30%) var(--vd-ty,0%),rgba(255,255,255,.12),transparent 60%),rgba(20,20,22,.55);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+    border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 16px 40px rgba(0,0,0,.5);
+    transition:padding .45s var(--vd-mola),gap .45s var(--vd-mola)}
+  .vd-tabbar button{border:0;background:transparent;color:#c4c4cc;font:600 11px 'Geist',sans-serif;padding:7px 10px;border-radius:999px;
+    display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;max-width:120px;white-space:nowrap;overflow:hidden;opacity:1;
+    transition:max-width .45s var(--vd-mola),padding .45s var(--vd-mola),opacity .25s,background-color .2s,transform .5s var(--vd-mola)!important}
+  .vd-tabbar button .n{font-size:16px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
+  .vd-tabbar button.on{background:#f97316;color:#111}
+  .vd-tabbar button.on .n{color:#111}
+  .vd-tabbar.mini{gap:0;padding:4px}
+  .vd-tabbar.mini button:not(.on){max-width:0;padding-left:0;padding-right:0;opacity:0}
+  .vd-tabbar.mini button.on{flex-direction:row;gap:7px;padding:8px 16px}
+  body.light-theme .vd-tabbar{background:rgba(255,255,255,.72);border-color:rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(0,0,0,.14)}
+  body.light-theme .vd-tabbar button{color:#52525b}
+  body.light-theme .vd-tabbar button .n{color:#141414}
+  body.light-theme .vd-tabbar button.on .n{color:#111}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .vd-brota,.perg-corpo,.viab-completa,.card:not(.recolhido) > .card-acoes,.per-pop{animation:none!important}
+}
+
+/* ═══ CARD REORGANIZADO — 28/11/2026 ═════════════════════════════════════ */
+/* Ícones de traço */
+.vd-ico{width:18px;height:18px;flex-shrink:0;vertical-align:-3px}
+.vc-obj-ic .vd-ico,.itens-bt-ic .vd-ico{width:20px;height:20px}
+.vc-obj-ic,.itens-bt-ic{display:inline-flex;align-items:center;justify-content:center;font-size:0!important;color:#fb923c}
+body.light-theme .vc-obj-ic,body.light-theme .itens-bt-ic{color:#ea580c}
+
+/* Card FECHADO compacto: os três dados numa linha, sem caixas */
+.card.recolhido .vc-fatos{display:flex!important;flex-wrap:wrap;gap:6px 22px!important;padding:0 24px 20px 26px!important}
+.card.recolhido .vc-fato{background:none!important;border:0!important;padding:0!important;border-radius:0!important;display:flex;align-items:baseline;gap:7px}
+.card.recolhido .vc-fato span{display:inline!important;margin:0!important;font-size:12.5px!important}
+.card.recolhido .vc-fato b{font-size:14.5px!important}
+.card.recolhido .vc-fato.so-aberto{display:none!important}
+.card.recolhido .card-head{padding-bottom:10px!important}
+.card.recolhido .card-licit{margin-top:10px!important}
+/* Card ABERTO: quatro quadros */
+.card:not(.recolhido) .vc-fatos{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media (max-width:760px){.card:not(.recolhido) .vc-fatos{grid-template-columns:1fr 1fr!important}}
+
+/* Objeto mais leve: lê bem, sem virar parede de texto */
+.vc-obj-txt{font-weight:400!important;font-size:14.5px!important;line-height:1.65!important;color:#d4d4d8!important}
+body.light-theme .vc-obj-txt{color:#3f3f46!important}
+.vc-obj-cab{font-weight:600!important;color:#e4e4e7!important;display:flex;align-items:center;gap:8px}
+body.light-theme .vc-obj-cab{color:#141414!important}
+
+/* Edital e Preços mínimos: dois blocos iguais */
+.vc-links{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important}
+@media (max-width:640px){.vc-links{grid-template-columns:1fr}}
+.vc-links .meta-link.vd-tile,.vc-links .itens-bt{display:flex!important;align-items:center;gap:12px;width:100%!important;min-height:62px;
+  padding:12px 16px!important;border-radius:16px!important;text-align:left;text-decoration:none!important;
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;color:#f4f4f5!important}
+.vc-links .itens-bt-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.vc-links .itens-bt-txt b{font-size:14px;font-weight:600;color:#f4f4f5}
+.vc-links .itens-bt-txt i{font-style:normal;font-size:12.5px;color:#a1a1aa}
+.vc-links .itens-bt-seta{color:#71717a;font-size:20px;margin-left:auto}
+/* Preços ainda por preencher: é a ação que a NH mais precisa — laranja */
+.vc-links .itens-bt:not(.feito):not(.parcial):not(.itens-vazio){border-color:rgba(249,115,22,.55)!important;background:rgba(249,115,22,.10)!important;box-shadow:inset 0 1px 0 rgba(255,170,110,.25)}
+.vc-links .itens-bt:not(.feito):not(.parcial):not(.itens-vazio) .itens-bt-txt i{color:#fdba74}
+.vc-links .itens-bt.parcial{border-color:rgba(251,191,36,.45)!important}
+.vc-links .itens-bt.feito .itens-bt-ic{color:#4ade80}
+body.light-theme .vc-links .meta-link.vd-tile,body.light-theme .vc-links .itens-bt{background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.08)!important;color:#141414!important}
+body.light-theme .vc-links .itens-bt-txt b{color:#141414}
+body.light-theme .vc-links .itens-bt-txt i{color:#71717a}
+
+/* Botões da decisão: ícone + texto, sem espaço duplo */
+.btn-part{gap:8px!important;align-items:center;justify-content:center}
+.btn-part .vd-ico{width:17px;height:17px}
+.btn-part:not(.on-sim) .vd-ico{color:#4ade80}
+.btns-part .btn-part:nth-child(2):not(.on-nao) .vd-ico{color:#f87171}
+.btns-part .btn-part:nth-child(3):not(.on-analise) .vd-ico{color:#fbbf24}
+.perg-cab .vd-ico{color:#fb923c;margin-right:4px}
+
+/* Números alinhados */
+.stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
+
+/* Celular: cápsulas mais largas e cantos um pouco menores */
+@media (max-width:640px){
+  .header{margin:8px 8px 0;border-radius:22px!important}
+  .header::after{display:none}
+  .card{border-radius:24px!important}
+  .stat{border-radius:20px!important}
+}
+
+/* Sem a regra de "transparência reduzida" do sistema (28/11/2026): neste PC o
+   Windows está com os efeitos de transparência desligados e o vidro virava
+   cor sólida. O contraste do texto já é garantido pelo vidro claro. */
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+
+</style>
+<script id="vidro-liquido-js">
+/* ═══ VIDRO LÍQUIDO — interações no estilo iOS 26 (28/11/2026) ═══════════
+   Pedido do cliente: "quero todas" (os detalhes da linguagem do iOS 26).
+   Só aparência e movimento; nenhuma regra do Viabilidade muda.
+     1. Barra de filtros flutuante embaixo (celular), que encolhe ao rolar
+     2. Botões do cabeçalho agrupados numa cápsula
+     3. Cabeçalho que encolhe ao rolar + borda de rolagem desfocada
+     6. Brilho do vidro que segue o mouse e a inclinação do celular
+     7. Janela de itens que "nasce" do botão tocado
+   (4 e 5 — cantos concêntricos e toque com mola — são só CSS.) */
+(function () {
+  'use strict';
+  if (window.__vdLiquido) return;
+  window.__vdLiquido = true;
+
+  /* 2. Cápsula de ações do cabeçalho */
+  function capsula() {
+    var sair = document.getElementById('btn-sair');
+    if (sair && sair.parentElement) sair.parentElement.classList.add('vd-acoes');
+  }
+
+  /* 3. Borda de rolagem: faixa desfocada sob o cabeçalho */
+  var borda = document.createElement('div');
+  borda.className = 'vd-borda';
+  borda.setAttribute('aria-hidden', 'true');
+
+  /* 1. Barra de filtros flutuante (aparece só no celular, pelo CSS) */
+  var FILTROS = [['pendente', 'Pendentes'], ['analise', 'Em análise'], ['sim', 'Participar'], ['nao', 'Recusados'], ['todos', 'Todos']];
+  var tab = document.createElement('nav');
+  tab.className = 'vd-tabbar';
+  tab.setAttribute('aria-label', 'Filtrar processos');
+  tab.innerHTML = FILTROS.map(function (f) {
+    return '<button type="button" data-f="' + f[0] + '"><span class="n"></span><span class="t">' + f[1] + '</span></button>';
+  }).join('');
+  tab.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (tab.classList.contains('mini') && !b.classList.contains('on')) return;
+    if (tab.classList.contains('mini')) { tab.classList.remove('mini'); return; }
+    if (typeof setFiltroStatus === 'function') {
+      setFiltroStatus(b.getAttribute('data-f'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    sincronizar();
+  });
+  function sincronizar() {
+    var f = typeof FILTRO_STATUS !== 'undefined' ? FILTRO_STATUS : '';
+    tab.querySelectorAll('button').forEach(function (b) {
+      var k = b.getAttribute('data-f');
+      b.classList.toggle('on', k === f);
+      var st = document.querySelector('#filtros-status .stat[data-f="' + k + '"] .stat-n');
+      b.querySelector('.n').textContent = st ? st.textContent.trim() : '';
+    });
+  }
+
+  /* 3 + 1. Rolagem: cabeçalho compacto e barra que encolhe descendo */
+  var ultimoY = 0, pedido = false;
+  function rolar() {
+    pedido = false;
+    var y = window.scrollY || 0;
+    document.body.classList.toggle('vd-rolou', y > 24);
+    if (y > ultimoY + 6 && y > 140) tab.classList.add('mini');
+    else if (y < ultimoY - 6 || y < 140) tab.classList.remove('mini');
+    ultimoY = y;
+  }
+  window.addEventListener('scroll', function () { if (!pedido) { pedido = true; requestAnimationFrame(rolar); } }, { passive: true });
+
+  /* 6. Brilho que segue o mouse (computador) e a inclinação (Android).
+     No iPhone o giroscópio exige pedir permissão — não pedimos, para não
+     assustar o cliente com um aviso do sistema; lá o brilho fica fixo. */
+  var VIDROS = '.header,.stat,.card,.filtros-wrap,.it-modal,.vd-tabbar,.ac-form';
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var el = e.target.closest && e.target.closest(VIDROS);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    el.style.setProperty('--vd-mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    el.style.setProperty('--vd-my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  }, { passive: true });
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+    var raiz = document.documentElement;
+    window.addEventListener('deviceorientation', function (e) {
+      if (e.gamma == null) return;
+      var g = Math.max(-30, Math.min(30, e.gamma)), b = Math.max(-30, Math.min(30, (e.beta || 0) - 45));
+      raiz.style.setProperty('--vd-tx', (50 + g * 1.6).toFixed(1) + '%');
+      raiz.style.setProperty('--vd-ty', (20 + b * 1.6).toFixed(1) + '%');
+    }, { passive: true });
+  }
+
+  /* 7. A janela dos itens nasce do ponto tocado */
+  var ultimoToque = null;
+  document.addEventListener('pointerdown', function (e) { ultimoToque = { x: e.clientX, y: e.clientY }; }, true);
+  function vigiarJanela() {
+    var mo = document.getElementById('mo-itens');
+    if (!mo) return;
+    new MutationObserver(function () {
+      if (mo.style.display !== 'flex') return;
+      var m = mo.querySelector('.it-modal');
+      if (!m) return;
+      requestAnimationFrame(function () {
+        var r = m.getBoundingClientRect();
+        var p = ultimoToque || { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        m.style.transformOrigin = Math.round(p.x - r.left) + 'px ' + Math.round(p.y - r.top) + 'px';
+        m.classList.remove('vd-brota'); void m.offsetWidth; m.classList.add('vd-brota');
+      });
+    }).observe(mo, { attributes: true, attributeFilter: ['style'] });
+  }
+
+  function iniciar() {
+    capsula();
+    document.body.appendChild(borda);
+    document.body.appendChild(tab);
+    var fs = document.getElementById('filtros-status');
+    if (fs) new MutationObserver(sincronizar).observe(fs, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+    sincronizar();
+    vigiarJanela();
+    rolar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+
 </script>
 </body>
 </html>
