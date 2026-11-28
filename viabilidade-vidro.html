@@ -4051,22 +4051,23 @@ if(typeof nhFiltrosCompactos==='function'){
 
 /* ── Cores: as superfícies viram vidro (translúcidas) ── */
 body{
-  --s1:rgba(255,255,255,.13); --s2:rgba(255,255,255,.09); --s3:rgba(255,255,255,.18);
-  --b1:rgba(255,255,255,.26); --b2:rgba(255,255,255,.36);
-  --t1:#ffffff; --t2:rgba(255,255,255,.82); --t3:rgba(255,255,255,.62);
-  --vd-borda:rgba(255,255,255,.38); --vd-luz:rgba(255,255,255,.6);
-  --vd-sombra:0 14px 44px rgba(12,4,40,.28);
-  --vd-blur:blur(30px) saturate(190%) brightness(1.08);
+  --nh:#f97316; --nh2:#fb923c;
+  --s1:rgba(255,255,255,.055); --s2:rgba(255,255,255,.04); --s3:rgba(255,255,255,.08);
+  --b1:rgba(255,255,255,.10); --b2:rgba(255,255,255,.16);
+  --t1:#f4f4f5; --t2:#b4b4bb; --t3:#85858e;
+  --vd-borda:rgba(255,255,255,.10); --vd-luz:rgba(255,255,255,.14);
+  --vd-sombra:0 18px 50px rgba(0,0,0,.45);
+  --vd-blur:blur(26px) saturate(140%);
   font-family:'Geist',system-ui,-apple-system,sans-serif!important;
-  background:#170c36!important;
+  background:#0c0c0d!important;
 }
 body.light-theme{
-  --s1:rgba(255,255,255,.58); --s2:rgba(255,255,255,.45); --s3:rgba(255,255,255,.70);
+  --s1:rgba(255,255,255,.62); --s2:rgba(255,255,255,.5); --s3:rgba(255,255,255,.75);
   --b1:rgba(255,255,255,.75); --b2:rgba(255,255,255,.9);
-  --t1:#141026; --t2:#3b3552; --t3:#6b6584;
+  --t1:#141414; --t2:#3f3f46; --t3:#71717a;
   --vd-borda:rgba(255,255,255,.85); --vd-luz:rgba(255,255,255,.95);
-  --vd-sombra:0 14px 40px rgba(60,40,120,.16);
-  background:#eef0fb!important;
+  --vd-sombra:0 14px 40px rgba(0,0,0,.08);
+  background:#f2f1ef!important;
 }
 
 /* Fonte: Geist em tudo (o CSS antigo fixava Outfit em vários lugares) */
@@ -4078,21 +4079,17 @@ body,body button,body input,body select,body textarea,body .card,body .stat,body
 body::before{
   content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
   background:
-    radial-gradient(50% 45% at 6% 8%,rgba(255,122,26,.78) 0,transparent 70%),
-    radial-gradient(55% 50% at 96% 6%,rgba(79,91,255,.7) 0,transparent 70%),
-    radial-gradient(50% 50% at 88% 96%,rgba(0,178,155,.6) 0,transparent 70%),
-    radial-gradient(50% 50% at 4% 94%,rgba(170,70,255,.62) 0,transparent 70%),
-    radial-gradient(40% 35% at 50% 48%,rgba(255,79,139,.28) 0,transparent 70%),
-    #170c36!important;
+    radial-gradient(45% 40% at 0% 0%,rgba(249,115,22,.30) 0,transparent 70%),
+    radial-gradient(40% 40% at 100% 100%,rgba(249,115,22,.18) 0,transparent 70%),
+    radial-gradient(35% 30% at 85% 10%,rgba(255,255,255,.04) 0,transparent 70%),
+    #0c0c0d!important;
   animation:vdMalha 40s ease-in-out infinite alternate;
 }
 body.light-theme::before{
   background:
-    radial-gradient(42% 38% at 12% 14%,#ffc59a 0,transparent 62%),
-    radial-gradient(48% 42% at 92% 10%,#b9b9ff 0,transparent 62%),
-    radial-gradient(46% 44% at 78% 96%,#a6efe2 0,transparent 62%),
-    radial-gradient(40% 40% at 10% 96%,#e3c2ff 0,transparent 62%),
-    #eef0fb!important;
+    radial-gradient(45% 40% at 0% 0%,rgba(249,115,22,.16) 0,transparent 70%),
+    radial-gradient(40% 40% at 100% 100%,rgba(249,115,22,.10) 0,transparent 70%),
+    #f2f1ef!important;
 }
 @keyframes vdMalha{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-3%,2%) scale(1.06)}}
 
@@ -4111,7 +4108,7 @@ body.light-theme::before{
 }
 .header::after{
   content:"Prévia do novo visual";font-size:11px;font-weight:600;letter-spacing:.01em;
-  padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.88);color:#1b1036;white-space:nowrap
+  padding:5px 10px;border-radius:999px;background:rgba(249,115,22,.14);color:#fb923c;border:1px solid rgba(249,115,22,.35);white-space:nowrap
 }
 .logo-mark{border-radius:14px!important;box-shadow:0 6px 18px rgba(0,0,0,.25)!important}
 .logo-info .title{font-weight:700!important;letter-spacing:-.02em}
@@ -4125,17 +4122,18 @@ body.light-theme::before{
 body.light-theme .stat .stat-n{color:#141026!important}
 /* A cor do indicador vira um ponto ao lado do nome, em vez de pintar o número */
 .stat .stat-l::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:currentColor;opacity:.9}
-.stat.s-t .stat-l::before{background:#ff8a3d}.stat.s-p .stat-l::before{background:#d4d4e0}.stat.s-a .stat-l::before{background:#facc15}.stat.s-s .stat-l::before{background:#34d399}.stat.s-n .stat-l::before{background:#fb7185}
-.stat.on,.stat[aria-pressed="true"]{background:rgba(255,255,255,.88)!important}
-.stat.on .stat-l,.stat[aria-pressed="true"] .stat-l{color:#3b3552!important}
-.stat.on .stat-n,.stat[aria-pressed="true"] .stat-n{color:#1b1036!important}
+.stat.s-t .stat-l::before{background:#f97316}.stat.s-p .stat-l::before{background:#a1a1aa}.stat.s-a .stat-l::before{background:#fbbf24}.stat.s-s .stat-l::before{background:#4ade80}.stat.s-n .stat-l::before{background:#f87171}
+.stat.on,.stat[aria-pressed="true"]{background:rgba(249,115,22,.16)!important;border-color:rgba(249,115,22,.55)!important;box-shadow:inset 0 1px 0 rgba(255,170,110,.35),0 0 0 1px rgba(249,115,22,.25),var(--vd-sombra)!important}
+.stat.on .stat-l,.stat[aria-pressed="true"] .stat-l{color:#fdba74!important}
+.stat.on .stat-n,.stat[aria-pressed="true"] .stat-n{color:#fff!important}
+body.light-theme .stat.on .stat-n,body.light-theme .stat[aria-pressed="true"] .stat-n{color:#9a3412!important}
 
 /* Cards dos processos */
 .card{border-radius:28px!important;overflow:hidden}
 .card:hover{transform:translateY(-2px)}
 .card::before{opacity:.9}
 .vc-fato,.vc-dados,.vc-obj-local,.meta-tag,.info-row,.perg,.perg-msg,.score-wrap,.viab-completa{
-  background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.16)!important;border-radius:16px!important
+  background:rgba(255,255,255,.035)!important;border-color:rgba(255,255,255,.08)!important;border-radius:16px!important
 }
 body.light-theme .vc-fato,body.light-theme .vc-dados,body.light-theme .vc-obj-local,body.light-theme .meta-tag,
 body.light-theme .info-row,body.light-theme .perg,body.light-theme .perg-msg,body.light-theme .score-wrap,body.light-theme .viab-completa{
@@ -4148,15 +4146,15 @@ body.light-theme .info-row,body.light-theme .perg,body.light-theme .perg-msg,bod
   border-radius:999px!important
 }
 .f-btn,.v-chip,.per-btn,.itens-bt,.arq-bt,.it-bt{
-  background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.22)!important
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important
 }
-.f-btn.on,.v-chip.on,.per-btn.on{background:rgba(255,255,255,.9)!important;color:#1b1036!important;border-color:transparent!important}
+.f-btn.on,.v-chip.on,.per-btn.on{background:#f97316!important;color:#111!important;border-color:transparent!important}
 body.light-theme .f-btn,body.light-theme .v-chip,body.light-theme .per-btn,body.light-theme .itens-bt,body.light-theme .arq-bt,body.light-theme .it-bt{
   background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.9)!important
 }
-body.light-theme .f-btn.on,body.light-theme .v-chip.on,body.light-theme .per-btn.on{background:#1b1036!important;color:#fff!important}
+body.light-theme .f-btn.on,body.light-theme .v-chip.on,body.light-theme .per-btn.on{background:#f97316!important;color:#fff!important}
 .v-busca input,#v-busca{
-  border-radius:999px!important;background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.24)!important;
+  border-radius:999px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;
   -webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur)
 }
 body.light-theme .v-busca input,body.light-theme #v-busca{background:rgba(255,255,255,.6)!important;border-color:rgba(255,255,255,.95)!important}
@@ -4167,7 +4165,7 @@ body.light-theme .v-busca input,body.light-theme #v-busca{background:rgba(255,25
 .just-area,textarea,input[type=text],input[type=number],select{border-radius:16px!important}
 
 /* Janelas (itens do TR etc.) e avisos */
-.it-ov{background:rgba(10,4,30,.35)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.it-ov{background:rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .it-modal{border-radius:30px!important}
 .toast{border-radius:999px!important;color:var(--t1)!important}
 .v-foco{border-radius:20px!important}
