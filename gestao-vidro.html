@@ -2155,7 +2155,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 #nhd-atmosfera{display:none!important}
 
 /* A placa de vidro */
-#sb,.topbar,.stat,.kcard,.modal,.hj-card,.toolbar .search,.r-kpi,.pc-card,.doc-card,.bloco{
+html body #sb,html body .topbar,html body .stat,html body .kcard,html body .modal,html body .hj-card,html body .toolbar .search,html body .r-kpi,html body .pc-card,html body .doc-card,html body .bloco{
   background:radial-gradient(520px circle at var(--vd-mx,18%) var(--vd-my,-20%),rgba(255,255,255,.09),transparent 60%),
     linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.05) 100%),
     rgba(18,18,20,.45)!important;
@@ -2177,8 +2177,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 /* Topo: cápsula flutuante, com a frase da marca */
 #main{padding-top:0}
 .topbar{margin:12px 16px 0!important;border-radius:22px!important;height:62px!important}
-.topbar::after{content:"Prévia do novo visual";font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;
-  background:rgba(249,115,22,.14);color:#fb923c;border:1px solid rgba(249,115,22,.35);white-space:nowrap}
+html body .topbar::after,html body .topbar::before{display:none!important}
+.vd-previa{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(249,115,22,.14);color:#fb923c;border:1px solid rgba(249,115,22,.35);white-space:nowrap;flex-shrink:0}
 .topbar-title{font-weight:700!important;letter-spacing:-.02em}
 .topbar-sub{color:var(--t3)!important}
 .vd-frase-hd{flex:1;text-align:center;font-family:'Geist',sans-serif;font-weight:300;font-size:20px;letter-spacing:-.02em;color:#f4f4f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2234,6 +2234,14 @@ body.light-theme #sb,body.light-theme .topbar,body.light-theme .stat,body.light-
   background:rgba(255,255,255,.7)!important;border-color:rgba(255,255,255,.9)!important;box-shadow:0 10px 30px rgba(0,0,0,.08)!important}
 body.light-theme .stat .num{color:#141414!important}
 
+/* Sem restos do visual antigo (28/11/2026) */
+html body #sb .sb-top{background:none!important}
+html body .hj-card{border-top:1px solid var(--vd-borda)!important}
+html body .hj-card::before,html body .hj-card::after{display:none!important}
+html body .hj-card-n{color:#fff!important}
+body.light-theme .hj-card-n{color:#141414!important}
+html body .hj-card-cab{text-transform:none!important;letter-spacing:0!important}
+
 </style>
 <script id="vidro-gestao-js">
 (function(){
@@ -2249,7 +2257,8 @@ body.light-theme .stat .num{color:#141414!important}
   /* frase da marca no topo */
   function frase(){ var t=document.querySelector('.topbar'); if(!t||t.querySelector('.vd-frase-hd'))return;
     var d=document.createElement('div'); d.className='vd-frase-hd'; d.innerHTML='Uma nova forma de <em>licitar.</em>';
-    var info=t.querySelector('.topbar-info'); if(info&&info.nextSibling)t.insertBefore(d,info.nextSibling); else t.appendChild(d); }
+    var info=t.querySelector('.topbar-info'); if(info&&info.nextSibling)t.insertBefore(d,info.nextSibling); else t.appendChild(d);
+    var p=document.createElement('span'); p.className='vd-previa'; p.textContent='Prévia do novo visual'; t.appendChild(p); }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',frase); else frase();
 })();
 </script>
