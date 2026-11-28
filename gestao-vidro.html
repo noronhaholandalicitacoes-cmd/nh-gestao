@@ -2259,28 +2259,244 @@ html body .hj-card-fio{display:none!important}
 .vd-frase-hj em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:36px;color:#f97316}
 body.light-theme .vd-frase-hj{color:#141414}
 
+/* ═══ MENU RECOLHÍVEL, EMPRESAS NO TOPO, CARDS — 28/11/2026 ═══════════════ */
+.vd-oculto{display:none!important}
+.vd-ico{width:17px;height:17px;flex-shrink:0;vertical-align:-3px}
+
+/* Botão de recolher, no alto do menu */
+.sb-top{position:relative}
+.vd-sb-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#d4d4d8;display:grid;place-items:center;cursor:pointer;
+  transition:background-color .2s,transform .5s var(--vd-mola)}
+.vd-sb-toggle:hover{background:rgba(255,255,255,.12);color:#fff}
+.vd-sb-toggle:active{transform:translateY(-50%) scale(.9)}
+.vd-sb-toggle .vd-ico{width:16px;height:16px}
+#sb{transition:width .45s var(--vd-suave),min-width .45s var(--vd-suave)!important}
+
+/* Menu recolhido: só os ícones, como no iOS 26 */
+body.vd-sb-mini #sb{width:84px!important;min-width:84px!important}
+body.vd-sb-mini .sb-brand,body.vd-sb-mini .sb-section,body.vd-sb-mini .api-box{display:none!important}
+body.vd-sb-mini .sb-top{padding:16px 0 54px!important;justify-content:center!important}
+body.vd-sb-mini .vd-sb-toggle{top:auto;bottom:12px;right:50%;transform:translateX(50%)}
+body.vd-sb-mini .vd-sb-toggle:active{transform:translateX(50%) scale(.9)}
+body.vd-sb-mini .sb-item{justify-content:center!important;padding:12px 0!important;margin:2px 12px!important;position:relative}
+body.vd-sb-mini .sb-item > span:not(.sb-badge){display:none!important}
+body.vd-sb-mini .sb-item .sb-badge{position:absolute;top:4px;right:6px;min-width:18px;height:18px;padding:0 5px;font-size:10px;line-height:18px;text-align:center}
+body.vd-sb-mini .sb-item.on::before{display:none!important}
+body.vd-sb-mini .sb-divider{margin:8px 18px!important}
+
+/* Botão Empresas no topo e o painel */
+.vd-emp-bt{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.06);color:#f4f4f5;font:600 13px 'Geist',sans-serif;cursor:pointer;margin-left:auto;margin-right:8px;
+  transition:background-color .2s,transform .5s var(--vd-mola)}
+.vd-emp-bt:hover{background:rgba(255,255,255,.11)}
+.vd-emp-bt:active{transform:scale(.95)}
+.vd-emp-bt .vd-ico{color:#fb923c}
+.vd-emp-pop{position:fixed;z-index:900;width:min(560px,calc(100vw - 24px));padding:16px;border-radius:24px;
+  background:radial-gradient(420px circle at var(--vd-mx,20%) var(--vd-my,0%),rgba(255,255,255,.08),transparent 60%),rgba(20,20,22,.72);
+  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+  border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 24px 60px rgba(0,0,0,.55);
+  animation:vdBrotaEmp .4s var(--vd-mola) both;transform-origin:top left}
+@keyframes vdBrotaEmp{from{opacity:0;transform:scale(.92) translateY(-6px)}to{opacity:1;transform:none}}
+.vd-emp-tit{font-size:13px;font-weight:600;color:#a1a1aa;margin:0 4px 12px;display:flex;gap:8px;align-items:center}
+.vd-emp-tit small{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:#d4d4d8}
+.vd-emp-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vd-emp-tile{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.04);color:#f4f4f5;font:600 13.5px 'Geist',sans-serif;cursor:pointer;text-align:left;min-width:0;
+  transition:background-color .2s,border-color .2s,transform .5s var(--vd-mola)}
+.vd-emp-tile:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}
+.vd-emp-tile:active{transform:scale(.97)}
+.vd-emp-tile.on{border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.1)}
+.vd-emp-cor{width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.vd-emp-nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-emp-selos{display:flex;gap:4px;flex-shrink:0}
+.vd-emp-selos span{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.14)!important}
+body.light-theme .vd-emp-pop{background:rgba(255,255,255,.85)}
+body.light-theme .vd-emp-tile,body.light-theme .vd-emp-bt{color:#141414;background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.08)}
+
+/* Cards: situação na linha de cima, ícones de traço, ações numa cápsula */
+.kcard .vd-situacao{margin-left:4px}
+.kcard .kf{display:inline-flex;align-items:center;gap:6px}
+.kcard .vd-ico-box{display:inline-flex;font-style:normal;color:#a1a1aa}
+.kcard .vd-ico-box .vd-ico{width:15px;height:15px}
+.kcard .fp-linha .vd-ico-box{color:#fb923c}
+.kcard .kf-fatos{gap:6px 18px!important;margin-top:8px}
+.vd-acoes-card{display:flex!important;align-items:center;gap:2px!important;padding:4px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);align-self:flex-start}
+.vd-acoes-card > button,.vd-acoes-card .kc-mais,.vd-acoes-card .kc-visivel{background:transparent!important;border:0!important;border-radius:999px!important;
+  min-height:32px;padding:5px 10px!important;color:#d4d4d8!important;box-shadow:none!important}
+.vd-acoes-card > button:hover,.vd-acoes-card .kc-mais:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+.vd-acoes-card .kc-chat{color:#f4f4f5!important}
+.vd-acoes-card .kc-chat.ligado{color:#fdba74!important}
+.vd-acoes-card .kc-chat svg{color:inherit}
+body.light-theme .vd-acoes-card{background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.08)}
+body.light-theme .vd-acoes-card > button,body.light-theme .vd-acoes-card .kc-mais{color:#3f3f46!important}
+
+/* Indicadores do topo das listas: número branco (cor só no fio da esquerda) */
+html body .stat .num,html body .stat .val,html body .stat [class*='num']{color:#fff!important}
+body.light-theme .stat .num,body.light-theme .stat .val{color:#141414!important}
+/* Botões da barra (Imprimir, Excel, Pra Hoje...): vidro neutro */
+.toolbar .btn{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;color:#e4e4e7!important}
+.toolbar .btn:hover{background:rgba(255,255,255,.1)!important}
+
 </style>
 <script id="vidro-gestao-js">
-(function(){
-  /* brilho do vidro que segue o mouse */
-  var V='#sb,.topbar,.stat,.kcard,.modal,.hj-card,.r-kpi,.pc-card,.doc-card,.bloco';
-  document.addEventListener('pointermove',function(e){
-    if(e.pointerType!=='mouse')return;
-    var el=e.target.closest&&e.target.closest(V); if(!el)return;
-    var r=el.getBoundingClientRect();
-    el.style.setProperty('--vd-mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');
-    el.style.setProperty('--vd-my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%');
-  },{passive:true});
-  /* frase da marca no topo */
-  function frase(){ var t=document.querySelector('.topbar'); if(!t||t.querySelector('.vd-frase-hd'))return;
-    var d=document.createElement('div'); d.className='vd-frase-hd'; d.innerHTML='Uma nova forma de <em>licitar.</em>';
-    var info=t.querySelector('.topbar-info'); if(info&&info.nextSibling)t.insertBefore(d,info.nextSibling); else t.appendChild(d);
-    var p=document.createElement('span'); p.className='vd-previa'; p.textContent='Prévia do novo visual'; t.appendChild(p); }
-  /* frase também no cabeçalho da tela Hoje (o Gestão redesenha a tela; confere a cada 2 s) */
-  function fraseHoje(){ var c=document.querySelector('.hj-cab'); if(!c||c.querySelector('.vd-frase-hj'))return; var d=document.createElement('div'); d.className='vd-frase-hj'; d.innerHTML='Uma nova forma de <em>licitar.</em>'; c.appendChild(d); }
-  setInterval(fraseHoje,2000);
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',frase); else frase();
+/* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28/11/2026) ═══
+   Só aparência e organização; as funções do Gestão não mudam.
+     · brilho do vidro que segue o mouse
+     · frase da marca na tela Hoje + etiqueta "Prévia"
+     · menu lateral recolhível (só ícones), lembrado neste computador
+     · empresas saem do menu e vão para um botão "Empresas" no topo
+     · cards: situação na linha de cima, ícones de traço, ações numa cápsula */
+(function () {
+  'use strict';
+  if (window.__vdGestao) return;
+  window.__vdGestao = true;
+
+  var ICO = {
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    pos: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+    moeda: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.6c-.5-1-1.5-1.6-2.6-1.6-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.6-2.6-1.6M12 6.4V8M12 16v1.6"/>',
+    pasta: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    predio: '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+    recolher: '<path d="M15 6l-6 6 6 6"/>',
+    abrir: '<path d="M9 6l6 6-6 6"/>'
+  };
+  function ico(n, cls) { return '<svg class="vd-ico ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + '</svg>'; }
+
+  /* Brilho do vidro que segue o mouse */
+  var V = '#sb,.topbar,.stat,.kcard,.modal,.hj-card,.r-kpi,.pc-card,.doc-card,.bloco,.vd-emp-pop';
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var el = e.target.closest && e.target.closest(V); if (!el) return;
+    var r = el.getBoundingClientRect();
+    el.style.setProperty('--vd-mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    el.style.setProperty('--vd-my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  }, { passive: true });
+
+  /* ── Topo: etiqueta de prévia + botão Empresas ───────────────────── */
+  var empPop = null;
+  function montarTopo() {
+    var t = document.querySelector('.topbar'); if (!t || t.querySelector('.vd-previa')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'vd-emp-bt'; b.title = 'Empresas da carteira';
+    b.innerHTML = ico('predio') + '<span>Empresas</span>';
+    b.addEventListener('click', function (e) { e.stopPropagation(); alternarEmpresas(b); });
+    var info = t.querySelector('.topbar-info');
+    if (info && info.nextSibling) t.insertBefore(b, info.nextSibling); else t.appendChild(b);
+    var p = document.createElement('span'); p.className = 'vd-previa'; p.textContent = 'Prévia do novo visual'; t.appendChild(p);
+  }
+  /* A lista de empresas continua sendo montada pelo Gestão no menu
+     (escondida); o painel copia dela, e o clique é o do item original —
+     abre a página da empresa como antes. */
+  function alternarEmpresas(bt) {
+    if (empPop && empPop.parentNode) { fecharEmpresas(); return; }
+    var itens = document.querySelectorAll('#sb-empresas-lista .sb-item');
+    empPop = document.createElement('div');
+    empPop.className = 'vd-emp-pop';
+    empPop.innerHTML = '<div class="vd-emp-tit">Empresas <small>' + itens.length + '</small></div><div class="vd-emp-grade"></div>';
+    var grade = empPop.querySelector('.vd-emp-grade');
+    itens.forEach(function (orig) {
+      var nome = orig.getAttribute('data-emp') || orig.textContent.trim();
+      var cor = (orig.style.borderLeftColor || '#f97316');
+      var selos = orig.querySelector('div') ? orig.querySelector('div').innerHTML : '';
+      var tile = document.createElement('button');
+      tile.type = 'button'; tile.className = 'vd-emp-tile' + (orig.classList.contains('on') ? ' on' : '');
+      tile.innerHTML = '<span class="vd-emp-cor" style="background:' + cor + '"></span><span class="vd-emp-nome">' + nome.replace(/</g, '&lt;') + '</span>' + (selos ? '<span class="vd-emp-selos">' + selos + '</span>' : '');
+      tile.addEventListener('click', function () { fecharEmpresas(); orig.click(); });
+      grade.appendChild(tile);
+    });
+    document.body.appendChild(empPop);
+    var r = bt.getBoundingClientRect();
+    empPop.style.top = (r.bottom + 10) + 'px';
+    empPop.style.left = Math.max(12, Math.min(window.innerWidth - empPop.offsetWidth - 12, r.left)) + 'px';
+    setTimeout(function () { document.addEventListener('click', foraEmp); document.addEventListener('keydown', escEmp); }, 0);
+  }
+  function foraEmp(e) { if (empPop && !empPop.contains(e.target)) fecharEmpresas(); }
+  function escEmp(e) { if (e.key === 'Escape') fecharEmpresas(); }
+  function fecharEmpresas() {
+    if (empPop && empPop.parentNode) empPop.parentNode.removeChild(empPop);
+    empPop = null;
+    document.removeEventListener('click', foraEmp); document.removeEventListener('keydown', escEmp);
+  }
+
+  /* ── Menu lateral: esconder a seção Empresas e recolher para ícones ── */
+  var CHAVE = 'vd_sb_mini';
+  function montarMenu() {
+    var sb = document.getElementById('sb'); if (!sb || sb.querySelector('.vd-sb-toggle')) return;
+    document.querySelectorAll('#sb .sb-section').forEach(function (s) {
+      if (/^\s*Empresas\s*$/i.test(s.textContent)) {
+        s.classList.add('vd-oculto');
+        var ant = s.previousElementSibling; if (ant && ant.classList.contains('sb-divider')) ant.classList.add('vd-oculto');
+      }
+    });
+    var lista = document.getElementById('sb-empresas-lista'); if (lista) lista.classList.add('vd-oculto');
+    var bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'vd-sb-toggle';
+    bt.addEventListener('click', function () { aplicarMini(!document.body.classList.contains('vd-sb-mini'), true); });
+    var top = sb.querySelector('.sb-top') || sb.firstElementChild;
+    top.appendChild(bt);
+    var mini = false; try { mini = localStorage.getItem(CHAVE) === '1'; } catch (e) {}
+    aplicarMini(mini, false);
+  }
+  function aplicarMini(on, salvar) {
+    document.body.classList.toggle('vd-sb-mini', on);
+    var bt = document.querySelector('.vd-sb-toggle');
+    if (bt) { bt.innerHTML = ico(on ? 'abrir' : 'recolher'); bt.title = on ? 'Abrir o menu' : 'Recolher o menu (só ícones)'; }
+    /* Com o menu recolhido, o nome aparece ao passar o mouse */
+    document.querySelectorAll('#sb .sb-item').forEach(function (it) {
+      if (!it.title) { var s = it.querySelector('span'); if (s) it.title = s.textContent.trim(); }
+    });
+    if (salvar) { try { localStorage.setItem(CHAVE, on ? '1' : '0'); } catch (e) {} }
+  }
+
+  /* ── Cards: situação para cima, ícones de traço, ações numa cápsula ── */
+  var EMOJI = { '🏁': 'pos', '💰': 'moeda', '📅': 'cal', '📁': 'pasta' };
+  function arrumarCard(k) {
+    if (k.getAttribute('data-vd') === '1') return;
+    k.setAttribute('data-vd', '1');
+    var top = k.querySelector('.kcard-top'); if (!top) return;
+    var esq = top.firstElementChild, linha1 = esq && esq.firstElementChild;
+    /* a pílula de situação ("Em andamento") vinha numa linha só para ela */
+    if (esq && linha1) {
+      [].slice.call(esq.children).forEach(function (d) {
+        if (d !== linha1 && d.children.length === 1 && d.firstElementChild.classList.contains('badge') && !d.textContent.trim().match(/\n/)) {
+          d.firstElementChild.classList.add('vd-situacao');
+          linha1.appendChild(d.firstElementChild);
+          d.classList.add('vd-oculto');
+        }
+      });
+    }
+    /* ícones: emoji → traço fino */
+    k.querySelectorAll('.kf i, .fp-linha > span').forEach(function (i) {
+      var t = i.textContent.trim();
+      if (EMOJI[t]) { i.innerHTML = ico(EMOJI[t]); i.classList.add('vd-ico-box'); }
+      else if (!t && i.tagName === 'I' && !i.querySelector('svg')) { i.innerHTML = ico('cal'); i.classList.add('vd-ico-box'); }
+    });
+    /* ações (robô, chat, ⋯) numa cápsula só */
+    var acoes = top.lastElementChild;
+    if (acoes && acoes !== esq) acoes.classList.add('vd-acoes-card');
+  }
+  function arrumarTudo() { document.querySelectorAll('.kcard').forEach(arrumarCard); }
+
+  /* Frase da marca no cabeçalho da tela Hoje */
+  function fraseHoje() {
+    var c = document.querySelector('.hj-cab'); if (!c || c.querySelector('.vd-frase-hj')) return;
+    var d = document.createElement('div'); d.className = 'vd-frase-hj'; d.innerHTML = 'Uma nova forma de <em>licitar.</em>'; c.appendChild(d);
+  }
+
+  function iniciar() {
+    montarTopo(); montarMenu(); arrumarTudo(); fraseHoje();
+    /* O Gestão redesenha listas e telas o tempo todo: reaplica no que mudou. */
+    var pend = false;
+    new MutationObserver(function () {
+      if (pend) return; pend = true;
+      requestAnimationFrame(function () { pend = false; arrumarTudo(); fraseHoje(); montarTopo(); montarMenu(); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
+
 </script>
 </body>
 </html>
