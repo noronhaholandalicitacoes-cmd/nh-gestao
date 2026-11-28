@@ -4051,14 +4051,14 @@ if(typeof nhFiltrosCompactos==='function'){
 
 /* ── Cores: as superfícies viram vidro (translúcidas) ── */
 body{
-  --s1:rgba(255,255,255,.16); --s2:rgba(255,255,255,.11); --s3:rgba(255,255,255,.2);
+  --s1:rgba(255,255,255,.13); --s2:rgba(255,255,255,.09); --s3:rgba(255,255,255,.18);
   --b1:rgba(255,255,255,.26); --b2:rgba(255,255,255,.36);
   --t1:#ffffff; --t2:rgba(255,255,255,.82); --t3:rgba(255,255,255,.62);
   --vd-borda:rgba(255,255,255,.38); --vd-luz:rgba(255,255,255,.6);
   --vd-sombra:0 14px 44px rgba(12,4,40,.28);
   --vd-blur:blur(30px) saturate(190%) brightness(1.08);
   font-family:'Geist',system-ui,-apple-system,sans-serif!important;
-  background:#2b1660!important;
+  background:#170c36!important;
 }
 body.light-theme{
   --s1:rgba(255,255,255,.58); --s2:rgba(255,255,255,.45); --s3:rgba(255,255,255,.70);
@@ -4078,12 +4078,12 @@ body,body button,body input,body select,body textarea,body .card,body .stat,body
 body::before{
   content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
   background:
-    radial-gradient(55% 50% at 8% 10%,#ff7a1a 0,transparent 70%),
-    radial-gradient(60% 55% at 95% 8%,#4f5bff 0,transparent 70%),
-    radial-gradient(55% 55% at 85% 95%,#00c2a8 0,transparent 70%),
-    radial-gradient(55% 55% at 5% 92%,#b84dff 0,transparent 70%),
-    radial-gradient(45% 40% at 50% 50%,#ff4f8b 0,transparent 70%),
-    #2b1660!important;
+    radial-gradient(50% 45% at 6% 8%,rgba(255,122,26,.78) 0,transparent 70%),
+    radial-gradient(55% 50% at 96% 6%,rgba(79,91,255,.7) 0,transparent 70%),
+    radial-gradient(50% 50% at 88% 96%,rgba(0,178,155,.6) 0,transparent 70%),
+    radial-gradient(50% 50% at 4% 94%,rgba(170,70,255,.62) 0,transparent 70%),
+    radial-gradient(40% 35% at 50% 48%,rgba(255,79,139,.28) 0,transparent 70%),
+    #170c36!important;
   animation:vdMalha 40s ease-in-out infinite alternate;
 }
 body.light-theme::before{
@@ -4121,7 +4121,11 @@ body.light-theme::before{
 .stat{border-radius:24px!important;overflow:hidden}
 .stat::before{display:none!important}
 .stat .stat-l{text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:12.5px!important}
-.stat .stat-n{font-family:'Geist',sans-serif!important;font-weight:700!important;letter-spacing:-.03em}
+.stat .stat-n{font-family:'Geist',sans-serif!important;font-weight:700!important;letter-spacing:-.03em;color:#fff!important}
+body.light-theme .stat .stat-n{color:#141026!important}
+/* A cor do indicador vira um ponto ao lado do nome, em vez de pintar o número */
+.stat .stat-l::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:currentColor;opacity:.9}
+.stat.s-t .stat-l::before{background:#ff8a3d}.stat.s-p .stat-l::before{background:#d4d4e0}.stat.s-a .stat-l::before{background:#facc15}.stat.s-s .stat-l::before{background:#34d399}.stat.s-n .stat-l::before{background:#fb7185}
 .stat.on,.stat[aria-pressed="true"]{background:rgba(255,255,255,.88)!important}
 .stat.on .stat-l,.stat[aria-pressed="true"] .stat-l{color:#3b3552!important}
 .stat.on .stat-n,.stat[aria-pressed="true"] .stat-n{color:#1b1036!important}
