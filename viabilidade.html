@@ -1144,6 +1144,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
         <div><span>Diferença</span><b id="it-dif" class="it-dif">—</b></div>
       </div>
       <div class="it-btns">
+        <button type="button" class="it-bt it-voltar" onclick="itensFechar()">← Voltar</button>
         <button type="button" class="it-bt" onclick="itensCopiar()">📋 Copiar</button>
         <button type="button" class="it-bt" onclick="itensExportar()">⬇ Excel</button>
         <button type="button" class="it-bt pri" id="it-salvar" onclick="itensSalvar()">💾 Enviar valores</button>
@@ -4576,6 +4577,21 @@ html,body{max-width:100%;overflow-x:clip}
   .card.recolhido .vc-fato span{font-size:12.5px!important}
   .card.recolhido .vc-fato b{font-size:14.5px!important;min-width:0;overflow-wrap:anywhere}
   .card-licit{overflow-wrap:anywhere}
+}
+
+/* ═══ Janela dos preços no celular — 28/11/2026 ═══════════════════════════
+   "no celular não tem um X ou botão para sair dessa tela". O app ocupa a
+   tela inteira do iPhone (viewport-fit=cover), e o ✕ ficava embaixo da
+   faixa do relógio/bateria. Agora o topo respeita essa faixa, o ✕ é maior
+   e há um "Voltar" no rodapé, ao alcance do polegar. */
+.it-voltar{display:none}
+@media (max-width:760px){
+  .it-head{padding-top:calc(16px + env(safe-area-inset-top))!important}
+  .it-x{width:42px!important;height:42px!important;border-radius:999px!important;font-size:18px!important;
+    background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.22)!important;color:#f4f4f5!important}
+  .it-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+  .it-voltar{display:inline-flex!important}
+  body.light-theme .it-x{background:rgba(0,0,0,.05)!important;border-color:rgba(0,0,0,.12)!important;color:#141414!important}
 }
 
 /* Números alinhados */
