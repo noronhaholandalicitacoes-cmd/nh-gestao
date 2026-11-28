@@ -2155,7 +2155,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 #nhd-atmosfera{display:none!important}
 
 /* A placa de vidro */
-html body #sb,html body .topbar,html body .stat,html body .kcard,html body .modal,html body .hj-card,html body .toolbar .search,html body .r-kpi,html body .pc-card,html body .doc-card,html body .bloco{
+html body:not(.light-theme) #sb,html body:not(.light-theme) .topbar,html body:not(.light-theme) .stat,html body:not(.light-theme) .kcard,html body:not(.light-theme) .modal,html body:not(.light-theme) .hj-card,html body:not(.light-theme) .toolbar .search,html body:not(.light-theme) .r-kpi,html body:not(.light-theme) .pc-card,html body:not(.light-theme) .doc-card,html body:not(.light-theme) .bloco{
   background:radial-gradient(520px circle at var(--vd-mx,18%) var(--vd-my,-20%),rgba(255,255,255,.09),transparent 60%),
     linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.05) 100%),
     rgba(18,18,20,.45)!important;
@@ -2181,7 +2181,7 @@ html body .topbar::after,html body .topbar::before{display:none!important}
 .vd-previa{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(249,115,22,.14);color:#fb923c;border:1px solid rgba(249,115,22,.35);white-space:nowrap;flex-shrink:0}
 .topbar-title{font-weight:700!important;letter-spacing:-.02em}
 .topbar-sub{color:var(--t3)!important}
-.vd-frase-hd{flex:1;text-align:center;font-family:'Geist',sans-serif;font-weight:300;font-size:20px;letter-spacing:-.02em;color:#f4f4f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-frase-hd{display:none!important;flex:1;text-align:center;font-family:'Geist',sans-serif;font-weight:300;font-size:20px;letter-spacing:-.02em;color:#f4f4f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vd-frase-hd em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:24px;color:#f97316}
 @media (max-width:1100px){.vd-frase-hd{display:none}}
 
@@ -2242,6 +2242,23 @@ html body .hj-card-n{color:#fff!important}
 body.light-theme .hj-card-n{color:#141414!important}
 html body .hj-card-cab{text-transform:none!important;letter-spacing:0!important}
 
+/* Regras do tema escuro antigo do Gestão (DARK NEON) que venciam o vidro */
+html body:not(.light-theme) #sb{border-right:1px solid var(--vd-borda)!important}
+html body:not(.light-theme) .sb-item.on{background:rgba(249,115,22,.14)!important;color:#fff!important}
+html body:not(.light-theme) .sb-item.on::before{background:#f97316!important;box-shadow:none!important}
+html body:not(.light-theme) .sb-item{color:#c4c4cc!important}
+html body:not(.light-theme) .sb-section{color:#71717a!important}
+html body:not(.light-theme) .sb-divider{background:rgba(255,255,255,.08)!important}
+html body:not(.light-theme) #sb::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14)!important}
+html body:not(.light-theme) .sb-item.on .sb-badge{background:rgba(249,115,22,.2)!important;color:#fdba74!important}
+html body:not(.light-theme) .sb-badge{background:rgba(255,255,255,.07)!important;color:#a1a1aa!important}
+html body .hj-card-fio{display:none!important}
+/* Frase da marca no cabeçalho da tela Hoje, ao lado da data */
+.hj-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.vd-frase-hj{font-family:'Geist',sans-serif;font-weight:300;font-size:30px;letter-spacing:-.02em;color:#f4f4f5;line-height:1.1}
+.vd-frase-hj em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:36px;color:#f97316}
+body.light-theme .vd-frase-hj{color:#141414}
+
 </style>
 <script id="vidro-gestao-js">
 (function(){
@@ -2259,6 +2276,9 @@ html body .hj-card-cab{text-transform:none!important;letter-spacing:0!important}
     var d=document.createElement('div'); d.className='vd-frase-hd'; d.innerHTML='Uma nova forma de <em>licitar.</em>';
     var info=t.querySelector('.topbar-info'); if(info&&info.nextSibling)t.insertBefore(d,info.nextSibling); else t.appendChild(d);
     var p=document.createElement('span'); p.className='vd-previa'; p.textContent='Prévia do novo visual'; t.appendChild(p); }
+  /* frase também no cabeçalho da tela Hoje (o Gestão redesenha a tela; confere a cada 2 s) */
+  function fraseHoje(){ var c=document.querySelector('.hj-cab'); if(!c||c.querySelector('.vd-frase-hj'))return; var d=document.createElement('div'); d.className='vd-frase-hj'; d.innerHTML='Uma nova forma de <em>licitar.</em>'; c.appendChild(d); }
+  setInterval(fraseHoje,2000);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',frase); else frase();
 })();
 </script>
