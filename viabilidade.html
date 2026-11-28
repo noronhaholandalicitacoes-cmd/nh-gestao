@@ -4487,6 +4487,50 @@ body.light-theme .vc-links .itens-bt-txt i{color:#71717a}
 .btns-part .btn-part:nth-child(3):not(.on-analise) .vd-ico{color:#fbbf24}
 .perg-cab .vd-ico{color:#fb923c;margin-right:4px}
 
+/* ═══ AJUSTES DO CLIENTE — 28/11/2026 (noite) ═══════════════════════════
+   "os dois primeiros cards ficaram colados, o de pesquisa sem respirar nas
+   laterais; no celular as palavras ficam fora dos botões; no PC ao rolar o
+   dashboard some (no celular ficou top que vai pra baixo)". */
+/* Respiro: cabeçalho, indicadores e filtros alinhados, com espaço entre eles */
+.header{margin:10px 16px 0!important}
+#filtros-status{margin-top:12px!important}
+.filtros-wrap{margin:14px 16px 0!important}
+@media (max-width:760px){
+  .header{margin:8px 10px 0!important}
+  .filtros-wrap{margin:12px 10px 0!important}
+}
+/* Celular: botões da decisão com o ícone em cima e o texto inteiro dentro */
+@media (max-width:760px){
+  .btns-part{gap:8px!important}
+  .btns-part .btn-part,.btns-part .btn-part:first-child{flex:1 1 0!important;flex-direction:column!important;gap:6px!important;
+    padding:12px 6px!important;min-height:66px;font-size:13px!important;line-height:1.2!important;
+    white-space:normal!important;text-align:center!important;min-width:0!important;overflow:hidden}
+  .btn-part .bp-rot{display:block;overflow-wrap:anywhere}
+  .btn-part .bp-longo{display:inline!important}
+  .btn-part .vd-ico{width:18px;height:18px}
+  .v-prio-seg button{flex-direction:row!important;align-items:center;gap:6px!important;white-space:nowrap!important}
+}
+/* Computador: a barra de filtros aparece embaixo quando os indicadores saem da tela */
+@media (min-width:761px){
+  .vd-tabbar{display:flex;position:fixed;left:50%;bottom:22px;z-index:200;gap:2px;padding:5px;border-radius:999px;
+    transform:translate(-50%,160%);opacity:0;pointer-events:none;
+    background:radial-gradient(300px circle at var(--vd-mx,30%) var(--vd-my,0%),rgba(255,255,255,.12),transparent 60%),rgba(20,20,22,.6);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+    border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 18px 44px rgba(0,0,0,.55);
+    transition:transform .55s var(--vd-mola),opacity .3s}
+  body.vd-tab-desk .vd-tabbar{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+  .vd-tabbar button{border:0;background:transparent;color:#c4c4cc;font:600 12px 'Geist',sans-serif;padding:8px 16px;border-radius:999px;
+    display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+  .vd-tabbar button:hover{background:rgba(255,255,255,.08)}
+  .vd-tabbar button .n{font-size:17px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
+  .vd-tabbar button.on{background:#f97316;color:#111}
+  .vd-tabbar button.on .n{color:#111}
+  body.light-theme .vd-tabbar{background:rgba(255,255,255,.75);border-color:rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(0,0,0,.14)}
+  body.light-theme .vd-tabbar button{color:#52525b}
+  body.light-theme .vd-tabbar button .n{color:#141414}
+  body.light-theme .vd-tabbar button.on .n{color:#111}
+}
+
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
 
@@ -4565,6 +4609,9 @@ body.light-theme .vc-links .itens-bt-txt i{color:#71717a}
     pedido = false;
     var y = window.scrollY || 0;
     document.body.classList.toggle('vd-rolou', y > 24);
+    /* Computador: mostra a barra quando os indicadores saem da tela (28/11/2026) */
+    var fsEl = document.getElementById('filtros-status');
+    if (fsEl) document.body.classList.toggle('vd-tab-desk', fsEl.getBoundingClientRect().bottom < 70);
     if (y > ultimoY + 6 && y > 140) tab.classList.add('mini');
     else if (y < ultimoY - 6 || y < 140) tab.classList.remove('mini');
     ultimoY = y;
