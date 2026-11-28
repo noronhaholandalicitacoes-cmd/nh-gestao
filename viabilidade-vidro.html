@@ -2597,6 +2597,26 @@ function _empTxt(c){
   return (.299*r+.587*g+.114*b) > 150 ? '#111' : '#fff';
 }
 
+/* ═══ ÍCONES DE TRAÇO E NOMES — 28/11/2026 ════════════════════════════
+   Os emojis (📦 📍 📄 💰 💬 ✅ ❌ 🔍) mudavam de cor e de desenho em cada
+   celular e destoavam do vidro preto fosco. Agora são ícones de traço
+   fino, todos iguais, na cor do texto. */
+var VD_ICO={
+  caixa:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+  pino:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+  moeda:'<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.6c-.5-1-1.5-1.6-2.6-1.6-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.6-2.6-1.6M12 6.4V8M12 16v1.6"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  lupa:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>'
+};
+function vdIco(n){return '<svg class="vd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(VD_ICO[n]||'')+'</svg>';}
+/* "BRUNO OLIVEIRA" → "Bruno Oliveira" (MAIÚSCULAS pareciam grito). */
+function vdNome(s){
+  return String(s||'').toLowerCase().replace(/(^|[\s\/&-])([a-zà-ÿ])/g,function(m,a,b){return a+b.toUpperCase();})
+    .replace(/ (Da|De|Do|Das|Dos|E) /g,function(m){return m.toLowerCase();});
+}
 function renderCard(d){
   var arr=d.arr;
   var id=d.id;
@@ -2648,7 +2668,7 @@ function renderCard(d){
     else if(dias<=3){cls='pz-urg';txt='Faltam '+dias+' dias';}
     else if(dias<=7){cls='pz-med';txt='Faltam '+dias+' dias';}
     else{cls='pz-ok';txt='Faltam '+dias+' dias';}
-    tagPrazo='<span class="prazo-tag '+cls+'" title="Sessão em '+dd+hr+'">'+txt+' · '+dd+'</span>';
+    tagPrazo='<span class="prazo-tag '+cls+'" title="Sessão em '+dd+hr+'">'+txt+'</span>';
   }
 
   /* ⚠️ CARTÃO REORGANIZADO — 03/10/2026.
@@ -2661,6 +2681,12 @@ function renderCard(d){
        4. o objeto, e logo abaixo edital + planilha
        5. a análise da IA, com risco e CAPAG JUNTO da nota
        6. "Sua decisão": prioridade à vista + três botões iguais */
+  function _vdSessao(a){
+    var dt=dataSessao(a); if(!dt) return '—';
+    var t=('0'+dt.getDate()).slice(-2)+'/'+('0'+(dt.getMonth()+1)).slice(-2);
+    if(dt.getHours()||dt.getMinutes()) t+=' · '+('0'+dt.getHours()).slice(-2)+':'+('0'+dt.getMinutes()).slice(-2);
+    return t;
+  }
   var fato = function(rot, valor, cls){
     return '<div class="vc-fato' + (cls ? ' ' + cls : '') + '"><span>' + rot + '</span><b>' + valor + '</b></div>';
   };
@@ -2685,23 +2711,27 @@ function renderCard(d){
     '</div>'+
     '<div class="vc-fatos" onclick="if(document.getElementById(\'card-'+id+'\').classList.contains(\'recolhido\'))vcAlternar(\''+id+'\')">'+
       fato('Valor estimado', val>0?fmtMoeda(val):'Não informado', 'destaque')+
-      fato('Município / UF', mun?esc(mun):'—')+
-      fato('Responsável', resp?esc(resp):'—')+
+      /* 28/11/2026: "Município / UF" repetia o título e a data aparecia três
+         vezes. Agora o quadro é a SESSÃO (dia e hora); o município fica para
+         quando o card está aberto. */
+      fato('Sessão', _vdSessao(arr))+
+      fato('Responsável', resp?esc(vdNome(arr[9])):'—')+
+      fato('Município / UF', mun?esc(mun):'—', 'so-aberto')+
     '</div>'+
     /* Objeto com corpo próprio (03/10/2026): era texto cinza solto entre
        os quadros e os botões — "perdido, sem vida". Agora é um bloco com
        título, texto legível, "ver tudo" para objeto longo e o local de
        execução num selo, onde o olho encontra. */
     ((obj||(local&&local!==mun))?'<div class="vc-obj">'+
-      '<div class="vc-obj-cab"><span class="vc-obj-ic">📦</span>Objeto da licitação</div>'+
+      '<div class="vc-obj-cab"><span class="vc-obj-ic">'+vdIco('caixa')+'</span>Objeto da licitação</div>'+
       (obj?'<p class="vc-obj-txt'+(obj.length>220?' longo':'')+'" id="vobj-'+id+'">'+esc(obj)+'</p>'+
         (obj.length>220?'<button type="button" class="vc-obj-mais" onclick="vcObjeto(\''+id+'\',this)">Ver objeto completo ▾</button>':''):'')+
-      (local&&local!==mun?'<div class="vc-obj-local"><span class="vc-obj-ic">📍</span><span><i>Local de execução / entrega</i><b>'+esc(local)+'</b></span></div>':'')+
+      (local&&local!==mun?'<div class="vc-obj-local"><span class="vc-obj-ic">'+vdIco('pino')+'</span><span><i>Local de execução / entrega</i><b>'+esc(local)+'</b></span></div>':'')+
     '</div>':'')+
     /* Edital e planilha lado a lado: os dois são "o que preciso
        ler/preencher antes de decidir". */
     '<div class="vc-links card-links">'+
-      (linkPub?'<a href="'+esc(linkPub)+'" target="_blank" rel="noopener" class="meta-link" onclick="event.stopPropagation()">📄 Consultar Edital / TR</a>':'')+
+      (linkPub?'<a href="'+esc(linkPub)+'" target="_blank" rel="noopener" class="meta-link vd-tile" onclick="event.stopPropagation()"><span class="itens-bt-ic">'+vdIco('doc')+'</span><span class="itens-bt-txt"><b>Edital e TR</b><i>Abrir o documento do órgão</i></span><span class="itens-bt-seta">›</span></a>':'')+
       renderItens(id)+
     '</div>'+
     '<div class="score-wrap">'+
@@ -2728,9 +2758,9 @@ function renderCard(d){
       /* Faixa "Responda até…" retirada a pedido do cliente (05/10/2026). */
       '<div class="btns-part">'+
         '<button class="btn-part'+(isSim(part)?' on-sim':'')+'" onclick="selecionarVoto(\''+id+'\',\'SIM\')">'+
-          (isSim(part)?'✅ Vou participar':'✅ Participar')+'</button>'+
-        '<button class="btn-part'+(isNao(part)?' on-nao':'')+'" onclick="selecionarVoto(\''+id+'\',\'NÃO\')">❌ Não<span class="bp-longo">&nbsp;participar</span></button>'+
-        '<button class="btn-part'+(isAnalise(part)?' on-analise':'')+'" onclick="selecionarVoto(\''+id+'\',\'EM ANÁLISE\')">🔍 <span class="bp-longo">Em&nbsp;</span>análise</button>'+
+          vdIco('check')+'<span class="bp-rot">'+(isSim(part)?'Vou participar':'Participar')+'</span></button>'+
+        '<button class="btn-part'+(isNao(part)?' on-nao':'')+'" onclick="selecionarVoto(\''+id+'\',\'NÃO\')">'+vdIco('x')+'<span class="bp-rot">Não<span class="bp-longo"> participar</span></span></button>'+
+        '<button class="btn-part'+(isAnalise(part)?' on-analise':'')+'" onclick="selecionarVoto(\''+id+'\',\'EM ANÁLISE\')">'+vdIco('lupa')+'<span class="bp-rot"><span class="bp-longo">Em </span>análise</span></button>'+
       '</div>'+
       '<div class="voto-status" id="vst-'+id+'">'+_votoStatusHtml(id, part)+'</div>'+
       /* Justificativa e "Dúvida para a NH" eram dois campos para a mesma
@@ -2887,7 +2917,7 @@ function _pintarVoto(id, valor){
   if(isSim(valor)) bts[0].classList.add('on-sim');
   else if(isNao(valor)) bts[1].classList.add('on-nao');
   else if(isAnalise(valor)) bts[2].classList.add('on-analise');
-  if(bts[0]) bts[0].textContent = isSim(valor) ? '✅ Vou participar' : '✅ Participar';
+  if(bts[0]){ var _r = bts[0].querySelector('.bp-rot'); if(_r) _r.textContent = isSim(valor) ? 'Vou participar' : 'Participar'; else bts[0].textContent = isSim(valor) ? 'Vou participar' : 'Participar'; }
 
   var pill = card.querySelector('.status-pill');
   if(pill) pill.outerHTML = _pillHtml(valor);
@@ -2972,7 +3002,7 @@ function _perguntaHtml(id){
   if(novaResposta) selos += '<em class="perg-selo nova">NH respondeu</em>';
   else if(aguardando) selos += '<em class="perg-selo esp">aguardando resposta</em>';
   var cab = '<button type="button" class="perg-cab" onclick="pergAlternar(\'' + id + '\')" aria-expanded="' + aberto + '">' +
-      '<span>💬 Conversa com a NH</span>' +
+      '<span>' + vdIco('chat') + ' Conversa com a NH</span>' +
       (total ? '<i class="perg-n">' + total + '</i>' : '<i class="perg-dica">dúvida, justificativa ou arquivo</i>') +
       selos + '<span class="perg-seta">' + (aberto ? '▴' : '▾') + '</span>' +
     '</button>';
@@ -3497,7 +3527,7 @@ function renderItens(id){
     if(!temTR) return '';
     return '<div class="itens-bt itens-vazio" title="Processo '+esc(String(id))+
         ' — a NH ainda não preparou a lista de itens deste processo">'+
-      '<span class="itens-bt-ic">💰</span>'+
+      '<span class="itens-bt-ic">'+vdIco('moeda')+'</span>'+
       '<span class="itens-bt-txt"><b>Preços mínimos por item</b>'+
         '<i>a NH ainda está preparando a lista de itens</i></span>'+
     '</div>';
@@ -3519,7 +3549,7 @@ function renderItens(id){
      que não dizia o que se preenche ali. */
   return '<button type="button" class="itens-bt'+estado+'" '+
       'onclick="itensAbrir(\''+esc(id)+'\')">'+
-    '<span class="itens-bt-ic">'+(n >= itens.length ? '✅' : '💰')+'</span>'+
+    '<span class="itens-bt-ic">'+vdIco(n >= itens.length ? 'check' : 'moeda')+'</span>'+
     '<span class="itens-bt-txt">'+
       '<b>Preços mínimos por item</b>'+
       '<i>'+ (n
@@ -4404,6 +4434,58 @@ button:active,.f-btn:active,.v-chip:active,.per-btn:active,.btn-part:active,.hd-
 @media (prefers-reduced-motion:reduce){
   .vd-brota,.perg-corpo,.viab-completa,.card:not(.recolhido) > .card-acoes,.per-pop{animation:none!important}
 }
+
+/* ═══ CARD REORGANIZADO — 28/11/2026 ═════════════════════════════════════ */
+/* Ícones de traço */
+.vd-ico{width:18px;height:18px;flex-shrink:0;vertical-align:-3px}
+.vc-obj-ic .vd-ico,.itens-bt-ic .vd-ico{width:20px;height:20px}
+.vc-obj-ic,.itens-bt-ic{display:inline-flex;align-items:center;justify-content:center;font-size:0!important;color:#fb923c}
+body.light-theme .vc-obj-ic,body.light-theme .itens-bt-ic{color:#ea580c}
+
+/* Card FECHADO compacto: os três dados numa linha, sem caixas */
+.card.recolhido .vc-fatos{display:flex!important;flex-wrap:wrap;gap:6px 22px!important;padding:0 24px 20px 26px!important}
+.card.recolhido .vc-fato{background:none!important;border:0!important;padding:0!important;border-radius:0!important;display:flex;align-items:baseline;gap:7px}
+.card.recolhido .vc-fato span{display:inline!important;margin:0!important;font-size:12.5px!important}
+.card.recolhido .vc-fato b{font-size:14.5px!important}
+.card.recolhido .vc-fato.so-aberto{display:none!important}
+.card.recolhido .card-head{padding-bottom:10px!important}
+.card.recolhido .card-licit{margin-top:10px!important}
+/* Card ABERTO: quatro quadros */
+.card:not(.recolhido) .vc-fatos{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media (max-width:760px){.card:not(.recolhido) .vc-fatos{grid-template-columns:1fr 1fr!important}}
+
+/* Objeto mais leve: lê bem, sem virar parede de texto */
+.vc-obj-txt{font-weight:400!important;font-size:14.5px!important;line-height:1.65!important;color:#d4d4d8!important}
+body.light-theme .vc-obj-txt{color:#3f3f46!important}
+.vc-obj-cab{font-weight:600!important;color:#e4e4e7!important;display:flex;align-items:center;gap:8px}
+body.light-theme .vc-obj-cab{color:#141414!important}
+
+/* Edital e Preços mínimos: dois blocos iguais */
+.vc-links{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important}
+@media (max-width:640px){.vc-links{grid-template-columns:1fr}}
+.vc-links .meta-link.vd-tile,.vc-links .itens-bt{display:flex!important;align-items:center;gap:12px;width:100%!important;min-height:62px;
+  padding:12px 16px!important;border-radius:16px!important;text-align:left;text-decoration:none!important;
+  background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;color:#f4f4f5!important}
+.vc-links .itens-bt-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.vc-links .itens-bt-txt b{font-size:14px;font-weight:600;color:#f4f4f5}
+.vc-links .itens-bt-txt i{font-style:normal;font-size:12.5px;color:#a1a1aa}
+.vc-links .itens-bt-seta{color:#71717a;font-size:20px;margin-left:auto}
+/* Preços ainda por preencher: é a ação que a NH mais precisa — laranja */
+.vc-links .itens-bt:not(.feito):not(.parcial):not(.itens-vazio){border-color:rgba(249,115,22,.55)!important;background:rgba(249,115,22,.10)!important;box-shadow:inset 0 1px 0 rgba(255,170,110,.25)}
+.vc-links .itens-bt:not(.feito):not(.parcial):not(.itens-vazio) .itens-bt-txt i{color:#fdba74}
+.vc-links .itens-bt.parcial{border-color:rgba(251,191,36,.45)!important}
+.vc-links .itens-bt.feito .itens-bt-ic{color:#4ade80}
+body.light-theme .vc-links .meta-link.vd-tile,body.light-theme .vc-links .itens-bt{background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.08)!important;color:#141414!important}
+body.light-theme .vc-links .itens-bt-txt b{color:#141414}
+body.light-theme .vc-links .itens-bt-txt i{color:#71717a}
+
+/* Botões da decisão: ícone + texto, sem espaço duplo */
+.btn-part{gap:8px!important;align-items:center;justify-content:center}
+.btn-part .vd-ico{width:17px;height:17px}
+.btn-part:not(.on-sim) .vd-ico{color:#4ade80}
+.btns-part .btn-part:nth-child(2):not(.on-nao) .vd-ico{color:#f87171}
+.btns-part .btn-part:nth-child(3):not(.on-analise) .vd-ico{color:#fbbf24}
+.perg-cab .vd-ico{color:#fb923c;margin-right:4px}
 
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
