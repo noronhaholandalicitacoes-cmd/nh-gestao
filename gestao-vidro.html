@@ -2349,6 +2349,36 @@ html body .toolbar > button:hover{background:rgba(255,255,255,.1)!important;colo
 html body .toolbar > button svg{color:#fb923c}
 body.light-theme .toolbar > button{background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.08)!important;color:#3f3f46!important}
 
+/* ═══ Ajustes do cliente — 28/11/2026 (noite) ═══════════════════════════════
+   1. Menu recolhido sem números: quem tem AVISO (Hoje, Radar, chat,
+      mensagens, tarefas) fica com o ícone laranja; a tela aberta fica com
+      fundo de vidro claro — dá para diferenciar um do outro.
+   2. Cards com a cor da situação: tingido suave da esquerda para a direita
+      + fio colorido na lateral (verde, amarelo, vermelho, azul). */
+body.vd-sb-mini #sb .sb-item > :not(svg):not(img):not(.sb-icon){display:none!important}
+body.vd-sb-mini #sb .sb-item .sb-icon{transition:color .2s}
+body.vd-sb-mini #sb .sb-item.vd-tem .sb-icon,body.vd-sb-mini #sb .sb-item.vd-tem > svg{color:#fb923c!important;filter:drop-shadow(0 0 6px rgba(249,115,22,.55))}
+html body.vd-sb-mini:not(.light-theme) #sb .sb-item.on{background:rgba(255,255,255,.14)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.35)!important}
+body.vd-sb-mini #sb .sb-item.on .sb-icon,body.vd-sb-mini #sb .sb-item.on > svg{color:#fff!important;filter:none}
+/* Menu aberto: o aviso também acende o ícone (o número continua) */
+body:not(.vd-sb-mini) #sb .sb-item.vd-tem:not(.on) .sb-icon{color:#fb923c!important}
+
+/* Card com a cor da situação */
+html body{--vd-vidro:radial-gradient(520px circle at var(--vd-mx,18%) var(--vd-my,-20%),rgba(255,255,255,.08),transparent 60%),linear-gradient(135deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.03) 30%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.05) 100%),rgba(18,18,20,.45)}
+html body:not(.light-theme) .kcard.green{background:linear-gradient(90deg,rgba(74,222,128,.16) 0%,rgba(74,222,128,.06) 30%,transparent 65%),var(--vd-vidro)!important;
+  box-shadow:inset 3px 0 0 #4ade80,inset 0 1px 0 var(--vd-luz),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important}
+html body:not(.light-theme) .kcard.yellow{background:linear-gradient(90deg,rgba(251,191,36,.16) 0%,rgba(251,191,36,.06) 30%,transparent 65%),var(--vd-vidro)!important;
+  box-shadow:inset 3px 0 0 #fbbf24,inset 0 1px 0 var(--vd-luz),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important}
+html body:not(.light-theme) .kcard.red{background:linear-gradient(90deg,rgba(248,113,113,.17) 0%,rgba(248,113,113,.06) 30%,transparent 65%),var(--vd-vidro)!important;
+  box-shadow:inset 3px 0 0 #f87171,inset 0 1px 0 var(--vd-luz),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important}
+html body:not(.light-theme) .kcard.blue{background:linear-gradient(90deg,rgba(96,165,250,.15) 0%,rgba(96,165,250,.05) 30%,transparent 65%),var(--vd-vidro)!important;
+  box-shadow:inset 3px 0 0 #60a5fa,inset 0 1px 0 var(--vd-luz),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important}
+html body:not(.light-theme) .kcard.dark{box-shadow:inset 3px 0 0 #71717a,inset 0 1px 0 var(--vd-luz),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important}
+body.light-theme .kcard.green{background:linear-gradient(90deg,rgba(34,197,94,.12),transparent 60%),rgba(255,255,255,.75)!important;box-shadow:inset 3px 0 0 #22c55e,0 10px 30px rgba(0,0,0,.07)!important}
+body.light-theme .kcard.yellow{background:linear-gradient(90deg,rgba(234,179,8,.13),transparent 60%),rgba(255,255,255,.75)!important;box-shadow:inset 3px 0 0 #eab308,0 10px 30px rgba(0,0,0,.07)!important}
+body.light-theme .kcard.red{background:linear-gradient(90deg,rgba(239,68,68,.12),transparent 60%),rgba(255,255,255,.75)!important;box-shadow:inset 3px 0 0 #ef4444,0 10px 30px rgba(0,0,0,.07)!important}
+body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.11),transparent 60%),rgba(255,255,255,.75)!important;box-shadow:inset 3px 0 0 #3b82f6,0 10px 30px rgba(0,0,0,.07)!important}
+
 </style>
 <script id="vidro-gestao-js">
 /* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28/11/2026) ═══
@@ -2488,6 +2518,16 @@ body.light-theme .toolbar > button{background:rgba(255,255,255,.7)!important;bor
     if (acoes && acoes !== esq) acoes.classList.add('vd-acoes-card');
   }
   function arrumarTudo() { document.querySelectorAll('.kcard').forEach(arrumarCard); }
+  /* Menu: só os AVISOS acendem (os totais — 847 editais etc. — não são novidade) */
+  var AVISOS = ['nav-hoje', 'nav-buscador', 'nh-chat-flut', 'nh-perg-flut', 'nav-tarefas'];
+  function marcarAvisos() {
+    AVISOS.forEach(function (id) {
+      var it = document.getElementById(id); if (!it) return;
+      var rot = it.querySelector('span'), resto = it.textContent.replace(rot ? rot.textContent : '', '');
+      var m = resto.match(/d+/);
+      it.classList.toggle('vd-tem', !!(m && +m[0] > 0));
+    });
+  }
 
   /* Frase da marca no cabeçalho da tela Hoje */
   function fraseHoje() {
@@ -2496,12 +2536,12 @@ body.light-theme .toolbar > button{background:rgba(255,255,255,.7)!important;bor
   }
 
   function iniciar() {
-    montarTopo(); montarMenu(); arrumarTudo(); fraseHoje();
+    montarTopo(); montarMenu(); arrumarTudo(); fraseHoje(); marcarAvisos();
     /* O Gestão redesenha listas e telas o tempo todo: reaplica no que mudou. */
     var pend = false;
     new MutationObserver(function () {
       if (pend) return; pend = true;
-      requestAnimationFrame(function () { pend = false; arrumarTudo(); fraseHoje(); montarTopo(); montarMenu(); });
+      requestAnimationFrame(function () { pend = false; arrumarTudo(); fraseHoje(); montarTopo(); montarMenu(); marcarAvisos(); });
     }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
