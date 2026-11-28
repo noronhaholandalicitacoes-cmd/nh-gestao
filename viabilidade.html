@@ -4556,6 +4556,28 @@ body.light-theme .v-prio-seg button.on{background:#fff!important;color:#141414!i
 .v-chip.alta::before{background:#f87171}.v-chip.media::before{background:#fbbf24}
 .v-chip.on.alta::before,.v-chip.on.media::before{box-shadow:0 0 0 2px rgba(0,0,0,.25)}
 
+/* ═══ iPhone (tela menor) — 28/11/2026 ══════════════════════════════════
+   Cliente no iPhone 15: "as palavras não ficam alinhadas e fui filtrar
+   uma empresa e ficou a tela estranha". A fileira de empresas não quebrava
+   linha e alargava a página — o iPhone então reduzia tudo. */
+html,body{max-width:100%;overflow-x:clip}
+.filtros-row{flex-wrap:wrap!important;gap:8px!important;max-width:100%}
+.filtros-row .f-btn{white-space:nowrap}
+@media (max-width:760px){
+  /* Topo do card: empresa e prazo; a situação logo abaixo, à esquerda; a seta fixa no canto */
+  .card-head{position:relative;padding-right:46px!important}
+  .vc-topo{align-items:center!important;justify-content:flex-start!important}
+  .vc-topo .status-pill{margin-left:0!important}
+  .vc-topo .vc-seta{position:absolute;right:20px;top:26px;margin:0!important}
+  /* Card fechado: valor, sessão e responsável um embaixo do outro, rótulos alinhados */
+  .card.recolhido .vc-fatos{display:grid!important;grid-template-columns:max-content 1fr;gap:6px 14px!important;align-items:baseline}
+  .card.recolhido .vc-fato{display:contents!important}
+  .card.recolhido .vc-fato.so-aberto{display:none!important}
+  .card.recolhido .vc-fato span{font-size:12.5px!important}
+  .card.recolhido .vc-fato b{font-size:14.5px!important;min-width:0;overflow-wrap:anywhere}
+  .card-licit{overflow-wrap:anywhere}
+}
+
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
 
