@@ -994,6 +994,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
       <div class="ac-anel ac-a1"></div><div class="ac-anel ac-a2"></div><div class="ac-anel ac-a3"></div>
       <div class="ac-marca">NH</div>
     </div>
+    <div class="vd-frase">Uma nova forma de <em>licitar.</em></div>
     <div class="ac-tit">Análise de <span class="grad">Viabilidade</span></div>
     <div class="ac-sub">Entre com o WhatsApp cadastrado para ver<br>os processos das suas empresas</div>
     <!-- FORMULÁRIO DE VERDADE — 27/08/2026.
@@ -1031,6 +1032,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
       <div class="sub" id="hd-sub">Análise de Viabilidade</div>
     </div>
   </div>
+  <div class="vd-frase-hd">Uma nova forma de <em>licitar.</em></div>
   <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
     <div class="badge-pend" id="badge-pend">...</div>
     <button class="hd-btn" id="btn-sino" onclick="ativarNotificacoes()" title="Ativar notificações no celular" style="display:none">🔕</button>
@@ -4047,7 +4049,7 @@ if(typeof nhFiltrosCompactos==='function'){
    cards, filtros, janelas) como placas de vidro fosco flutuando por cima,
    com fio de luz na borda de cima e cantos bem redondos. */
 
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
 
 /* ── Cores: as superfícies viram vidro (translúcidas) ── */
 body{
@@ -4231,6 +4233,41 @@ body.light-theme .btn-part,body.light-theme .btn-part:nth-child(1),body.light-th
 .btn-part.on-sim,.btn-part:first-child.on-sim{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important;box-shadow:0 8px 22px rgba(22,163,74,.28)!important}
 .btn-part.on-nao{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important;box-shadow:0 8px 22px rgba(220,38,38,.28)!important}
 .btn-part.on-analise{background:#f97316!important;border-color:#f97316!important;color:#111!important;box-shadow:0 8px 22px rgba(249,115,22,.3)!important}
+
+
+/* ═══ FUNDO NH, ANÉIS E FRASE — 28/11/2026 ══════════════════════════════
+   Pedido: fundo preto fosco com o NH grande em relevo, sem palavra; o
+   vidro precisava de algo atrás para aparecer — as quinas das letras, com
+   fio de luz laranja, ficam desfocadas através das placas. Anéis da logo
+   em laranja e branco (saíram o roxo e o azul). Frase da marca: “Uma nova
+   forma de licitar.” no cabeçalho e na tela de entrada. */
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url('fundo-nh.svg') center/cover no-repeat;opacity:.95
+}
+body.light-theme::after{opacity:.08;filter:invert(1)}
+
+/* Anéis: arcos finos com rastro de luz (cometa), laranja e branco */
+.nh-selo-anel,.ac-anel{border:0!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px))}
+.nh-selo-anel.a1,.ac-a1{background:conic-gradient(from 0deg,transparent 0 55%,rgba(249,115,22,.15) 70%,#f97316 96%,#ffd3b0 100%)!important}
+.nh-selo-anel.a2,.ac-a2{background:conic-gradient(from 180deg,transparent 0 62%,rgba(255,255,255,.08) 75%,rgba(255,255,255,.85) 100%)!important}
+.nh-selo-anel.a3,.ac-a3{background:conic-gradient(from 90deg,transparent 0 70%,rgba(249,115,22,.10) 80%,rgba(251,146,60,.7) 100%)!important}
+.ac-anel{-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.nh-selo .logo-mark{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.4)!important}
+
+/* A frase */
+.vd-frase,.vd-frase-hd{font-family:'Geist',sans-serif;font-weight:300;letter-spacing:-.02em;color:#f4f4f5}
+.vd-frase em,.vd-frase-hd em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;color:#f97316;letter-spacing:0}
+body.light-theme .vd-frase,body.light-theme .vd-frase-hd{color:#141414}
+.vd-frase-hd{flex:1;text-align:center;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding:0 12px}
+.vd-frase-hd em{font-size:26px}
+.vd-frase{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:6px 0 18px;text-align:center}
+.vd-frase em{font-size:1.12em}
+.vd-frase::after{content:"";display:block;width:64%;height:1px;margin:14px auto 0;
+  background:linear-gradient(90deg,transparent,rgba(249,115,22,.9),transparent)}
+@media (max-width:900px){.vd-frase-hd{display:none}}
 
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
