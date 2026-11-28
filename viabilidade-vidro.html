@@ -4052,12 +4052,12 @@ if(typeof nhFiltrosCompactos==='function'){
 /* ── Cores: as superfícies viram vidro (translúcidas) ── */
 body{
   --nh:#f97316; --nh2:#fb923c;
-  --s1:rgba(255,255,255,.055); --s2:rgba(255,255,255,.04); --s3:rgba(255,255,255,.08);
+  --s1:rgba(22,22,24,.38); --s2:rgba(255,255,255,.04); --s3:rgba(255,255,255,.08);
   --b1:rgba(255,255,255,.10); --b2:rgba(255,255,255,.16);
   --t1:#f4f4f5; --t2:#b4b4bb; --t3:#85858e;
-  --vd-borda:rgba(255,255,255,.10); --vd-luz:rgba(255,255,255,.14);
+  --vd-borda:rgba(255,255,255,.14); --vd-luz:rgba(255,255,255,.34);
   --vd-sombra:0 18px 50px rgba(0,0,0,.45);
-  --vd-blur:blur(26px) saturate(140%);
+  --vd-blur:blur(22px) saturate(180%) brightness(1.1);
   font-family:'Geist',system-ui,-apple-system,sans-serif!important;
   background:#0c0c0d!important;
 }
@@ -4079,10 +4079,12 @@ body,body button,body input,body select,body textarea,body .card,body .stat,body
 body::before{
   content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
   background:
-    radial-gradient(45% 40% at 0% 0%,rgba(249,115,22,.30) 0,transparent 70%),
-    radial-gradient(40% 40% at 100% 100%,rgba(249,115,22,.18) 0,transparent 70%),
-    radial-gradient(35% 30% at 85% 10%,rgba(255,255,255,.04) 0,transparent 70%),
-    #0c0c0d!important;
+    radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.55) 0,transparent 70%),
+    radial-gradient(22% 24% at 72% 22%,rgba(249,115,22,.32) 0,transparent 70%),
+    radial-gradient(26% 30% at 30% 62%,rgba(234,88,12,.30) 0,transparent 70%),
+    radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.38) 0,transparent 70%),
+    radial-gradient(18% 16% at 55% 96%,rgba(255,255,255,.06) 0,transparent 70%),
+    #0b0b0c!important;
   animation:vdMalha 40s ease-in-out infinite alternate;
 }
 body.light-theme::before{
@@ -4095,10 +4097,11 @@ body.light-theme::before{
 
 /* ── A placa de vidro (o que flutua) ── */
 .header,.stat,.card,.filtros-wrap,.toast,.it-modal,.v-foco,.per-pop,.nh-acesso .ac-card{
-  background:var(--s1)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.06) 100%),var(--s1)!important;
   -webkit-backdrop-filter:var(--vd-blur)!important;backdrop-filter:var(--vd-blur)!important;
   border:1px solid var(--vd-borda)!important;
-  box-shadow:inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important;
+  box-shadow:inset 0 1px 0 var(--vd-luz),inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.04),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important;
+  position:relative;
 }
 
 /* Cabeçalho: cápsula flutuante */
@@ -4169,6 +4172,13 @@ body.light-theme .v-busca input,body.light-theme #v-busca{background:rgba(255,25
 .it-modal{border-radius:30px!important}
 .toast{border-radius:999px!important;color:var(--t1)!important}
 .v-foco{border-radius:20px!important}
+
+/* Fio de luz na quina de cima, mais forte no canto esquerdo (como vidro sob uma lâmpada) */
+.header::before,.filtros-wrap::before,.it-modal::before{
+  content:"";position:absolute;left:18px;right:40%;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent)
+}
+.stat::after{background:radial-gradient(300px circle at var(--nhd-mx,30%) var(--nhd-my,0%),rgba(255,255,255,.16),transparent 60%)!important;opacity:1!important}
 
 /* Números alinhados */
 .stat-n,.it-somas,.it-in,.prazo-tag{font-variant-numeric:tabular-nums}
