@@ -655,22 +655,49 @@ auth.onAuthStateChanged(async function(u){
   setInterval(function(){pintarLista();},60000);
 });
 
+/* Leitura enxuta (29/11/2026): a Central lia TODOS os editais (~850) e
+   TODOS os itens a cada abertura para usar meia dúzia de processos. Agora
+   lê Em Andamento e a config do robô, filtra o que é do Compras.gov e
+   busca só os editais e itens desses processos, um a um. O edital achado
+   pelo título (processo antigo, sem o elo) tem o elo gravado no Em
+   Andamento — da próxima vez vai direto. Só se algum processo continuar
+   sem elo é que a lista inteira de editais é lida. */
+function _edDoc(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return null;a._fbId=d.id;a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';a._pncp=x.pncp||'';a._linkOrigem=x.linkOrigem||'';a._compra=x.compra||'';return a;}
 async function carregar(){
-  var r=await Promise.all([db.collection('andamento').get(),db.collection('editais').get(),db.collection('itens_edital').get(),db.collection('robo_lances').get()]);
+  var r=await Promise.all([db.collection('andamento').get(),db.collection('robo_lances').get()]);
   AND=[];
   /* _pncp / _linkOrigem / _compra (29/11/2026): gravados pelo Buscador na
      captura e levados para Em Andamento — a pista exata da sala. */
   r[0].forEach(function(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return;a._fbId=d.id;a._edital=x._edital||'';a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';a._pncp=x.pncp||'';a._linkOrigem=x.linkOrigem||'';a._compra=x.compra||'';AND.push(a);});
-  EDITAIS={};
-  r[1].forEach(function(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return;a._fbId=d.id;a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';a._pncp=x.pncp||'';a._linkOrigem=x.linkOrigem||'';a._compra=x.compra||'';EDITAIS[String(a[0])]=a;});
-  ITENS={};r[2].forEach(function(d){ITENS[d.id.replace(/^e-/,'')]=d.data()||{};});
-  CFG={};r[3].forEach(function(d){CFG[d.id]=d.data()||{};});
+  CFG={};r[1].forEach(function(d){CFG[d.id]=d.data()||{};});
   /* Só Compras.gov e só o que ainda está em disputa. */
   AND=AND.filter(function(a){
     if(!ehComprasGov(a[9]))return false;
     var st=semAc(a[12]);
     return !/finalizado|cancelado|desclassificado|inabilitado|ganha/.test(st)&&semAc(a[16])!=='sim';
   });
+  EDITAIS={};ITENS={};
+  /* semEdital: processo criado à mão, sem edital — marcado no robo_lances
+     para não obrigar a ler a lista inteira toda vez. */
+  var porElo=[],semElo=AND.filter(function(a){return !/^e-./.test(String(a._edital||''))&&!(CFG['a-'+a[0]]||{}).semEdital;});
+  AND.forEach(function(a){var m=String(a._edital||'').match(/^e-(.+)$/);if(m&&porElo.indexOf(m[1])<0)porElo.push(m[1]);});
+  if(semElo.length){
+    var tudo=await db.collection('editais').get();
+    tudo.forEach(function(d){var a=_edDoc(d);if(a)EDITAIS[String(a[0])]=a;});
+    /* grava o elo de quem foi achado pelo título (só quem pode editar) */
+    semElo.forEach(function(a){
+      var e=editalDo(a);
+      if(!e){db.collection('robo_lances').doc('a-'+a[0]).set({semEdital:true},{merge:true}).catch(function(){});return;}
+      a._edital='e-'+e[0];
+      db.collection('andamento').doc(String(a._fbId||a[0])).set({_edital:a._edital},{merge:true}).catch(function(){});
+    });
+  }else{
+    var docs=await Promise.all(porElo.map(function(id){return db.collection('editais').doc(String(id)).get().catch(function(){return null;});}));
+    docs.forEach(function(d){if(d&&d.exists){var a=_edDoc(d);if(a)EDITAIS[String(a[0])]=a;}});
+  }
+  var edIds=[];AND.forEach(function(a){var e=editalDo(a);if(e&&edIds.indexOf(String(e[0]))<0)edIds.push(String(e[0]));});
+  var its=await Promise.all(edIds.map(function(id){return db.collection('itens_edital').doc('e-'+id).get().catch(function(){return null;});}));
+  its.forEach(function(d){if(d&&d.exists)ITENS[d.id.replace(/^e-/,'')]=d.data()||{};});
   AND.sort(function(a,b){var x=dataDisputa(a),y=dataDisputa(b);if(!x&&!y)return 0;if(!x)return 1;if(!y)return -1;return x-y;});
   var emps={};AND.forEach(function(a){emps[emp(a)]=1;});
   $('filtros-emp').innerHTML='<button class="on" data-e="" onclick="filtroEmp(this)">Todas as empresas</button>'+
