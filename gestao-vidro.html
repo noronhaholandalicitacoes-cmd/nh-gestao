@@ -2658,6 +2658,9 @@ html body.light-theme .toolbar.vd-barra .search,html body.light-theme .vd-cap-gr
 html body.light-theme .vd-cap-grupo > button{color:#27272a!important}
 html body.light-theme .vd-cap-grupo > button + button::before{background:rgba(0,0,0,.1)}
 html body.light-theme .toolbar.vd-barra > button[data-active="1"]{background:rgba(249,115,22,.14)!important;color:#9a3412!important;border-color:rgba(249,115,22,.5)!important}
+html body .toolbar.vd-barra > .vd-oculto{display:none!important}
+/* Ilha: não corta o texto — quem encolhe é o subtítulo da tela */
+html body .topbar .vd-ilha-slot{flex:1 0 auto!important}
 
 </style>
 <script id="vidro-gestao-js">
@@ -2966,9 +2969,13 @@ html body.light-theme .toolbar.vd-barra > button[data-active="1"]{background:rgb
         o.addEventListener('click', function () { dir = dir === 'desc' ? 'asc' : 'desc'; (dir === 'asc' ? asc : desc).click(); rot(); });
         rot(); tb.insertBefore(o, asc);
       }
+    });
+    /* A ordem é conferida a cada redesenho: o Período, por exemplo, entra
+       na barra depois dela pronta. */
+    document.querySelectorAll('.page .toolbar.vd-barra').forEach(function (tb) {
       [].slice.call(tb.children).forEach(function (b) {
         var n = 8; ORDEM_BARRA.forEach(function (r) { if (r[0](b)) n = r[1]; });
-        b.style.order = n;
+        if (b.style.order !== String(n)) b.style.order = n;
       });
     });
   }
