@@ -2577,6 +2577,13 @@ body.light-theme .vd-seg-luz{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12
 body.light-theme .kcard .vd-grupo::after{background:rgba(0,0,0,.08)}
 html body.light-theme .toast{background:rgba(255,255,255,.92)!important;color:#141414!important;border-color:rgba(0,0,0,.08)!important}
 
+/* Ajustes da revisão no navegador — 29/11/2026 */
+html body .topbar .topbar-info{flex:0 1 auto!important;min-width:0}
+.vd-ilha-slot{flex:1 1 auto!important}
+html body .topbar-sub{white-space:nowrap;text-overflow:ellipsis}
+html body .kcard.vd-folha > .kcard-obj{margin:0 0 10px!important}
+html body .kcard.vd-folha > .fp-linha{margin:0 0 12px!important}
+
 </style>
 <script id="vidro-gestao-js">
 /* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28-29/11/2026) ═══
@@ -2815,8 +2822,8 @@ html body.light-theme .toast{background:rgba(255,255,255,.92)!important;color:#1
   /* Emojis do topo e do rodapé dos cards viram ícones de traço. Roda a cada
      redesenho porque alguns botões refazem o próprio texto. Não entra no
      corpo do card (campos e textos digitados ficam como estão). */
-  var EMO = { '📍': 'pin', '🌐': 'globo', '📋': 'lista', '💬': 'balao', '💰': 'moeda', '📁': 'pasta', '🏁': 'pos', '📅': 'cal', '⏳': 'ampulheta' };
-  var RE_EMO = /^\s*(📍|🌐|📋|💬|💰|📁|🏁|📅|⏳)️?\s*/;
+  var EMO = { '⚡': 'raio', '📍': 'pin', '🌐': 'globo', '📋': 'lista', '💬': 'balao', '💰': 'moeda', '📁': 'pasta', '🏁': 'pos', '📅': 'cal', '⏳': 'ampulheta' };
+  var RE_EMO = /^\s*(⚡|📍|🌐|📋|💬|💰|📁|🏁|📅|⏳)️?\s*/;
   function trocarEmojis(raiz) {
     var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), lista = [], n;
     while ((n = w.nextNode())) {
@@ -3003,9 +3010,13 @@ html body.light-theme .toast{background:rgba(255,255,255,.92)!important;color:#1
      passa a flutuar à direita, e no lugar dele fica a marca "aberto ao
      lado". Em tela estreita abre no lugar, como sempre. */
   function usarFolha() { return window.innerWidth >= 1000; }
+  function devolverCabecalho(c) {
+    (c.__vdMov || []).forEach(function (m) { if (m[1].isConnected) m[1].insertBefore(m[0], m[2] && m[2].parentNode === m[1] ? m[2] : null); });
+    c.__vdMov = null;
+  }
   function limparFolha(manter) {
     document.querySelectorAll('.kcard.vd-folha').forEach(function (c) {
-      c.classList.remove('vd-folha');
+      c.classList.remove('vd-folha'); devolverCabecalho(c);
       if (c !== manter) c.classList.add('collapsed');
     });
     document.querySelectorAll('.vd-folha-lugar,.vd-folha-fundo,.vd-folha-x').forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
@@ -3025,6 +3036,17 @@ html body.light-theme .toast{background:rgba(255,255,255,.92)!important;color:#1
       var x = document.createElement('button'); x.type = 'button'; x.className = 'vd-folha-x'; x.title = 'Fechar (Esc)'; x.innerHTML = ico('x');
       x.addEventListener('click', function (e) { e.stopPropagation(); limparFolha(null); });
       cap.appendChild(x);
+    }
+    /* O cabeçalho da folha fica preso no alto; o objeto e a linha da ficha
+       descem para o corpo para ele não ocupar meia folha. Voltam ao fechar. */
+    var top = k.querySelector('.kcard-top'), meta = k.querySelector('.kcard-meta') || k.querySelector('.kcard-body');
+    if (top && meta && meta.parentNode === k) {
+      k.__vdMov = [];
+      [].slice.call(top.querySelectorAll('.kcard-obj, .fp-linha')).forEach(function (el) {
+        if (el.closest('.vd-acoes-card') || (el.parentNode.closest && el.parentNode.closest('.kcard-obj'))) return;
+        k.__vdMov.unshift([el, el.parentNode, el.nextSibling]);
+        k.insertBefore(el, meta);
+      });
     }
     k.classList.add('vd-folha'); k.scrollTop = 0;
     document.body.classList.add('vd-com-folha');
