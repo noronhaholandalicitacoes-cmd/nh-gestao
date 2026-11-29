@@ -315,6 +315,133 @@ td .orig{font-size:11px;color:var(--t3);margin-top:3px}
 @media (max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.grade2{grid-template-columns:1fr}.estrategias{grid-template-columns:1fr}}
 @media (max-width:900px){.wrap{grid-template-columns:1fr;padding:12px 16px}.coluna{position:static;max-height:none}.kpis{grid-template-columns:1fr 1fr;padding:14px 16px 0}.topo{padding:12px 16px;flex-wrap:wrap}.relogio{display:none}.modos{grid-template-columns:1fr}}
 </style>
+<style id="vidro-lances">
+/* ═══ ROBÔ DE LANCES — VIDRO LÍQUIDO (prévia, 29/11/2026) ════════════════════
+   Mesmo visual do Viabilidade e do Gestão: preto fosco + laranja, NH em
+   relevo ao fundo, placas de vidro, fonte Geist, sem MAIÚSCULAS, sem azul
+   nem roxo, cor só no texto ou no pontinho. Só aparência — entra por cima do
+   CSS da Central. Gerado por gerar-vidro-lances.js. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap');
+
+:root,body:not(.light-theme){
+  --bg:#0b0b0c;--bg2:#0b0b0c;
+  --s1:rgba(18,18,20,.45);--s1s:rgba(20,20,22,.86);--s2:rgba(255,255,255,.05);--s3:rgba(255,255,255,.08);
+  --b1:rgba(255,255,255,.10);--b2:rgba(255,255,255,.16);
+  --nh:#f97316;--nh2:#ea580c;--nha:rgba(249,115,22,.14);--nhg:rgba(249,115,22,.32);
+  --c1:#e4e4e7;--c2:rgba(255,255,255,.07);--p1:#e4e4e7;
+  --t1:#f4f4f5;--t2:#b4b4bb;--t3:#85858e;--raio:24px;
+  --vd-borda:rgba(255,255,255,.14);--vd-luz:rgba(255,255,255,.34);--vd-sombra:0 18px 50px rgba(0,0,0,.45);
+  --vd-blur:blur(22px) saturate(180%) brightness(1.1);
+  --vd-mola:cubic-bezier(.34,1.56,.64,1);--vd-suave:cubic-bezier(.22,1,.36,1);
+}
+html body *:not(#vd-x){font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+html body :is(.mono,.relogio .h,.kpi .v,.proc .cd,.contagem .cx b,td.num,.terminal,.terminal *,.loc-l input,.anel .num b):not(#vd-x){font-family:'Geist Mono',ui-monospace,monospace!important}
+html body *:not(input):not(textarea){text-transform:none!important}
+html body .grupo,html body .kpi .l,html body .cartao h3,html body .contagem .cx span,html body .contagem .rot,html body .rp-l,html body .campo label{letter-spacing:0!important}
+
+/* Fundo: NH em relevo + brilho laranja, no lugar da grade azul */
+html body:not(.light-theme){background:#0b0b0c!important}
+html body:not(.light-theme)::before{inset:-10%!important;opacity:1!important;-webkit-mask:none!important;mask-image:none!important;z-index:0!important;
+  background:radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.42) 0,transparent 70%),radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.3) 0,transparent 70%),#0b0b0c!important;
+  background-size:auto!important}
+html body:not(.light-theme)::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url('fundo-nh.svg?v=5') center/cover no-repeat;opacity:.9}
+
+/* A placa de vidro */
+html body:not(.light-theme) :is(.kpi,.coluna,.cartao,.hero,.vazio,.modal,.robo-box,.orb,.toast){
+  background:radial-gradient(520px circle at var(--vd-mx,18%) var(--vd-my,-20%),rgba(255,255,255,.09),transparent 60%),
+    linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 28%,rgba(255,255,255,.02) 55%,rgba(255,255,255,.05) 100%),
+    rgba(18,18,20,.45)!important;
+  -webkit-backdrop-filter:var(--vd-blur)!important;backdrop-filter:var(--vd-blur)!important;
+  border:1px solid var(--vd-borda)!important;
+  box-shadow:inset 0 1px 0 var(--vd-luz),inset 1px 0 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.35),var(--vd-sombra)!important}
+html body:not(.light-theme) :is(.modal,.robo-box,.toast){background:rgba(16,16,18,.9)!important}
+html body .kpi,html body .coluna,html body .cartao,html body .hero{border-radius:24px!important}
+html body .vazio{border-style:dashed!important;border-color:rgba(255,255,255,.16)!important}
+
+/* Topo: cápsula flutuante que encolhe ao rolar */
+html body:not(.light-theme) .topo{margin:12px 16px 0;border-radius:22px;top:10px!important;border:1px solid var(--vd-borda)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 40%),rgba(16,16,18,.6)!important;
+  -webkit-backdrop-filter:var(--vd-blur)!important;backdrop-filter:var(--vd-blur)!important;
+  box-shadow:inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important;transition:padding .35s var(--vd-suave)}
+body.vd-rolou .topo{padding-top:8px!important;padding-bottom:8px!important}
+.marca .sub{transition:opacity .25s,max-height .3s var(--vd-suave);max-height:20px;overflow:hidden}
+body.vd-rolou .marca .sub{opacity:0;max-height:0}
+html body .marca .logo{background:#f97316!important;box-shadow:0 6px 18px rgba(249,115,22,.35)!important}
+.vd-previa{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(249,115,22,.14);color:#fb923c;border:1px solid rgba(249,115,22,.35);margin-left:8px;vertical-align:2px}
+html body .orb{border-radius:999px!important}
+
+/* Indicadores: número branco, cor só no fio da esquerda */
+html body .kpi::after{display:none!important}
+html body .kpi .v{color:#fff!important;letter-spacing:-.02em}
+html body .kpi .l{font-size:13px!important;font-weight:500!important;color:#a1a1aa!important}
+html body .kpi.k1{box-shadow:inset 3px 0 0 #f97316,inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important}
+html body .kpi.k2{box-shadow:inset 3px 0 0 #a1a1aa,inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important}
+html body .kpi.k3{box-shadow:inset 3px 0 0 #4ade80,inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important}
+html body .kpi.k4{box-shadow:inset 3px 0 0 #f87171,inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important}
+html body .kpi.k5{box-shadow:inset 3px 0 0 #fb923c,inset 0 1px 0 var(--vd-luz),var(--vd-sombra)!important}
+
+/* Botões em cápsula, com mola */
+html body .bt{border-radius:999px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;transition:transform .5s var(--vd-mola),background-color .2s!important}
+html body .bt:hover{background:rgba(255,255,255,.1)!important}
+html body .bt:active,html body .est:active,html body .modo:active,html body .proc:active,html body .seg button:active,html body .chips button:active{transform:scale(.96)}
+html body .bt.pri{background:#f97316!important;border-color:#f97316!important;color:#111!important;box-shadow:0 6px 18px rgba(249,115,22,.32)!important}
+html body .bt.pri *{color:#111!important}
+html body .bt.perigo{color:#f87171!important}
+
+/* Lista da esquerda */
+html body .busca input{border-radius:999px!important;background:rgba(255,255,255,.05)!important}
+html body .seg{border-radius:999px!important;background:rgba(255,255,255,.05)!important}
+html body .seg button{border-radius:999px!important}
+html body .seg button.on{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(249,115,22,.35)!important}
+html body .chips button{border-radius:999px!important}
+html body .proc{border-radius:18px!important}
+html body .proc.on{background:linear-gradient(135deg,rgba(249,115,22,.14),transparent 70%)!important;box-shadow:inset 0 0 0 1px rgba(249,115,22,.5)!important}
+html body .grupo{font-size:12px!important;font-weight:600!important;color:#85858e!important}
+
+/* Etiquetas: vidro neutro, cor só no texto */
+html body .tag{border-radius:999px!important;background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.13)!important}
+html body .tag.az{color:#e4e4e7!important}
+html body .pilula{background:rgba(255,255,255,.06)!important}
+
+/* Destaque da disputa */
+html body .hero::after{display:none!important}
+html body .contagem .cx{border-radius:16px!important;background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+html body .armado-faixa{background:rgba(255,255,255,.05)!important;border-color:rgba(74,222,128,.45)!important;border-radius:18px!important}
+
+/* Estratégias e modos */
+html body .est,html body .modo{border-radius:20px!important}
+html body .est.on,html body .modo.on{border-color:rgba(249,115,22,.6)!important;background:linear-gradient(160deg,rgba(249,115,22,.14),rgba(255,255,255,.03) 70%)!important;box-shadow:0 0 0 3px rgba(249,115,22,.12)!important}
+html body .est .ico,html body .modo .ico{border-radius:12px!important;background:rgba(255,255,255,.07)!important;color:#fb923c}
+html body .est.on .ico,html body .modo.on .ico{background:#f97316!important;color:#111!important;box-shadow:0 6px 18px rgba(249,115,22,.32)!important}
+html body .modo.real.on{border-color:rgba(248,113,113,.6)!important;background:linear-gradient(160deg,rgba(248,113,113,.12),rgba(255,255,255,.03) 70%)!important}
+
+/* Campos */
+html body .campo input,html body .campo select,html body .rp-c input,html body .modal input,html body .robo-bar input{border-radius:12px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important}
+html body .campo input:focus,html body .campo select:focus{border-color:#f97316!important}
+html body td input.min{border-radius:10px!important}
+html body .aviso,html body .rp-aviso{border-radius:16px!important;background:rgba(255,255,255,.05)!important}
+
+/* Ícones de traço no lugar dos emojis */
+.vd-emo{display:inline-flex;vertical-align:-3px}
+.vd-emo .vd-ico{width:1.05em;height:1.05em}
+.est .ico .vd-emo .vd-ico,.modo .ico .vd-emo .vd-ico,.vazio .ic .vd-emo .vd-ico{width:20px;height:20px}
+.vazio .ic .vd-emo .vd-ico{width:38px;height:38px;color:#fb923c}
+.vd-ico{flex-shrink:0}
+
+/* Janela do robô e avisos */
+html body .modal,html body .robo-box{border-radius:28px!important}
+html body .toast{border-radius:999px!important}
+html body .modal-ov,html body .robo-ov{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* Reforço: etiquetas, contadores e marcas da prontidão sem cor sobre cor */
+html body .tag:not(#vd-x),html body .pilula:not(#vd-x){background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.13)!important;border-radius:999px!important}
+html body .tag.az:not(#vd-x){color:#e4e4e7!important}
+html body .proc .cd:not(#vd-x){background:rgba(255,255,255,.06)!important;border-radius:999px!important}
+html body .check li i:not(#vd-x){background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:10px!important}
+html body .aviso:not(#vd-x),html body .rp-aviso:not(#vd-x){background:rgba(255,255,255,.05)!important}
+html body .seg button .n,html body .chips button .n{color:#fb923c}
+
+</style>
 </head>
 <body>
 <script>try{if(localStorage.getItem('nh_tema')==='claro')document.body.classList.add('light-theme');}catch(e){}</script>
@@ -1077,11 +1204,20 @@ window.addEventListener('message',function(e){
   if(d.tipo==='presente'){extPing();return;}
   if(d.tipo==='resposta'){var f=_extEsp[d.reqId];if(f){delete _extEsp[d.reqId];f(d);}return;}
   if(d.tipo==='leitura')receberLeitura(d);
+  if(d.tipo==='abriu-sala'){toast('O robô abriu a sala da compra '+d.compra+' neste Chrome','ok');setTimeout(extPing,3000);}
 });
+/* Estação do robô (29/11/2026): só o computador marcado abre as salas
+   sozinho na hora da sessão — vários abrindo daria leitura (e, no modo
+   real, lance) em dobro. */
+async function alternarEstacao(ligar){
+  try{await extPedir('estacao',{ligar:!!ligar});toast(ligar?'Este computador agora abre as salas sozinho na hora da sessão':'Este computador não abre mais as salas sozinho','ok');extSincronizar();}
+  catch(e){toast(e.message||String(e),'err');}
+  await extPing();
+}
 function extPedir(acao,dados){
   return new Promise(function(ok,falha){
     var id='r'+(++_extReq);
-    var t=setTimeout(function(){delete _extEsp[id];falha(new Error('A extensão NH Robô de Lances não respondeu — ela está instalada neste Chrome?'));},4000);
+    var t=setTimeout(function(){delete _extEsp[id];falha(new Error('A extensão NH Monitor de Chat não respondeu — ela está instalada neste Chrome?'));},4000);
     _extEsp[id]=function(d){clearTimeout(t);if(d.erro)falha(new Error(d.erro));else ok(d.resp||{});};
     window.postMessage(Object.assign({destino:'nh-robo',acao:acao,reqId:id},dados||{}),location.origin);
   });
@@ -1094,7 +1230,7 @@ async function extPing(){
 function extSincronizar(){
   if(!EXT)return;
   var lista=AND.filter(function(a){var c=CFG['a-'+a[0]]||{};return c.armado&&c.compra;})
-    .map(function(a){var c=CFG['a-'+a[0]];return {compra:c.compra,id:'a-'+a[0],titulo:tit(a),empresa:emp(a)};});
+    .map(function(a){var c=CFG['a-'+a[0]],d=dataDisputa(a);return {compra:c.compra,id:'a-'+a[0],titulo:tit(a),empresa:emp(a),sessao:d?d.toISOString():''};});
   extPedir('sincronizar',{lista:lista}).then(function(){extPing();}).catch(function(){});
 }
 function salasLidas(){return ((EXT&&EXT.salas)||[]).filter(function(x){return x.abaAberta;}).length;}
@@ -1111,7 +1247,7 @@ function receberLeitura(d){
   if(cfg&&cfg.compra===d.compra){var t=$('aovivo');if(t){t.innerHTML='<span class="cinza">['+esc(cfg.armadoEm||'')+']</span> robô armado por '+esc(cfg.armadoPor||'')+'<br>'+linhasLeitura(d.compra)+'<span class="cur"></span>';t.scrollTop=t.scrollHeight;}}
 }
 function linhasLeitura(compra){
-  if(!EXT)return '<span style="color:#fbbf24">⚠ A extensão NH Robô de Lances não está neste Chrome — clique em “Robô no Chrome”, no topo.</span><br>';
+  if(!EXT)return '<span style="color:#fbbf24">⚠ A extensão NH Monitor de Chat não está neste Chrome — clique em “Robô no Chrome”, no topo.</span><br>';
   var L=LEIT[compra];
   var sala=((EXT&&EXT.salas)||[]).find(function(x){return x.compra===compra;});
   if(L&&L.linhas.length)return L.linhas.join('<br>')+'<br>';
@@ -1130,16 +1266,21 @@ function abrirExt(){
   if(EXT){
     var sl=EXT.salas||[];
     h+='<p>✅ <b>Extensão conectada</b> (v'+esc(EXT.versao||'')+', modo sombra — só lê, não envia lances).</p>';
-    h+='<p><b>Como usar:</b> entre no Compras.gov neste Chrome como sempre, com o seu gov.br. Na Central, arme o robô do processo e clique em <b>↗ Abrir a sala no Compras.gov</b>. Deixe a aba aberta: a extensão lê e manda para cá.</p>';
+    h+='<p><b>Como usar:</b> entre no Compras.gov neste Chrome como sempre, com o seu gov.br. Na Central, arme o robô do processo. Deixe a aba da sala aberta: a extensão lê e manda para cá.</p>';
+    if(EXT.estacao===undefined){
+      h+='<p style="color:#fbbf24">Para o robô abrir a sala sozinho na hora da sessão, atualize a extensão para a versão 1.4.1 (chega pela Chrome Web Store).</p>';
+    }else{
+      h+='<div style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;margin:12px 0;border-radius:16px;border:1px solid '+(EXT.estacao?'rgba(249,115,22,.5)':'var(--b2)')+';background:var(--s2)">'+
+        '<label class="sw" style="flex-shrink:0;margin-top:2px"><input type="checkbox" '+(EXT.estacao?'checked':'')+' onchange="alternarEstacao(this.checked)"><span></span></label>'+
+        '<div><b>Este computador é a estação do robô</b><br><span style="color:var(--t2);font-size:13px">Abre sozinho a sala de cada robô armado, de 10 min antes da sessão até 4 h depois, e reabre se a aba for fechada. '+
+        'Deixe o computador ligado e o Compras.gov logado. Marque em <b>um</b> computador só.</span></div></div>';
+    }
     h+='<p><b>Robôs armados:</b> '+(sl.length?'':'nenhum')+'</p>';
     sl.forEach(function(x){h+='<p style="font-size:13px">'+(x.abaAberta?'🟢':'⚪')+' '+esc(x.titulo||x.compra)+' — '+(x.abaAberta?'sala aberta'+(x.ultima?', última leitura '+hhmmss(x.ultima):''):'sala não está aberta')+'</p>';});
   }else{
     h+='<p>O gov.br não aceita o login do robô pela nuvem (recusa com erro 403). Por isso o robô trabalha <b>no seu Chrome</b>, na aba do Compras.gov em que você já entrou.</p>';
-    h+='<p><b>Instalar (uma vez, só nos computadores da equipe NH):</b></p><ol style="color:var(--t2);line-height:1.7;margin:4px 0 0 18px;padding:0">'+
-      '<li>Abra <span class="mono">chrome://extensions</span> numa aba nova.</li>'+
-      '<li>Ligue o <b>Modo do desenvolvedor</b> (canto superior direito).</li>'+
-      '<li>Clique em <b>Carregar sem compactação</b> e escolha a pasta <span class="mono">Desktop\SISTEMA NH\robo-extensao</span>.</li>'+
-      '<li>Volte aqui e recarregue esta página (F5).</li></ol>';
+    h+='<p><b>Instalar (uma vez, nos computadores da equipe NH):</b> o robô vem dentro da extensão <b>NH Monitor de Chat</b>, a mesma do chat dos pregões, pela Chrome Web Store. '+
+      'Instale (ou confira se está ativa em <span class="mono">chrome://extensions</span>) e recarregue esta página (F5).</p>';
   }
   $('mo-ext-corpo').innerHTML=h;$('mo-ext').style.display='flex';
 }
@@ -1158,6 +1299,91 @@ async function verRobo(){
   }catch(e){p.className='orb';t.innerHTML='Robô na nuvem<small>sem resposta</small>';}
   if(AND.length)pintarKpis();
 }
+</script>
+<script id="vidro-paginas-js">
+/* ═══ Vidro líquido para as páginas à parte (Robô de Lances…) — 29/11/2026 ═══
+   Só aparência: brilho do vidro que segue o mouse, topo que encolhe ao rolar
+   e emojis de botões/rótulos trocados por ícones de traço. */
+(function () {
+  'use strict';
+  if (window.__vdPaginas) return;
+  window.__vdPaginas = true;
+  var ICO = {
+    alvo: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    pos: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+    escudo: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z"/>',
+    raio: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+    salvar: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+    robo: '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 4.5V8M9.5 12.5v1M14.5 12.5v1M3 13v2M21 13v2"/>',
+    olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    sombra: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/>',
+    fogo: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-4.5 4.5-6.5 4.5-11 2.5 1.5 5 4.5 5 7.5 1-1 1.5-2 1.5-3.5 1.5 1.5 2 3.5 2 5.5 0 4.5-2.8 7.5-6.5 7.5z"/>',
+    relogio: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M10 3h4"/>',
+    lupa: '<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.6-4.6"/>',
+    lista: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    sino: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    cadeado: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>',
+    pasta: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    moeda: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.6c-.5-1-1.5-1.6-2.6-1.6-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2.1-.6-2.6-1.6M12 6.4V8M12 16v1.6"/>',
+    grade: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    tela: '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M9 20h6M12 16.5V20"/>',
+    play: '<path d="M8 5.5v13l10-6.5z"/>',
+    pare: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
+    atualizar: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    aviso: '<path d="M12 4l9 16H3zM12 10v4.5M12 17.5v.5"/>'
+  };
+  var EMO = { '🎯': 'alvo', '🏆': 'pos', '🛡': 'escudo', '⚡': 'raio', '💾': 'salvar', '🤖': 'robo', '👁': 'olho', '👀': 'olho', '🌑': 'sombra',
+    '🌓': 'sombra', '🔥': 'fogo', '⏱': 'relogio', '⏰': 'relogio', '🔍': 'lupa', '🔎': 'lupa', '📋': 'lista', '📄': 'lista', '🔗': 'link', '🔔': 'sino',
+    '✅': 'check', '❌': 'x', '🔒': 'cadeado', '🔐': 'cadeado', '🔑': 'chave', '📁': 'pasta', '📂': 'pasta', '💰': 'moeda', '💵': 'moeda',
+    '📊': 'grade', '🖥': 'tela', '💻': 'tela', '▶': 'play', '⏹': 'pare', '🔄': 'atualizar', '📅': 'cal', '📆': 'cal', '⚠': 'aviso', '🚨': 'aviso' };
+  var RE = new RegExp('^\\s*(' + Object.keys(EMO).join('|') + ')\\uFE0F?\\s*');
+  function ico(n) { return '<svg class="vd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + '</svg>'; }
+  function trocar(raiz) {
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), lista = [], n;
+    while ((n = w.nextNode())) {
+      var p = n.parentNode; if (!p || /^(TEXTAREA|OPTION|SCRIPT|STYLE)$/.test(p.nodeName)) continue;
+      if (p.closest && p.closest('[contenteditable="true"], .terminal')) continue;
+      if ((p.textContent || '').trim().length > 70) continue;
+      if (RE.test(n.nodeValue)) lista.push(n);
+    }
+    lista.forEach(function (t) {
+      var m = t.nodeValue.match(RE); if (!m) return;
+      var resto = t.nodeValue.slice(m[0].length), s = document.createElement('span');
+      s.className = 'vd-emo'; s.innerHTML = ico(EMO[m[1]]);
+      if (resto.trim()) s.style.marginRight = '.35em';
+      t.parentNode.insertBefore(s, t); t.nodeValue = resto;
+    });
+  }
+  /* brilho do vidro que segue o mouse */
+  var V = '.kpi,.coluna,.cartao,.hero,.vazio,.modal,.robo-box,.orb,.topo';
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var el = e.target.closest && e.target.closest(V); if (!el) return;
+    var r = el.getBoundingClientRect();
+    el.style.setProperty('--vd-mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    el.style.setProperty('--vd-my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  }, { passive: true });
+  /* topo que encolhe ao rolar */
+  var rolou = false;
+  window.addEventListener('scroll', function () {
+    var r = (window.scrollY || 0) > 24; if (r !== rolou) { rolou = r; document.body.classList.toggle('vd-rolou', r); }
+  }, { passive: true });
+  function iniciar() {
+    trocar(document.body);
+    var pend = false;
+    new MutationObserver(function () {
+      if (pend) return; pend = true;
+      requestAnimationFrame(function () { pend = false; trocar(document.body); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+
 </script>
 </body>
 </html>
