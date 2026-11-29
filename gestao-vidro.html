@@ -2379,15 +2379,218 @@ body.light-theme .kcard.yellow{background:linear-gradient(90deg,rgba(234,179,8,.
 body.light-theme .kcard.red{background:linear-gradient(90deg,rgba(239,68,68,.12),transparent 60%),rgba(255,255,255,.75)!important;box-shadow:inset 3px 0 0 #ef4444,0 10px 30px rgba(0,0,0,.07)!important}
 body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.11),transparent 60%),rgba(255,255,255,.75)!important;box-shadow:inset 3px 0 0 #3b82f6,0 10px 30px rgba(0,0,0,.07)!important}
 
+/* ═══ iOS 26 — 29/11/2026 ═══════════════════════════════════════════════════
+   Topo reorganizado, ilha de avisos, Spotlight, topo que encolhe, folha
+   lateral, menu de vidro, controle segmentado, números que rolam, telas que
+   deslizam, campos agrupados nos cards. */
+body{--vd-sbw:256px}
+body.vd-sb-mini{--vd-sbw:100px}
+
+/* Topo: título | ilha | grupo de ações */
+html body .topbar{position:sticky!important;top:10px;z-index:60!important;gap:14px!important;
+  transition:height .35s var(--vd-suave),box-shadow .35s}
+.topbar-info{min-width:0}
+.vd-tit-linha{display:flex;align-items:center;gap:9px;min-width:0}
+.vd-tit-linha .topbar-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:font-size .3s var(--vd-suave)}
+.vd-tit-linha .vd-previa{font-size:10.5px;padding:2px 8px;font-weight:600}
+.topbar-sub{max-height:20px;overflow:hidden;transition:opacity .25s,max-height .3s var(--vd-suave)}
+body.vd-rolou .topbar{height:52px!important}
+body.vd-rolou .topbar-sub{opacity:0;max-height:0}
+body.vd-rolou .vd-tit-linha .topbar-title{font-size:15px!important}
+html body .topbar .topbar-actions{gap:8px!important;flex:0 1 auto;justify-content:flex-end}
+.vd-busca-topo{flex:0 1 280px!important;max-width:280px!important;min-width:150px}
+html body .vd-busca-topo input{cursor:pointer!important;border-radius:999px!important;background:rgba(255,255,255,.05)!important;
+  border:1px solid rgba(255,255,255,.12)!important;padding:8px 66px 8px 32px!important;font-size:13px!important;height:36px}
+html body .vd-busca-topo input:hover{background:rgba(255,255,255,.09)!important}
+.vd-kbd,.vd-spot kbd{font:500 10.5px 'Geist Mono',ui-monospace,monospace;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);color:#a1a1aa;white-space:nowrap}
+.vd-kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none}
+html body .topbar .vd-topo-bt{display:inline-flex!important;align-items:center;gap:7px;height:36px;padding:0 14px!important;margin:0!important;
+  border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.05)!important;
+  color:#e4e4e7!important;font:600 12.5px 'Geist',sans-serif!important;box-shadow:none!important;white-space:nowrap}
+html body .topbar .vd-topo-bt:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
+html body .topbar .vd-topo-bt svg{color:#fb923c;width:15px;height:15px}
+html body .topbar .nh-iconbtn{width:36px;height:36px;border-radius:999px!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important}
+html body .topbar #user-info{gap:8px!important;padding-left:8px;border-left:1px solid rgba(255,255,255,.1);margin-left:2px}
+@media (max-width:1180px){html body .topbar .vd-topo-bt span{display:none}html body .topbar .vd-topo-bt{padding:0 11px!important}
+  html body .topbar button[onclick^="reload"].vd-topo-bt{font-size:0!important;gap:0}}
+
+/* Faixa desfocada sob o topo quando a tela rola (scroll edge) */
+.vd-borda-topo{position:fixed;top:0;left:var(--vd-sbw);right:0;height:84px;z-index:55;pointer-events:none;opacity:0;
+  background:linear-gradient(rgba(11,11,12,.7),rgba(11,11,12,0));
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  -webkit-mask:linear-gradient(#000 45%,transparent);mask:linear-gradient(#000 45%,transparent);transition:opacity .3s,left .45s var(--vd-suave)}
+body.vd-rolou .vd-borda-topo{opacity:1}
+@media (max-width:768px){.vd-borda-topo{left:0}}
+
+/* Ilha Dinâmica (aviso de disputas e contratos) */
+.vd-ilha-slot{display:flex;justify-content:center;align-items:center;flex:0 0 auto;min-width:0;position:relative}
+html body #notif-banner.vd-ilha{position:relative!important;inset:auto!important;width:auto!important;max-width:440px!important;z-index:61!important;
+  background:#050505!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:999px!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.5),0 0 0 4px color-mix(in srgb,var(--vd-urg) 12%,transparent)!important;
+  animation:vdIlha .7s var(--vd-mola) both}
+@keyframes vdIlha{from{opacity:0;transform:scale(.6,.5)}to{opacity:1;transform:none}}
+html body #notif-banner.vd-ilha .nb-cab{padding:5px 10px 5px 5px!important;gap:10px!important}
+html body #notif-banner.vd-ilha .nb-cab b{font-size:13px!important;white-space:nowrap}
+html body #notif-banner.vd-ilha .nb-cab > div{min-width:0}
+html body #notif-banner.vd-ilha .nb-cab > div > span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;color:#a1a1aa!important;
+  max-width:300px;transition:max-width .45s var(--vd-suave),opacity .3s}
+.vd-ilha-ico{display:grid!important;place-items:center;width:30px;height:30px;border-radius:999px;flex-shrink:0;
+  background:color-mix(in srgb,var(--vd-urg) 22%,transparent);color:var(--vd-urg);animation:vdSino 1.2s var(--vd-mola) .3s both}
+.vd-ilha-ico .vd-ico{width:16px;height:16px}
+@keyframes vdSino{0%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(4deg)}100%{transform:none}}
+/* compacta: só sino + "4 avisos"; abre ao passar o mouse ou com a lista aberta */
+html body #notif-banner.vd-ilha:not(.vd-ilha-grande):not(:hover):not(:has(.nb-lista[style*="block"])) .nb-cab > div > span{max-width:0;opacity:0}
+html body #notif-banner.vd-ilha:not(.vd-ilha-grande):not(:hover):not(:has(.nb-lista[style*="block"])) .nb-cab > button,
+html body #notif-banner.vd-ilha:not(.vd-ilha-grande):not(:hover):not(:has(.nb-lista[style*="block"])) .nb-seta{display:none}
+html body #notif-banner.vd-ilha .nb-lista{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);width:380px;max-width:calc(100vw - 24px);
+  border:1px solid rgba(255,255,255,.14)!important;border-radius:22px;background:rgba(14,14,16,.9);overflow:auto;
+  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.55)}
+html body #notif-banner.vd-ilha .nb-lista > div{border-bottom:1px solid rgba(255,255,255,.07)!important;padding:11px 16px!important}
+html body #notif-banner.vd-ilha .nb-lista > div:hover{background:rgba(255,255,255,.06)}
+
+/* Avisos curtos (toasts) descem do topo em cápsula */
+html body #toasts{top:84px!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);align-items:center}
+html body .toast{border-radius:999px!important;background:rgba(12,12,14,.88)!important;color:#f4f4f5!important;min-width:0!important;padding:10px 18px!important;
+  border:1px solid rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 16px 40px rgba(0,0,0,.5)!important;animation:vdToast .55s var(--vd-mola) both!important}
+@keyframes vdToast{from{opacity:0;transform:translateY(-18px) scale(.9)}to{opacity:1;transform:none}}
+html body .toast.tok svg{color:#4ade80}
+html body .toast.terr svg{color:#f87171}
+html body .toast.tinfo svg{color:#fb923c}
+
+/* Busca estilo Spotlight */
+.vd-spot{position:fixed;inset:0;z-index:9500;display:flex;justify-content:center;align-items:flex-start;padding:12vh 12px 0;
+  background:rgba(0,0,0,0);transition:background-color .25s}
+.vd-spot.on{background:rgba(0,0,0,.38)}
+.vd-spot-caixa{width:min(640px,100%);max-height:70vh;display:flex;flex-direction:column;border-radius:28px;overflow:hidden;color:#f4f4f5;
+  background:radial-gradient(520px circle at var(--vd-mx,20%) var(--vd-my,-10%),rgba(255,255,255,.1),transparent 60%),rgba(20,20,23,.8);
+  -webkit-backdrop-filter:blur(36px) saturate(190%);backdrop-filter:blur(36px) saturate(190%);
+  border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 80px rgba(0,0,0,.6);
+  opacity:0;transform:scale(.94) translateY(-10px);transition:opacity .22s,transform .5s var(--vd-mola)}
+.vd-spot.on .vd-spot-caixa{opacity:1;transform:none}
+.vd-spot-campo{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.vd-spot-campo .vd-ico{width:21px;height:21px;color:#fb923c}
+html body .vd-spot-campo input{flex:1;min-width:0;background:transparent!important;border:0!important;outline:0;box-shadow:none!important;
+  color:#fff!important;font:400 19px 'Geist',sans-serif!important;letter-spacing:-.01em;padding:4px 0!important}
+.vd-spot-campo input::placeholder{color:#71717a}
+.vd-spot-res{overflow-y:auto;padding:6px 8px 8px;flex:1;scrollbar-width:thin}
+.vd-spot-gr{font:600 11.5px 'Geist',sans-serif;color:#85858e;padding:12px 12px 6px}
+html body .vd-spot-it{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:0;border-radius:14px;background:transparent;
+  color:#f4f4f5;text-align:left;cursor:pointer;font-family:'Geist',sans-serif!important}
+.vd-spot-it.on{background:rgba(249,115,22,.15);box-shadow:inset 0 0 0 1px rgba(249,115,22,.35)}
+.vd-spot-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex-shrink:0;background:rgba(255,255,255,.07);
+  color:#d4d4d8;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.vd-spot-it.on .vd-spot-ic{color:#fb923c}
+.vd-spot-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vd-spot-tx b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-spot-tx small{font-size:12px;color:#8b8b94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-spot-it em{font-style:normal;font-size:11px;color:#a1a1aa;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.12);flex-shrink:0}
+.vd-spot-vazio{padding:30px;text-align:center;color:#85858e;font-size:14px}
+.vd-spot-pe{display:flex;gap:18px;padding:10px 18px;border-top:1px solid rgba(255,255,255,.08);color:#71717a;font-size:11.5px}
+.vd-spot-pe span{display:inline-flex;gap:4px;align-items:center}
+@media (max-width:640px){.vd-spot{padding-top:10px}.vd-spot-pe{display:none}}
+
+/* Telas entram deslizando */
+html body .page.on{animation:vdPagina .42s var(--vd-suave) both!important}
+@keyframes vdPagina{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html body .stat .stat-val{font-variant-numeric:tabular-nums}
+
+/* Controle segmentado da Situação */
+html body .pills.nhf-orig.vd-seg{display:inline-flex!important;position:relative;flex-wrap:nowrap!important;gap:2px!important;padding:4px!important;
+  margin:2px 0 16px!important;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);max-width:100%;overflow-x:auto;scrollbar-width:none}
+html body .pills.vd-seg::-webkit-scrollbar{display:none}
+html body .pills.vd-seg .pill{position:relative;z-index:1;background:transparent!important;border:0!important;box-shadow:none!important;
+  color:#a1a1aa!important;padding:7px 15px!important;border-radius:999px!important;white-space:nowrap;font-weight:600!important;transition:color .25s}
+html body .pills.vd-seg .pill:hover{color:#e4e4e7!important}
+html body .pills.vd-seg .pill.on{color:#fff!important}
+.vd-seg-luz{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.09));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(249,115,22,.35),0 4px 14px rgba(0,0,0,.35);
+  transition:transform .55s var(--vd-mola),width .55s var(--vd-mola),opacity .2s}
+.nhf:has(+ .nhf.vd-oculto){margin-right:auto}
+
+/* Menu ⋯ de vidro, nasce do botão com mola */
+html body .kc-menu{background:rgba(22,22,25,.8)!important;-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid rgba(255,255,255,.14)!important;border-radius:18px!important;padding:6px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55)!important;transform-origin:top right}
+html body .kc-menu.on{animation:vdBrotaMenu .4s var(--vd-mola) both}
+html body .kc-menu.vd-no-cursor{transform-origin:top left}
+@keyframes vdBrotaMenu{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+html body .kc-menu .kc-item{border-radius:11px!important;padding:9px 11px!important;color:#e4e4e7!important;background:transparent!important}
+html body .kc-menu .kc-item:hover{background:rgba(255,255,255,.08)!important}
+html body .kc-menu .kc-item svg{color:#a1a1aa}
+html body .kc-menu .kc-item.perigo svg{color:#f87171}
+html body .kc-menu-sep{background:rgba(255,255,255,.1)!important}
+html body .kcard:has(.kc-menu.on){z-index:90!important}
+
+/* Card aberto como folha lateral */
+html body .kcard.vd-folha:not(.collapsed){position:fixed!important;top:12px!important;right:12px!important;bottom:12px!important;left:auto!important;
+  width:min(680px,calc(100vw - var(--vd-sbw) - 160px))!important;margin:0!important;z-index:880!important;overflow-y:auto!important;
+  overscroll-behavior:contain;filter:none!important;border-radius:30px!important;padding:0 26px 26px!important;
+  -webkit-backdrop-filter:blur(34px) saturate(180%)!important;backdrop-filter:blur(34px) saturate(180%)!important;
+  animation:vdFolha .55s var(--vd-suave) both;scrollbar-width:thin}
+html body:not(.light-theme) .kcard.vd-folha:not(.collapsed){background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 180px),rgba(15,15,17,.88)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),-24px 0 80px rgba(0,0,0,.55)!important}
+html body .kcard.vd-folha:hover{transform:none}
+@keyframes vdFolha{from{opacity:.3;transform:translateX(70px)}to{opacity:1;transform:none}}
+html body .kcard.vd-folha .kcard-top{position:sticky;top:0;z-index:6;margin:0 -26px 14px!important;padding:18px 26px 14px!important;
+  background:rgba(15,15,17,.8);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.08)}
+html body .kcard.vd-folha .kcard-body{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.vd-folha-fundo{position:fixed;inset:0;z-index:870;background:rgba(0,0,0,.22);animation:vdFade .3s both}
+@keyframes vdFade{from{opacity:0}}
+.vd-folha-lugar{display:flex;align-items:center;justify-content:center;margin:0 3px 12px;border-radius:24px;cursor:pointer;
+  border:1px dashed rgba(249,115,22,.45);background:rgba(249,115,22,.05);color:#fb923c;font:600 13px 'Geist',sans-serif}
+.vd-folha-lugar span{display:inline-flex;gap:6px;align-items:center}
+html body .vd-acoes-card .vd-folha-x{width:32px;height:32px;min-height:32px;padding:0!important;display:grid;place-items:center;border-radius:999px!important;
+  border:0;background:rgba(255,255,255,.12)!important;color:#fff!important;cursor:pointer;margin-left:2px}
+.vd-folha-x .vd-ico{width:15px;height:15px}
+
+/* Campos do card aberto: grupos e respiro */
+.kcard .vd-grupo{grid-column:1/-1;font:600 12.5px 'Geist',sans-serif;color:#fb923c;display:flex;align-items:center;gap:10px;margin-top:6px}
+.kcard .vd-grupo::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+.kcard .kfield.vd-largo{grid-column:1/-1}
+.kcard .vd-emo{display:inline-flex;vertical-align:-3px;margin-right:5px;color:#a1a1aa}
+.kcard .vd-emo.vd-emo-so{margin-right:0}
+.kcard .vd-emo .vd-ico{width:15px;height:15px}
+.kcard .nh-btn .vd-emo{color:inherit;opacity:.9}
+
+/* Tema claro das peças novas */
+body.light-theme .vd-borda-topo{background:linear-gradient(rgba(242,241,239,.75),rgba(242,241,239,0))}
+body.light-theme .vd-spot-caixa{background:rgba(255,255,255,.86);color:#141414;border-color:rgba(0,0,0,.08)}
+html body.light-theme .vd-spot-campo input{color:#141414!important}
+html body.light-theme .vd-spot-it{color:#141414}
+body.light-theme .vd-spot-ic{background:rgba(0,0,0,.05);color:#3f3f46}
+body.light-theme .vd-spot-campo,body.light-theme .vd-spot-pe{border-color:rgba(0,0,0,.07)}
+body.light-theme .vd-spot kbd,body.light-theme .vd-kbd{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.1);color:#52525b}
+html body.light-theme .topbar .vd-topo-bt,html body.light-theme .vd-busca-topo input,html body.light-theme .topbar .nh-iconbtn{background:rgba(255,255,255,.7)!important;border-color:rgba(0,0,0,.09)!important;color:#27272a!important}
+html body.light-theme .topbar #user-info{border-left-color:rgba(0,0,0,.08)}
+html body.light-theme .kcard.vd-folha:not(.collapsed){background:rgba(255,255,255,.93)!important;box-shadow:-24px 0 70px rgba(0,0,0,.15)!important}
+html body.light-theme .kcard.vd-folha .kcard-top{background:rgba(255,255,255,.88);border-bottom-color:rgba(0,0,0,.07)}
+html body.light-theme .kc-menu{background:rgba(255,255,255,.9)!important;border-color:rgba(0,0,0,.08)!important}
+html body.light-theme .kc-menu .kc-item{color:#27272a!important}
+html body.light-theme .pills.nhf-orig.vd-seg{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.08)}
+html body.light-theme .pills.vd-seg .pill{color:#52525b!important}
+html body.light-theme .pills.vd-seg .pill.on{color:#141414!important}
+body.light-theme .vd-seg-luz{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 0 0 1px rgba(249,115,22,.35)}
+body.light-theme .kcard .vd-grupo::after{background:rgba(0,0,0,.08)}
+html body.light-theme .toast{background:rgba(255,255,255,.92)!important;color:#141414!important;border-color:rgba(0,0,0,.08)!important}
+
 </style>
 <script id="vidro-gestao-js">
-/* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28/11/2026) ═══
+/* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28-29/11/2026) ═══
    Só aparência e organização; as funções do Gestão não mudam.
      · brilho do vidro que segue o mouse
-     · frase da marca na tela Hoje + etiqueta "Prévia"
+     · topo: título + "Prévia" | ilha de avisos | busca, Empresas, Atualizar, conta
      · menu lateral recolhível (só ícones), lembrado neste computador
-     · empresas saem do menu e vão para um botão "Empresas" no topo
-     · cards: situação na linha de cima, ícones de traço, ações numa cápsula */
+     · busca estilo Spotlight (Ctrl+K): telas, empresas, processos, tarefas, ações
+     · avisos estilo Ilha Dinâmica, no centro do topo
+     · topo que encolhe ao rolar, com faixa desfocada
+     · card aberto vira folha lateral; menu ⋯ de vidro, também no botão direito
+     · Situação em controle segmentado; números que rolam; telas que deslizam
+     · cards: campos agrupados (Disputa · Resultado · Documentos), nomes por
+       extenso, ícones de traço no lugar dos emojis */
 (function () {
   'use strict';
   if (window.__vdGestao) return;
@@ -2400,12 +2603,29 @@ body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.1
     pasta: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     predio: '<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
     recolher: '<path d="M15 6l-6 6 6 6"/>',
-    abrir: '<path d="M9 6l6 6-6 6"/>'
+    abrir: '<path d="M9 6l6 6-6 6"/>',
+    lupa: '<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.6-4.6"/>',
+    sino: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/>',
+    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    globo: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/>',
+    lista: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+    balao: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z"/>',
+    ampulheta: '<path d="M7 3.5h10M7 20.5h10M8 3.5v3a4 4 0 0 0 8 0v-3M8 20.5v-3a4 4 0 0 1 8 0v3"/>',
+    grade: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+    raio: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>',
+    lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    atualizar: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
-  function ico(n, cls) { return '<svg class="vd-ico ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[n] + '</svg>'; }
+  function ico(n, cls) { return '<svg class="vd-ico ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICO[n] || '') + '</svg>'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function logado() { var t = document.querySelector('.topbar'); return !!(t && t.style.display !== 'none'); }
 
   /* Brilho do vidro que segue o mouse */
-  var V = '#sb,.topbar,.stat,.kcard,.modal,.hj-card,.r-kpi,.pc-card,.doc-card,.bloco,.vd-emp-pop';
+  var V = '#sb,.topbar,.stat,.kcard,.modal,.hj-card,.r-kpi,.pc-card,.doc-card,.bloco,.vd-emp-pop,.vd-spot-caixa';
   document.addEventListener('pointermove', function (e) {
     if (e.pointerType !== 'mouse') return;
     var el = e.target.closest && e.target.closest(V); if (!el) return;
@@ -2414,17 +2634,39 @@ body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.1
     el.style.setProperty('--vd-my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
   }, { passive: true });
 
-  /* ── Topo: etiqueta de prévia + botão Empresas ───────────────────── */
+  /* ── Topo ─────────────────────────────────────────────────────────────
+     Esquerda: título da tela + etiqueta "Prévia". Centro: a ilha de avisos.
+     Direita, num grupo só: busca (abre o Spotlight), Empresas, Atualizar e
+     a conta. O botão Empresas deixou de ficar solto no meio da barra. */
   var empPop = null;
+  function atalho() { return /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'; }
   function montarTopo() {
-    var t = document.querySelector('.topbar'); if (!t || t.querySelector('.vd-previa')) return;
+    var t = document.querySelector('.topbar'); if (!t || t.getAttribute('data-vd') === '1') return;
+    var acoes = t.querySelector('.topbar-actions'), info = t.querySelector('.topbar-info'); if (!acoes || !info) return;
+    t.setAttribute('data-vd', '1');
+    var tit = document.getElementById('tbTitle');
+    if (tit && tit.parentNode) {
+      var linha = document.createElement('div'); linha.className = 'vd-tit-linha';
+      tit.parentNode.insertBefore(linha, tit); linha.appendChild(tit);
+      var p = document.createElement('span'); p.className = 'vd-previa'; p.textContent = 'Prévia';
+      p.title = 'Prévia do novo visual — o Gestão em uso não mudou'; linha.appendChild(p);
+    }
+    var ilhaSlot = document.createElement('div'); ilhaSlot.className = 'vd-ilha-slot'; t.insertBefore(ilhaSlot, acoes);
+    var bg = document.getElementById('busca-global');
+    if (bg && bg.parentNode) {
+      bg.setAttribute('readonly', 'readonly'); bg.placeholder = 'Buscar em tudo';
+      bg.parentNode.classList.add('vd-busca-topo');
+      var kb = document.createElement('kbd'); kb.className = 'vd-kbd'; kb.textContent = atalho(); bg.parentNode.appendChild(kb);
+      bg.addEventListener('mousedown', function (e) { e.preventDefault(); abrirSpot(''); });
+      bg.addEventListener('focus', function () { bg.blur(); abrirSpot(''); });
+    }
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'vd-emp-bt'; b.title = 'Empresas da carteira';
+    b.type = 'button'; b.className = 'vd-topo-bt vd-emp-bt'; b.title = 'Empresas da carteira';
     b.innerHTML = ico('predio') + '<span>Empresas</span>';
     b.addEventListener('click', function (e) { e.stopPropagation(); alternarEmpresas(b); });
-    var info = t.querySelector('.topbar-info');
-    if (info && info.nextSibling) t.insertBefore(b, info.nextSibling); else t.appendChild(b);
-    var p = document.createElement('span'); p.className = 'vd-previa'; p.textContent = 'Prévia do novo visual'; t.appendChild(p);
+    var rel = acoes.querySelector('button[onclick^="reload"]');
+    acoes.insertBefore(b, rel || acoes.querySelector('#user-info'));
+    if (rel) { rel.classList.add('vd-topo-bt'); rel.title = 'Atualizar os dados'; }
   }
   /* A lista de empresas continua sendo montada pelo Gestão no menu
      (escondida); o painel copia dela, e o clique é o do item original —
@@ -2442,14 +2684,14 @@ body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.1
       var selos = orig.querySelector('div') ? orig.querySelector('div').innerHTML : '';
       var tile = document.createElement('button');
       tile.type = 'button'; tile.className = 'vd-emp-tile' + (orig.classList.contains('on') ? ' on' : '');
-      tile.innerHTML = '<span class="vd-emp-cor" style="background:' + cor + '"></span><span class="vd-emp-nome">' + nome.replace(/</g, '&lt;') + '</span>' + (selos ? '<span class="vd-emp-selos">' + selos + '</span>' : '');
+      tile.innerHTML = '<span class="vd-emp-cor" style="background:' + esc(cor) + '"></span><span class="vd-emp-nome">' + esc(nome) + '</span>' + (selos ? '<span class="vd-emp-selos">' + selos + '</span>' : '');
       tile.addEventListener('click', function () { fecharEmpresas(); orig.click(); });
       grade.appendChild(tile);
     });
     document.body.appendChild(empPop);
-    var r = bt.getBoundingClientRect();
+    var r = bt.getBoundingClientRect(), w = empPop.offsetWidth;
     empPop.style.top = (r.bottom + 10) + 'px';
-    empPop.style.left = Math.max(12, Math.min(window.innerWidth - empPop.offsetWidth - 12, r.left)) + 'px';
+    empPop.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.right - w)) + 'px';
     setTimeout(function () { document.addEventListener('click', foraEmp); document.addEventListener('keydown', escEmp); }, 0);
   }
   function foraEmp(e) { if (empPop && !empPop.contains(e.target)) fecharEmpresas(); }
@@ -2483,15 +2725,68 @@ body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.1
     document.body.classList.toggle('vd-sb-mini', on);
     var bt = document.querySelector('.vd-sb-toggle');
     if (bt) { bt.innerHTML = ico(on ? 'abrir' : 'recolher'); bt.title = on ? 'Abrir o menu' : 'Recolher o menu (só ícones)'; }
-    /* Com o menu recolhido, o nome aparece ao passar o mouse */
     document.querySelectorAll('#sb .sb-item').forEach(function (it) {
       if (!it.title) { var s = it.querySelector('span'); if (s) it.title = s.textContent.trim(); }
     });
     if (salvar) { try { localStorage.setItem(CHAVE, on ? '1' : '0'); } catch (e) {} }
+    setTimeout(segmentos, 480);
   }
 
-  /* ── Cards: situação para cima, ícones de traço, ações numa cápsula ── */
-  var EMOJI = { '🏁': 'pos', '💰': 'moeda', '📅': 'cal', '📁': 'pasta' };
+  /* ── Cards ─────────────────────────────────────────────────────────── */
+  /* Campos do card aberto: ordem, nome por extenso e grupo. Só a ordem
+     visual (CSS order) e o texto do rótulo mudam — o campo é o mesmo. */
+  var CAMPOS = {
+    'Modalidade': [10, 'Modalidade'], 'Disputa': [11, 'Modo de disputa'], 'Portal': [12, 'Portal'],
+    'Data Disputa': [13, 'Data da disputa'], 'Reabertura': [14, 'Reabertura'],
+    'Status': [20, 'Status'], 'Classificação': [21, 'Classificação'], 'Valor Final': [22, 'Valor final'],
+    'Concorrente 1º': [23, '1º colocado'], 'Valor 1º Col.': [24, 'Valor do 1º colocado'],
+    'ADJU': [25, 'Adjudicado'], 'Recurso': [26, 'Recurso'],
+    'Resumo Andamento': [30, 'Resumo do andamento', 1],
+    'Link Pasta': [40, 'Pasta do processo'], 'Ata/Resumo Parcial': [41, 'Ata / resumo parcial'],
+    'Link da Pasta': [0, 'Pasta do processo'],
+    'Status Contrato': [10, 'Status do contrato'], 'Situação': [11, 'Situação'],
+    'Dt Assinatura/PNCP': [12, 'Assinatura / PNCP'], 'Vigência (meses)': [13, 'Vigência (meses)'],
+    'Vencimento Contrato': [14, 'Vencimento do contrato'], 'Próxima Ação': [15, 'Próxima ação'],
+    'Observações': [30, 'Observações', 1], 'Link do Documento': [40, 'Link do documento'],
+    'Status Atestado': [0, 'Status do atestado'], 'Data Recebimento': [0, 'Data de recebimento'],
+    'Resp. Técnico': [0, 'Responsável técnico']
+  };
+  var GRUPOS = [[9, 'Disputa'], [19, 'Resultado'], [39, 'Documentos']];
+  function textoRotulo(lbl) {
+    for (var i = 0; i < lbl.childNodes.length; i++) { var n = lbl.childNodes[i]; if (n.nodeType === 3 && n.nodeValue.trim()) return n; }
+    return null;
+  }
+  function arrumarCampos(k) {
+    var corpo = k.querySelector('.kcard-body'); if (!corpo) return;
+    var temResultado = false;
+    [].slice.call(corpo.children).forEach(function (f) {
+      var lbl = f.querySelector('.kfield-lbl'); if (!lbl) return;
+      var n = textoRotulo(lbl); if (!n) return;
+      var c = CAMPOS[n.nodeValue.trim()]; if (!c) return;
+      if (n.nodeValue.trim() === 'Classificação') temResultado = true;
+      f.style.order = c[0];
+      if (c[2]) f.classList.add('vd-largo');
+      if (c[1] !== n.nodeValue.trim()) n.nodeValue = c[1];
+    });
+    if (temResultado && !corpo.querySelector('.vd-grupo')) {
+      GRUPOS.forEach(function (g) {
+        var d = document.createElement('div'); d.className = 'vd-grupo'; d.style.order = g[0]; d.textContent = g[1];
+        corpo.appendChild(d);
+      });
+    }
+  }
+  function capitalizar(s) { s = s.toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
+  /* Rodapé do card: sem MAIÚSCULAS nos estados e sem repetir a situação
+     que já está na pílula da linha de cima. */
+  function arrumarMeta(k) {
+    var sit = k.querySelector('.vd-situacao'), sitTxt = sit ? norm(sit.textContent.trim()) : '';
+    k.querySelectorAll('.kcard-meta > .kmeta').forEach(function (m) {
+      var lb = m.querySelector('.kmeta-lbl'), v = m.querySelector('.kmeta-val'); if (!lb || !v) return;
+      var L = lb.textContent.trim(), txt = v.textContent.trim();
+      if (sitTxt && /^Status$/i.test(L) && norm(txt) === sitTxt) { m.classList.add('vd-oculto'); return; }
+      if (!v.children.length && /^(Prioridade|Status|Atestado|Situação)$/i.test(L) && /^[A-ZÀ-Ý\s]{4,}$/.test(txt)) v.textContent = capitalizar(txt);
+    });
+  }
   function arrumarCard(k) {
     if (k.getAttribute('data-vd') === '1') return;
     k.setAttribute('data-vd', '1');
@@ -2507,17 +2802,43 @@ body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.1
         }
       });
     }
-    /* ícones: emoji → traço fino */
-    k.querySelectorAll('.kf i, .fp-linha > span').forEach(function (i) {
-      var t = i.textContent.trim();
-      if (EMOJI[t]) { i.innerHTML = ico(EMOJI[t]); i.classList.add('vd-ico-box'); }
-      else if (!t && i.tagName === 'I' && !i.querySelector('svg')) { i.innerHTML = ico('cal'); i.classList.add('vd-ico-box'); }
+    /* data sem ícone ganha o calendário de traço */
+    k.querySelectorAll('.kf i').forEach(function (i) {
+      if (!i.textContent.trim() && !i.querySelector('svg')) { i.innerHTML = ico('cal'); i.classList.add('vd-ico-box'); }
     });
     /* ações (robô, chat, ⋯) numa cápsula só */
     var acoes = top.lastElementChild;
     if (acoes && acoes !== esq) acoes.classList.add('vd-acoes-card');
+    arrumarCampos(k);
+    arrumarMeta(k);
   }
-  function arrumarTudo() { document.querySelectorAll('.kcard').forEach(arrumarCard); }
+  /* Emojis do topo e do rodapé dos cards viram ícones de traço. Roda a cada
+     redesenho porque alguns botões refazem o próprio texto. Não entra no
+     corpo do card (campos e textos digitados ficam como estão). */
+  var EMO = { '📍': 'pin', '🌐': 'globo', '📋': 'lista', '💬': 'balao', '💰': 'moeda', '📁': 'pasta', '🏁': 'pos', '📅': 'cal', '⏳': 'ampulheta' };
+  var RE_EMO = /^\s*(📍|🌐|📋|💬|💰|📁|🏁|📅|⏳)️?\s*/;
+  function trocarEmojis(raiz) {
+    var w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null), lista = [], n;
+    while ((n = w.nextNode())) {
+      var pai = n.parentNode && n.parentNode.nodeName;
+      if (pai === 'TEXTAREA' || pai === 'OPTION' || pai === 'SCRIPT' || pai === 'STYLE') continue;
+      if (RE_EMO.test(n.nodeValue)) lista.push(n);
+    }
+    lista.forEach(function (t) {
+      var m = t.nodeValue.match(RE_EMO); if (!m) return;
+      var resto = t.nodeValue.slice(m[0].length);
+      var s = document.createElement('span'); s.className = 'vd-emo' + (resto.trim() ? '' : ' vd-emo-so'); s.innerHTML = ico(EMO[m[1]]);
+      t.parentNode.insertBefore(s, t);
+      t.nodeValue = resto;
+    });
+  }
+  function arrumarTudo() {
+    document.querySelectorAll('.kcard').forEach(function (k) {
+      arrumarCard(k);
+      k.querySelectorAll('.kcard-top, .kcard-meta, .fp-linha').forEach(trocarEmojis);
+    });
+  }
+
   /* Menu: só os AVISOS acendem (os totais — 847 editais etc. — não são novidade) */
   var AVISOS = ['nav-hoje', 'nav-buscador', 'nh-chat-flut', 'nh-perg-flut', 'nav-tarefas'];
   function marcarAvisos() {
@@ -2535,13 +2856,307 @@ body.light-theme .kcard.blue{background:linear-gradient(90deg,rgba(59,130,246,.1
     var d = document.createElement('div'); d.className = 'vd-frase-hj'; d.innerHTML = 'Uma nova forma de <em>licitar.</em>'; c.appendChild(d);
   }
 
+  /* ── Ilha Dinâmica ─────────────────────────────────────────────────────
+     O aviso de disputas/contratos (que o Gestão monta no canto de baixo)
+     passa a nascer no centro do topo: chega aberto, encolhe numa cápsula
+     depois de alguns segundos e abre de novo ao passar o mouse. O clique,
+     a lista e o × continuam sendo os do Gestão. */
+  function ilha() {
+    var b = document.getElementById('notif-banner'); if (!b || b.getAttribute('data-vd')) return;
+    var slot = document.querySelector('.vd-ilha-slot'); if (!slot || !logado()) return;
+    b.setAttribute('data-vd', '1');
+    b.style.setProperty('--vd-urg', b.style.borderLeftColor || '#f97316');
+    b.classList.add('vd-ilha', 'vd-ilha-grande');
+    slot.appendChild(b);
+    var cab = b.querySelector('.nb-cab'), em = cab && cab.firstElementChild;
+    if (em && em.tagName === 'SPAN' && /⏰/.test(em.textContent)) { em.innerHTML = ico('sino'); em.classList.add('vd-ilha-ico'); }
+    setTimeout(function () { b.classList.remove('vd-ilha-grande'); }, 4500);
+  }
+
+  /* ── Busca estilo Spotlight (Ctrl+K) ─────────────────────────────────── */
+  var spot = null, spotSel = 0, spotItens = [];
+  var ABAS = [['andamento', 'Em andamento'], ['editais', 'Editais'], ['ganhas', 'Ganhas'], ['finalizados', 'Finalizados'], ['atestados', 'Atestados']];
+  function dados() { try { return typeof ALL !== 'undefined' ? ALL : null; } catch (e) { return null; } }
+  /* Mesma regra do Gestão para processos restritos: quem não tem acesso
+     SOS não vê — e, enquanto a lista de restritos não carregou, não vê
+     processo nenhum na busca. */
+  function podeBuscarProcessos() {
+    try { if (typeof USER_SOS === 'undefined' || USER_SOS) return true; return !!window._togglesLoaded; } catch (e) { return false; }
+  }
+  function visivel(r) {
+    try { if (typeof _hjVisivel === 'function') return _hjVisivel(r); return typeof USER_SOS !== 'undefined' && !!USER_SOS; } catch (e) { return false; }
+  }
+  function soLeitura() { try { return typeof IS_READONLY !== 'undefined' && !!IS_READONLY; } catch (e) { return true; } }
+  function buscar(q) {
+    var termos = norm(q).split(/\s+/).filter(Boolean);
+    function bate(txt) { var n = norm(txt); for (var i = 0; i < termos.length; i++) if (n.indexOf(termos[i]) < 0) return false; return true; }
+    var acoes = [];
+    if (!soLeitura() && typeof openM === 'function') acoes.push({ t: 'Novo edital', s: 'Cadastrar um edital', i: 'mais', f: function () { openM('editais'); } });
+    if (typeof nhAnaliseAvulsa === 'function') acoes.push({ t: 'Analisar edital', s: 'O Claude lê um edital em PDF', i: 'raio', f: function () { nhAnaliseAvulsa(); } });
+    if (typeof alternarTema === 'function') acoes.push({ t: 'Alternar tema claro / escuro', i: 'lua', f: function () { alternarTema(); } });
+    if (typeof reload === 'function') acoes.push({ t: 'Atualizar os dados', i: 'atualizar', f: function () { reload(); } });
+    var mini = document.body.classList.contains('vd-sb-mini');
+    acoes.push({ t: mini ? 'Abrir o menu lateral' : 'Recolher o menu lateral', i: mini ? 'abrir' : 'recolher', f: function () { aplicarMini(!mini, true); } });
+
+    var telas = [].slice.call(document.querySelectorAll('#sb .sb-item')).filter(function (it) {
+      return !it.closest('#sb-empresas-lista') && it.getClientRects().length;
+    }).map(function (it) {
+      var s = it.querySelector('span:not(.sb-badge)');
+      return { t: (s ? s.textContent : it.textContent).trim(), s: 'Ir para a tela', i: 'grade', f: function () { it.click(); } };
+    });
+    if (!termos.length) return [{ nome: 'Ações rápidas', itens: acoes }, { nome: 'Telas', itens: telas.slice(0, 8) }];
+
+    var emps = [].slice.call(document.querySelectorAll('#sb-empresas-lista .sb-item')).map(function (it) {
+      return { t: it.getAttribute('data-emp') || it.textContent.trim(), s: 'Página da empresa', i: 'predio', f: function () { it.click(); } };
+    }).filter(function (x) { return bate(x.t); });
+
+    var procs = [];
+    var A = dados();
+    if (A && podeBuscarProcessos() && norm(q).length >= 2) {
+      ABAS.forEach(function (ab) {
+        if (procs.length >= 10) return;
+        (A[ab[0]] || []).forEach(function (r) {
+          if (procs.length >= 10 || !r) return;
+          var txt = []; for (var i = 0; i < r.length && i < 40; i++) { if (typeof r[i] === 'string' || typeof r[i] === 'number') txt.push(r[i]); }
+          if (!bate(txt.join(' ')) || !visivel(r)) return;
+          var id = r[0];
+          procs.push({ t: '#' + id + ' · ' + String(r[3] || '').slice(0, 90), s: [r[2], r[1], ab[1]].filter(Boolean).join(' · '), i: 'pasta', tag: ab[1],
+            f: function () { if (typeof irParaCard === 'function') irParaCard(ab[0], id); } });
+        });
+      });
+    }
+    var tarefas = (window._tarefas || []).filter(function (a) { return a && bate((a.titulo || '') + ' ' + (a.desc || '') + ' ' + (a.empresa || '')); }).slice(0, 4).map(function (a) {
+      return { t: a.titulo || 'Tarefa', s: [a.empresa || 'Geral', a.prazo].filter(Boolean).join(' · '), i: 'check', f: function () { var n = document.getElementById('nav-tarefas'); if (n) n.click(); } };
+    });
+    return [
+      { nome: 'Processos', itens: procs },
+      { nome: 'Empresas', itens: emps.slice(0, 6) },
+      { nome: 'Telas', itens: telas.filter(function (x) { return bate(x.t); }).slice(0, 6) },
+      { nome: 'Tarefas', itens: tarefas },
+      { nome: 'Ações', itens: acoes.filter(function (x) { return bate(x.t + ' ' + (x.s || '')); }) }
+    ];
+  }
+  function abrirSpot(q) {
+    if (!logado()) return;
+    if (spot) { spot.querySelector('input').focus(); return; }
+    fecharEmpresas();
+    spot = document.createElement('div'); spot.className = 'vd-spot';
+    spot.innerHTML = '<div class="vd-spot-caixa" role="dialog" aria-label="Buscar no Gestão">' +
+      '<div class="vd-spot-campo">' + ico('lupa') + '<input type="text" placeholder="Buscar processos, empresas, telas e tarefas" autocomplete="off" spellcheck="false" aria-label="Buscar"><kbd>Esc</kbd></div>' +
+      '<div class="vd-spot-res"></div>' +
+      '<div class="vd-spot-pe"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div></div>';
+    document.body.appendChild(spot);
+    spot.addEventListener('mousedown', function (e) { if (e.target === spot) fecharSpot(); });
+    var inp = spot.querySelector('input');
+    var t = null;
+    inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { spotSel = 0; montarSpot(inp.value); }, 90); });
+    inp.addEventListener('keydown', spotTecla);
+    inp.value = q || ''; spotSel = 0; montarSpot(inp.value);
+    requestAnimationFrame(function () { if (spot) { spot.classList.add('on'); inp.focus(); } });
+  }
+  function fecharSpot() {
+    if (!spot) return; var s = spot; spot = null;
+    s.classList.remove('on'); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 260);
+  }
+  function montarSpot(q) {
+    if (!spot) return;
+    var res = spot.querySelector('.vd-spot-res'), h = '';
+    spotItens = [];
+    buscar(q).forEach(function (g) {
+      if (!g.itens.length) return;
+      h += '<div class="vd-spot-gr">' + esc(g.nome) + '</div>';
+      g.itens.forEach(function (it) {
+        var i = spotItens.length; spotItens.push(it);
+        h += '<button type="button" class="vd-spot-it" data-i="' + i + '"><span class="vd-spot-ic">' + ico(it.i) + '</span>' +
+          '<span class="vd-spot-tx"><b>' + esc(it.t) + '</b>' + (it.s ? '<small>' + esc(it.s) + '</small>' : '') + '</span>' +
+          (it.tag ? '<em>' + esc(it.tag) + '</em>' : '') + '</button>';
+      });
+    });
+    if (!spotItens.length) h = '<div class="vd-spot-vazio">Nada encontrado para “' + esc(q) + '”.</div>';
+    res.innerHTML = h;
+    res.querySelectorAll('.vd-spot-it').forEach(function (b) {
+      b.addEventListener('click', function () { executar(+b.getAttribute('data-i')); });
+      b.addEventListener('mousemove', function () { var i = +b.getAttribute('data-i'); if (i !== spotSel) { spotSel = i; marcarSel(true); } });
+    });
+    marcarSel();
+  }
+  function marcarSel(semRolar) {
+    if (!spot) return;
+    var bs = spot.querySelectorAll('.vd-spot-it');
+    bs.forEach(function (b, i) { b.classList.toggle('on', i === spotSel); });
+    if (!semRolar && bs[spotSel]) bs[spotSel].scrollIntoView({ block: 'nearest' });
+  }
+  function executar(i) {
+    var it = spotItens[i]; if (!it) return;
+    fecharSpot();
+    setTimeout(function () { try { it.f(); } catch (e) { console.warn('[vidro] busca', e); } }, 60);
+  }
+  function spotTecla(e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); spotSel = Math.min(spotItens.length - 1, spotSel + 1); marcarSel(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); spotSel = Math.max(0, spotSel - 1); marcarSel(); }
+    else if (e.key === 'Enter') { e.preventDefault(); executar(spotSel); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharSpot(); }
+  }
+
+  /* ── Card que abre como folha lateral ─────────────────────────────────
+     O card continua sendo o mesmo elemento (campos, salvar, botões): só
+     passa a flutuar à direita, e no lugar dele fica a marca "aberto ao
+     lado". Em tela estreita abre no lugar, como sempre. */
+  function usarFolha() { return window.innerWidth >= 1000; }
+  function limparFolha(manter) {
+    document.querySelectorAll('.kcard.vd-folha').forEach(function (c) {
+      c.classList.remove('vd-folha');
+      if (c !== manter) c.classList.add('collapsed');
+    });
+    document.querySelectorAll('.vd-folha-lugar,.vd-folha-fundo,.vd-folha-x').forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+    document.body.classList.remove('vd-com-folha');
+  }
+  function abrirFolha(k, altura) {
+    if (!usarFolha() || k.classList.contains('collapsed') || !k.parentNode) return;
+    var lugar = document.createElement('div'); lugar.className = 'vd-folha-lugar';
+    lugar.style.height = Math.max(58, Math.min(altura || 0, 160)) + 'px';
+    lugar.innerHTML = '<span>Aberto ao lado ' + ico('abrir') + '</span>';
+    lugar.addEventListener('click', function () { limparFolha(null); });
+    var fundo = document.createElement('div'); fundo.className = 'vd-folha-fundo';
+    fundo.addEventListener('click', function () { limparFolha(null); });
+    k.parentNode.insertBefore(lugar, k); k.parentNode.insertBefore(fundo, k);
+    var cap = k.querySelector('.vd-acoes-card');
+    if (cap) {
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'vd-folha-x'; x.title = 'Fechar (Esc)'; x.innerHTML = ico('x');
+      x.addEventListener('click', function (e) { e.stopPropagation(); limparFolha(null); });
+      cap.appendChild(x);
+    }
+    k.classList.add('vd-folha'); k.scrollTop = 0;
+    document.body.classList.add('vd-com-folha');
+  }
+  function depoisDoToque(k, estava, altura) {
+    var agora = k.classList.contains('collapsed');
+    if (estava && !agora) { if (k.classList.contains('vd-folha')) return; limparFolha(k); abrirFolha(k, altura); }
+    else if (!estava && agora && k.classList.contains('vd-folha')) limparFolha(k);
+  }
+  /* O cabeçalho do card abre/fecha pelo onclick dele; aqui só se observa
+     o antes e o depois. */
+  document.addEventListener('click', function (e) {
+    var top = e.target.closest && e.target.closest('.kcard-top'); if (!top) return;
+    var k = top.parentElement; if (!k || !k.classList.contains('kcard')) return;
+    var estava = k.classList.contains('collapsed'), h = k.offsetHeight;
+    setTimeout(function () { depoisDoToque(k, estava, h); }, 0);
+  }, true);
+  function embrulharToggle() {
+    if (typeof window.toggleCard !== 'function' || window.toggleCard.__vd) return;
+    var orig = window.toggleCard;
+    window.toggleCard = function (id) {
+      var k = document.getElementById(id), estava = !!(k && k.classList.contains('collapsed')), h = k ? k.offsetHeight : 0;
+      var r = orig.apply(this, arguments);
+      if (k) depoisDoToque(k, estava, h);
+      return r;
+    };
+    window.toggleCard.__vd = true;
+  }
+  function conferirFolha() {
+    if (!document.body.classList.contains('vd-com-folha')) return;
+    var k = document.querySelector('.kcard.vd-folha');
+    if (!k || !k.isConnected || k.classList.contains('collapsed') || !k.offsetParent) limparFolha(null);
+  }
+  window.addEventListener('resize', function () { if (!usarFolha()) limparFolha(document.querySelector('.kcard.vd-folha')); segmentos(); });
+
+  /* ── Menu ⋯ de vidro, também no botão direito do card ──────────────── */
+  document.addEventListener('contextmenu', function (e) {
+    var k = e.target.closest && e.target.closest('.kcard'); if (!k) return;
+    if (e.target.closest('input,textarea,select,a,[contenteditable="true"]')) return;
+    if (String(window.getSelection ? window.getSelection() : '').trim()) return;
+    var g = k.querySelector('.kc-mais'); if (!g) return;
+    e.preventDefault();
+    g.click();
+    var menu = g.parentNode.querySelector('.kc-menu');
+    if (menu && menu.classList.contains('on')) {
+      var w = g.parentNode.getBoundingClientRect(), mw = menu.offsetWidth || 250, mh = menu.offsetHeight || 200;
+      var x = e.clientX - w.left, y = e.clientY - w.top;
+      if (e.clientX + mw > window.innerWidth - 12) x -= mw;
+      if (e.clientY + mh > window.innerHeight - 12) y -= mh;
+      menu.style.left = x + 'px'; menu.style.top = y + 'px'; menu.style.right = 'auto';
+      menu.classList.add('vd-no-cursor');
+    }
+  });
+  /* aberto pelo ⋯ volta para baixo do botão */
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted) return;
+    var g = e.target.closest && e.target.closest('.kc-mais'); if (!g) return;
+    var m = g.parentNode.querySelector('.kc-menu');
+    if (m) { m.style.left = ''; m.style.top = ''; m.style.right = ''; m.classList.remove('vd-no-cursor'); }
+  }, true);
+
+  /* ── Situação em controle segmentado ───────────────────────────────── */
+  function segmentos() {
+    document.querySelectorAll('.pills.nhf-orig[id^="status-pills-"]').forEach(function (p) {
+      var pills = p.querySelectorAll('.pill');
+      var ok = pills.length >= 2 && pills.length <= 6 && p.textContent.length <= 120;
+      p.classList.toggle('vd-seg', ok);
+      var pg = p.closest('.page');
+      if (pg) pg.querySelectorAll('.nhf').forEach(function (n) {
+        var r = n.querySelector('.nhf-r'); if (r && /Situa/.test(r.textContent)) n.classList.toggle('vd-oculto', ok);
+      });
+      if (!ok) return;
+      var luz = p.querySelector(':scope > .vd-seg-luz');
+      if (!luz) { luz = document.createElement('span'); luz.className = 'vd-seg-luz'; p.insertBefore(luz, p.firstChild); }
+      var on = p.querySelector('.pill.on');
+      if (!on || !p.offsetParent) { luz.style.opacity = '0'; return; }
+      luz.style.opacity = '1';
+      luz.style.width = on.offsetWidth + 'px'; luz.style.height = on.offsetHeight + 'px';
+      luz.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    });
+  }
+
+  /* ── Números dos indicadores que rolam ao mudar ────────────────────── */
+  var numAnt = {};
+  function rolarNumeros() {
+    document.querySelectorAll('.stat .stat-val:not([data-vd])').forEach(function (v) {
+      v.setAttribute('data-vd', '1');
+      var txt = v.textContent.trim(); if (!/^\d{1,6}$/.test(txt)) return;
+      var alvo = +txt, st = v.closest('.stat'), lbl = st && st.querySelector('.stat-lbl');
+      var chave = (st && st.parentNode ? st.parentNode.id : '') + '|' + (lbl ? lbl.textContent.trim() : '');
+      var de = Object.prototype.hasOwnProperty.call(numAnt, chave) ? numAnt[chave] : 0;
+      numAnt[chave] = alvo;
+      if (de === alvo) return;
+      var t0 = performance.now(), dur = 650, escrito = String(de);
+      v.textContent = escrito;
+      (function passo(t) {
+        if (!v.isConnected || v.textContent !== escrito) return; /* o Gestão escreveu outro valor: ele manda */
+        var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        escrito = String(Math.round(de + (alvo - de) * e)); v.textContent = escrito;
+        if (p < 1) requestAnimationFrame(passo);
+      })(t0);
+    });
+  }
+
+  /* ── Topo que encolhe ao rolar ─────────────────────────────────────── */
+  var rolou = false;
+  function verRolagem() {
+    var r = (window.scrollY || document.documentElement.scrollTop) > 24;
+    if (r !== rolou) { rolou = r; document.body.classList.toggle('vd-rolou', r); }
+  }
+  window.addEventListener('scroll', verRolagem, { passive: true });
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      if (!logado()) return;
+      e.preventDefault(); if (spot) fecharSpot(); else abrirSpot('');
+    } else if (e.key === 'Escape' && !spot && document.body.classList.contains('vd-com-folha') && !document.querySelector('.modal-bg.on,.modal.on,.overlay.on')) {
+      limparFolha(null);
+    }
+  });
+
+  function rodada() {
+    arrumarTudo(); fraseHoje(); montarTopo(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle();
+  }
   function iniciar() {
-    montarTopo(); montarMenu(); arrumarTudo(); fraseHoje(); marcarAvisos();
+    var borda = document.createElement('div'); borda.className = 'vd-borda-topo'; document.body.appendChild(borda);
+    rodada(); verRolagem();
     /* O Gestão redesenha listas e telas o tempo todo: reaplica no que mudou. */
     var pend = false;
     new MutationObserver(function () {
       if (pend) return; pend = true;
-      requestAnimationFrame(function () { pend = false; arrumarTudo(); fraseHoje(); montarTopo(); montarMenu(); marcarAvisos(); });
+      requestAnimationFrame(function () { pend = false; rodada(); });
     }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
