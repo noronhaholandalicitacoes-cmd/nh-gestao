@@ -531,9 +531,11 @@ auth.onAuthStateChanged(async function(u){
 async function carregar(){
   var r=await Promise.all([db.collection('andamento').get(),db.collection('editais').get(),db.collection('itens_edital').get(),db.collection('robo_lances').get()]);
   AND=[];
-  r[0].forEach(function(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return;a._fbId=d.id;a._edital=x._edital||'';a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';AND.push(a);});
+  /* _pncp / _linkOrigem / _compra (29/11/2026): gravados pelo Buscador na
+     captura e levados para Em Andamento — a pista exata da sala. */
+  r[0].forEach(function(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return;a._fbId=d.id;a._edital=x._edital||'';a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';a._pncp=x.pncp||'';a._linkOrigem=x.linkOrigem||'';a._compra=x.compra||'';AND.push(a);});
   EDITAIS={};
-  r[1].forEach(function(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return;a._fbId=d.id;a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';EDITAIS[String(a[0])]=a;});
+  r[1].forEach(function(d){var x=d.data()||{};var a=(x._arr||[]).slice();if(!a.length)return;a._fbId=d.id;a._modalidade=x.modalidade||'';a._disputa=x.disputa||'';a._pncp=x.pncp||'';a._linkOrigem=x.linkOrigem||'';a._compra=x.compra||'';EDITAIS[String(a[0])]=a;});
   ITENS={};r[2].forEach(function(d){ITENS[d.id.replace(/^e-/,'')]=d.data()||{};});
   CFG={};r[3].forEach(function(d){CFG[d.id]=d.data()||{};});
   /* Só Compras.gov e só o que ainda está em disputa. */
@@ -553,9 +555,44 @@ async function carregar(){
 function filtro(b){FILTRO=b.getAttribute('data-f');document.querySelectorAll('#filtros button').forEach(function(x){x.classList.toggle('on',x===b);});pintarLista();}
 function filtroEmp(b){EMP_F=b.getAttribute('data-e');document.querySelectorAll('#filtros-emp button').forEach(function(x){x.classList.toggle('on',x===b);});pintarLista();}
 
+/* Tirar da Central (29/11/2026): o processo sai da lista e dos números do
+   robô, mas continua no Gestão. Fica marcado em robo_lances (oculto) e
+   pode voltar pelo link no fim da lista. */
+var MOSTRAR_OC=false;
+function oculto(a){return !!(CFG['a-'+a[0]]||{}).oculto;}
+function visiveis(){return AND.filter(function(a){return !oculto(a);});}
+function alternarOcultos(){MOSTRAR_OC=!MOSTRAR_OC;pintarLista();}
+async function tirarDaCentral(){
+  var a=AND.find(function(x){return String(x[0])===SEL;});if(!a)return;
+  var cfg=CFG['a-'+SEL]||{};
+  if(!confirm('Tirar "'+tit(a)+'" da Central do robô?\n\n'+(cfg.armado?'O robô deste processo será DESARMADO. ':'')+
+    'O processo continua no Gestão normalmente; só sai desta lista. Dá para trazer de volta depois.'))return;
+  try{
+    var quem=(auth.currentUser&&auth.currentUser.email)||'';
+    var dados={oculto:true,ocultoEm:new Date().toLocaleString('pt-BR'),ocultoPor:quem};
+    if(cfg.armado){dados.armado=false;dados.desarmadoEm=dados.ocultoEm;dados.desarmadoPor=quem;}
+    await db.collection('robo_lances').doc('a-'+SEL).set(dados,{merge:true});
+    await registrar('tirou da Central',{empresa:emp(a)});
+    CFG['a-'+SEL]=Object.assign(cfg,dados);
+    toast('Processo tirado da Central','ok');
+    SEL=null;pintarLista();
+    $('painel').innerHTML='<div class="vazio"><div class="ic">🎯</div>Escolha uma disputa à esquerda para configurar o robô.</div>';
+    if(cfg.armado||dados.armado===false)extSincronizar();
+  }catch(e){toast('Não consegui tirar da Central: '+(e.message||e),'err');}
+}
+async function voltarParaCentral(){
+  var a=AND.find(function(x){return String(x[0])===SEL;});if(!a)return;
+  try{
+    await db.collection('robo_lances').doc('a-'+SEL).set({oculto:false,voltouEm:new Date().toLocaleString('pt-BR'),voltouPor:(auth.currentUser&&auth.currentUser.email)||''},{merge:true});
+    await registrar('voltou para a Central',{empresa:emp(a)});
+    (CFG['a-'+SEL]=CFG['a-'+SEL]||{}).oculto=false;
+    toast('Processo de volta na Central','ok');abrir(SEL);
+  }catch(e){toast('Não consegui trazer de volta: '+(e.message||e),'err');}
+}
+
 function pintarKpis(){
   var hoje=new Date(),em7=Date.now()+7*864e5,nHoje=0,n7=0,nArm=0,semMin=0;
-  AND.forEach(function(a){
+  visiveis().forEach(function(a){
     var d=dataDisputa(a);if(d&&mesmoDia(d,hoje))nHoje++;
     if(d&&d>=hoje&&d<=em7)n7++;
     if((CFG['a-'+a[0]]||{}).armado)nArm++;
@@ -564,7 +601,7 @@ function pintarKpis(){
   var rb=ROBO_ST||{};
   $('kpis').innerHTML=
     '<div class="kpi k1"><div class="l">Disputas hoje</div><div class="v">'+nHoje+'</div><div class="s">no Compras.gov</div></div>'+
-    '<div class="kpi k2"><div class="l">Próximos 7 dias</div><div class="v">'+n7+'</div><div class="s">'+AND.length+' em andamento no total</div></div>'+
+    '<div class="kpi k2"><div class="l">Próximos 7 dias</div><div class="v">'+n7+'</div><div class="s">'+visiveis().length+' em andamento no total</div></div>'+
     '<div class="kpi k3"><div class="l">Robôs armados</div><div class="v">'+nArm+'</div><div class="s">'+(nArm?'acompanhando as salas':'nenhum armado')+'</div></div>'+
     '<div class="kpi k4"><div class="l">Itens sem mínimo</div><div class="v">'+semMin+'</div><div class="s">nas disputas que vêm aí</div></div>'+
     '<div class="kpi k5"><div class="l">Robô no Chrome</div><div class="v">'+(EXT?'Conectado':'Não instalado')+'</div><div class="s">'+(EXT?salasLidas()+' sala(s) sendo lida(s)':'clique no robô no topo')+'</div></div>';
@@ -573,10 +610,14 @@ function pintarKpis(){
 function pintarLista(){
   pintarKpis();
   var q=semAc($('busca').value), hoje=new Date(), ontem=new Date(Date.now()-86400000);
-  var cont={proximas:0,hoje:0,armados:0,todas:AND.length};
-  AND.forEach(function(a){var d=dataDisputa(a);if(!d||d>=ontem)cont.proximas++;if(d&&mesmoDia(d,hoje))cont.hoje++;if((CFG['a-'+a[0]]||{}).armado)cont.armados++;});
+  var vis=visiveis(),nOc=AND.length-vis.length;
+  var cont={proximas:0,hoje:0,armados:0,todas:vis.length};
+  vis.forEach(function(a){var d=dataDisputa(a);if(!d||d>=ontem)cont.proximas++;if(d&&mesmoDia(d,hoje))cont.hoje++;if((CFG['a-'+a[0]]||{}).armado)cont.armados++;});
   document.querySelectorAll('#filtros button').forEach(function(b){var f=b.getAttribute('data-f');b.innerHTML=b.textContent.replace(/\d+$/,'').trim()+' <span class="n">'+cont[f]+'</span>';});
+  var rodapeOc=nOc?'<button class="ver-ocultos" onclick="alternarOcultos()" style="display:block;width:calc(100% - 16px);margin:10px 8px 14px;padding:9px;border-radius:999px;border:1px dashed var(--b2);background:transparent;color:var(--t3);font:inherit;font-size:12.5px;cursor:pointer">'+
+    (MOSTRAR_OC?'Esconder os tirados da Central':'Mostrar '+nOc+' processo(s) tirado(s) da Central')+'</button>':'';
   var l=AND.filter(function(a){
+    if(oculto(a)&&!MOSTRAR_OC)return false;
     if(EMP_F&&emp(a)!==EMP_F)return false;
     if(q&&semAc(a.join(' ')).indexOf(q)<0)return false;
     var d=dataDisputa(a),cfg=CFG['a-'+a[0]]||{};
@@ -585,20 +626,20 @@ function pintarLista(){
     if(FILTRO==='proximas')return !d||d>=ontem;
     return true;
   });
-  if(!l.length){$('lista').innerHTML='<div style="padding:34px 16px;text-align:center;color:var(--t3);font-size:13px">Nenhuma disputa do Compras.gov nesse filtro.</div>';return;}
+  if(!l.length){$('lista').innerHTML='<div style="padding:34px 16px;text-align:center;color:var(--t3);font-size:13px">Nenhuma disputa do Compras.gov nesse filtro.</div>'+rodapeOc;return;}
   var html='',grupoAnt='';
   l.forEach(function(a){
     var d=dataDisputa(a),g=!d?'Sem data de disputa':mesmoDia(d,hoje)?'Hoje':d<hoje?'Já passou':'Próximas';
     if(g!==grupoAnt){html+='<div class="grupo">'+g+'</div>';grupoAnt=g;}
     var cfg=CFG['a-'+a[0]]||{},it=itensDo(a).itens,comMin=it.filter(function(i){return i.minimo>0;}).length,pct=it.length?Math.round(comMin/it.length*100):0,fa=falta(d),e=emp(a);
-    html+='<button class="proc'+(SEL===String(a[0])?' on':'')+(cfg.armado?' armado':'')+'" onclick="abrir(\''+esc(a[0])+'\')">'+
+    html+='<button class="proc'+(SEL===String(a[0])?' on':'')+(cfg.armado?' armado':'')+'" onclick="abrir(\''+esc(a[0])+'\')"'+(cfg.oculto?' style="opacity:.5" title="Tirado da Central"':'')+'>'+
       '<div class="l1"><span class="emp" style="--ec:'+corEmp(e)+'"><i></i>'+esc(e)+'</span><span>'+esc(fmtData(d))+'</span><span class="cd '+fa.cls+'">'+esc(fa.txt)+'</span></div>'+
       '<div class="t">'+esc(tit(a)||'(sem título)')+'</div>'+
       '<div class="barra '+(pct<50?'fraco':pct<100?'medio':'')+'"><i style="width:'+(it.length?Math.max(pct,4):0)+'%"></i></div>'+
       '<div class="l3"><span>'+(it.length?'<b>'+comMin+'/'+it.length+'</b> itens com mínimo':'sem itens do TR')+'</span><span>'+(cfg.armado?'<b style="color:var(--g1)">● armado · '+(cfg.modo==='real'?'real':'sombra')+'</b>':'')+'</span></div>'+
       '</button>';
   });
-  $('lista').innerHTML=html;
+  $('lista').innerHTML=html+rodapeOc;
 }
 
 function prontidao(a,info,cfg){
@@ -634,7 +675,9 @@ function abrir(id){
     (link?'<a class="tag" href="'+esc(link)+'" target="_blank" rel="noopener">edital ↗</a>':'')+
     '</div></div><div class="acoes">'+
     '<button class="bt" onclick="salvar()">💾 Salvar</button>'+
-    (cfg.armado?'<button class="bt perigo" onclick="desarmar()">■ Desarmar</button>':'<button class="bt pri" onclick="pedirArmar()">⚡ Armar robô</button>')+
+    (cfg.oculto?'<button class="bt pri" onclick="voltarParaCentral()">↩ Trazer de volta</button>':
+      (cfg.armado?'<button class="bt perigo" onclick="desarmar()">■ Desarmar</button>':'<button class="bt pri" onclick="pedirArmar()">⚡ Armar robô</button>')+
+      '<button class="bt fant" onclick="tirarDaCentral()" title="Some desta lista e dos números do robô; o processo continua no Gestão">🗑 Tirar da Central</button>')+
     '</div></div>'+
     (d?'<div class="contagem" id="contagem" data-ate="'+d.toISOString()+'"><span class="rot">A sessão abre em</span>'+
       '<div class="cx"><b>00</b><span>dias</span></div><div class="cx"><b>00</b><span>horas</span></div><div class="cx"><b>00</b><span>min</span></div><div class="cx"><b>00</b><span>seg</span></div>'+
@@ -746,11 +789,17 @@ function aplicarPct(){
   toast(n?n+' item(ns) preenchido(s) — confira e salve':'Nenhum item vazio com valor estimado','ok');
 }
 async function acharCompra(a,ed){
+  /* 1º o que a captura pelo Buscador guardou (nº da compra, link do portal,
+     ID do PNCP) — não depende do "Link Edital", que costuma virar o Drive. */
+  var guard=a._compra||(ed&&ed._compra)||'';
+  var orig=String(a._linkOrigem||(ed&&ed._linkOrigem)||'');
+  var pid=String(a._pncp||(ed&&ed._pncp)||'');
   var url=String((ed&&ed[13])||a[19]||''),m,cnpj,ano,seq;
-  if((m=url.match(/pncp\.gov\.br\/app\/editais\/(\d{14})-\d+-0*(\d+)\/(\d{4})/))){cnpj=m[1];seq=m[2];ano=m[3];}
+  if((m=pid.match(/^(\d{14})-\d+-0*(\d+)\/(\d{4})$/))){cnpj=m[1];seq=m[2];ano=m[3];}
+  else if((m=url.match(/pncp\.gov\.br\/app\/editais\/(\d{14})-\d+-0*(\d+)\/(\d{4})/))){cnpj=m[1];seq=m[2];ano=m[3];}
   else if((m=url.match(/pncp\.gov\.br\/app\/editais\/(\d{14})\/(\d{4})\/(\d+)/))){cnpj=m[1];ano=m[2];seq=m[3];}
-  var direto=url.match(/[?&]compra=(\d{17})/);
-  var compra=direto?direto[1]:'';
+  var direto=orig.match(/[?&]compra=(\d{17})(?!\d)/)||url.match(/[?&]compra=(\d{17})/);
+  var compra=/^\d{17}$/.test(guard)?guard:(direto?direto[1]:'');
   if(!compra&&cnpj){
     try{var r=await fetch(NH_API+'/api/pncp/compra?cnpj='+cnpj+'&ano='+ano+'&seq='+seq);if(r.ok){var j=await r.json();var c=String(j.linkSistemaOrigem||'').match(/compra=(\d{17})/);if(c)compra=c[1];}}catch(_e){}
   }
