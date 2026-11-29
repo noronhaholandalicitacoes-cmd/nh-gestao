@@ -2791,6 +2791,12 @@ html body .vd-c-grad:not(#vd-x){background:none!important;-webkit-text-fill-colo
 html body.light-theme .vd-c-etq:not(#vd-x),html body.light-theme .vd-c-perigo:not(#vd-x),html body.light-theme .vd-c-caixa:not(#vd-x){background:rgba(0,0,0,.04)!important;border-color:rgba(0,0,0,.09)!important}
 html body.light-theme .vd-c-txt:not(#vd-x){color:#27272a!important}
 html body.light-theme .vd-c-acao:not(#vd-x){color:#9a3412!important}
+html body .vd-c-ico:not(#vd-x){background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.12)!important;color:#fb923c!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important}
+html body .vd-c-ico:not(#vd-x) svg{color:#fb923c!important;stroke:currentColor}
+html body.light-theme .vd-c-ico:not(#vd-x){background:rgba(0,0,0,.04)!important}
+/* Seletor e Expandir dentro da barra (Atestados) */
+html body .toolbar.vd-barra > select{flex:0 0 auto!important;width:auto!important;max-width:240px;height:40px!important;padding:0 34px 0 15px!important;border-radius:999px!important;background-color:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;color:#e4e4e7!important;font:600 13px Geist,sans-serif!important}
+html body .toolbar.vd-barra > .btn-toggle-all{margin-left:auto!important;height:40px!important;padding:0 15px!important;border-radius:999px!important;border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.05)!important;color:#d4d4d8!important;font:600 12.5px Geist,sans-serif!important}
 
 </style>
 <script id="vidro-gestao-js">
@@ -3092,7 +3098,9 @@ html body.light-theme .vd-c-acao:not(#vd-x){color:#9a3412!important}
     [function (b) { return /^btn-prahoje/.test(b.id); }, 4],
     [function (b) { return b.classList.contains('per-wrap'); }, 5],
     [function (b) { return b.classList.contains('vd-ordem'); }, 6],
-    [function (b) { return b.classList.contains('vd-cap-grupo'); }, 7]
+    [function (b) { return b.tagName === 'SELECT'; }, 4],
+    [function (b) { return b.classList.contains('vd-cap-grupo'); }, 7],
+    [function (b) { return b.classList.contains('btn-toggle-all'); }, 9]
   ];
   function arrumarBarras() {
     document.querySelectorAll('.page .toolbar:not([data-vd])').forEach(function (tb) {
@@ -3559,7 +3567,7 @@ html body.light-theme .vd-c-acao:not(#vd-x){color:#9a3412!important}
   function ehLaranja(h) { return h >= 14 && h <= 44; }
   function ehVermelho(h) { return h < 14 || h > 335; }
   function ehFrio(h) { return h >= 165 && h <= 320; }
-  var CLS_PF = ['vd-c-pri', 'vd-c-acao', 'vd-c-perigo', 'vd-c-etq', 'vd-c-caixa', 'vd-c-txt', 'vd-c-barra', 'vd-c-grad', 'vd-c-ls'];
+  var CLS_PF = ['vd-c-ico', 'vd-c-pri', 'vd-c-acao', 'vd-c-perigo', 'vd-c-etq', 'vd-c-caixa', 'vd-c-txt', 'vd-c-barra', 'vd-c-grad', 'vd-c-ls'];
   var PULAR = '#sb, .topbar, .vd-spot, .vd-bsc-flut, .vd-emp-pop, .vd-seg-luz, .vd-acoes-card, .pills.vd-seg, .vd-ilha, #nh-ag, .vd-folha-lugar, .stat, .kc-menu, .vd-cap-grupo, .toolbar.vd-barra > button, .nhf, .sb-badge, input, select, textarea, option, svg, svg *';
   function textoProprio(el) {
     var t = ''; for (var i = 0; i < el.childNodes.length; i++) if (el.childNodes[i].nodeType === 3) t += el.childNodes[i].nodeValue;
@@ -3582,8 +3590,11 @@ html body.light-theme .vd-c-acao:not(#vd-x){color:#9a3412!important}
     CLS_PF.forEach(function (c) { el.classList.remove(c); });
     var cs = getComputedStyle(el), tag = el.tagName;
     var txt = (el.textContent || '').trim(), h = el.offsetHeight;
-    var botao = tag === 'BUTTON' || el.getAttribute('role') === 'button' || (tag === 'A' && /btn|bt-|botao/.test(el.className || ''));
     var bg = corDe(cs.backgroundColor);
+    /* botão em degradê (ex.: "Analisar mercado"): vale a primeira cor */
+    if ((!bg || bg.a <= .04) && /gradient/.test(cs.backgroundImage) && !/text/.test(cs.webkitBackgroundClip || '')) bg = corDe(cs.backgroundImage);
+    var botao = tag === 'BUTTON' || el.getAttribute('role') === 'button' ||
+      (tag === 'A' && (/btn|bt-|botao/.test(el.className || '') || (bg && bg.a >= .7 && txt.length <= 40)));
     if (/gradient/.test(cs.backgroundImage) && /text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '')) { el.classList.add('vd-c-grad'); }
     else if (bg && bg.a > .04) {
       var c = hsl(bg);
@@ -3592,7 +3603,8 @@ html body.light-theme .vd-c-acao:not(#vd-x){color:#9a3412!important}
           if (bg.a >= .7) el.classList.add(ehVermelho(c.h) ? 'vd-c-perigo' : 'vd-c-pri');
           else el.classList.add(ehVermelho(c.h) ? 'vd-c-perigo' : 'vd-c-acao');
         } else if (!txt) {
-          if (ehFrio(c.h) && h <= 40) el.classList.add('vd-c-barra');
+          if (el.querySelector('svg')) el.classList.add('vd-c-ico');
+          else if (ehFrio(c.h) && h <= 40) el.classList.add('vd-c-barra');
         } else if (h <= 36 && txt.length <= 40) el.classList.add('vd-c-etq');
         else if (bg.a < .5) el.classList.add('vd-c-caixa');
       }
