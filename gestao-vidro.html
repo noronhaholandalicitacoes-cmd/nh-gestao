@@ -2758,6 +2758,40 @@ html body.light-theme .vd-bf-busca input{color:#141414!important}
 body.light-theme .vd-bf-busca{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.07)}
 body.light-theme .vd-bf-filtros{color:#3f3f46}
 
+/* ═══ Pente fino — 29/11/2026 ═════════════════════════════════════════════
+   Nada do visual antigo: fonte Geist em tudo, sem MAIÚSCULAS forçadas,
+   e as classes que o pente fino (vidro-gestao.js) põe no que sobrou. */
+html body *:not(#vd-x){font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+html body .vd-frase-hj em:not(#vd-x),html body .vd-frase-hd em:not(#vd-x){font-family:'Instrument Serif',serif!important}
+html body :is(.vd-kbd,.vd-spot kbd,code,pre,kbd,samp):not(#vd-x){font-family:'Geist Mono',ui-monospace,monospace!important}
+html body *:not(input):not(textarea){text-transform:none!important}
+.vd-c-ls{letter-spacing:0!important}
+
+/* Botões */
+html body .vd-c-pri:not(#vd-x){background:#f97316!important;border-color:#f97316!important;color:#111!important;box-shadow:0 6px 18px rgba(249,115,22,.28)!important;border-radius:999px!important}
+html body .vd-c-pri:not(#vd-x) *{color:#111!important}
+html body .vd-c-pri:not(#vd-x):hover{background:#fb923c!important}
+html body .vd-c-acao:not(#vd-x){background:rgba(249,115,22,.13)!important;border-color:rgba(249,115,22,.42)!important;color:#fdba74!important;border-radius:999px!important}
+html body .vd-c-acao:not(#vd-x) svg{color:#fb923c}
+html body .vd-c-acao:not(#vd-x):hover{background:rgba(249,115,22,.2)!important}
+html body .vd-c-perigo:not(#vd-x){background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.12)!important;color:#f87171!important;border-radius:999px!important}
+html body .vd-c-perigo:not(#vd-x):hover{background:rgba(248,113,113,.12)!important}
+/* Etiquetas e caixas: vidro neutro, cor só no texto */
+html body .vd-c-etq:not(#vd-x){background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.13)!important;border-radius:999px!important}
+html body .vd-c-caixa:not(#vd-x){background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.11)!important}
+html body .vd-c-txt:not(#vd-x){color:#e4e4e7!important}
+html body .vd-c-barra:not(#vd-x){background:#a1a1aa!important}
+html body .vd-c-grad:not(#vd-x){background:none!important;-webkit-text-fill-color:currentColor!important;color:#fb923c!important}
+/* Emojis trocados */
+.vd-emo{display:inline-flex;vertical-align:-3px;margin-right:5px}
+.vd-emo.vd-emo-so{margin-right:0}
+.vd-emo .vd-ico{width:15px;height:15px}
+.vd-bola{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+/* Tema claro */
+html body.light-theme .vd-c-etq:not(#vd-x),html body.light-theme .vd-c-perigo:not(#vd-x),html body.light-theme .vd-c-caixa:not(#vd-x){background:rgba(0,0,0,.04)!important;border-color:rgba(0,0,0,.09)!important}
+html body.light-theme .vd-c-txt:not(#vd-x){color:#27272a!important}
+html body.light-theme .vd-c-acao:not(#vd-x){color:#9a3412!important}
+
 </style>
 <script id="vidro-gestao-js">
 /* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28-29/11/2026) ═══
@@ -2799,6 +2833,24 @@ body.light-theme .vd-bf-filtros{color:#3f3f46}
     lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     atualizar: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    relogio: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.8M10 3h4"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    baixar: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
+    pino: '<path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8"/>',
+    medalha: '<circle cx="12" cy="14.5" r="5"/><path d="M8.5 10.5L6 3.5h4l2 4 2-4h4l-2.5 7"/>',
+    clipe: '<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>',
+    cadeado: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    impressora: '<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/>',
+    radar: '<circle cx="12" cy="12" r="1.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+    chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/>',
+    maleta: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2M3.5 12.5h17"/>',
+    coroa: '<path d="M4 8l4 4 4-6 4 6 4-4-1.5 10h-13z"/>',
+    engrenagem: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    caixa: '<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
+    ferramenta: '<path d="M14.5 6.5a4 4 0 0 0 5 5l-8.5 8.5a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5l3-3"/>',
+    celular: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+    vassoura: '<path d="M15 3l-4 8M7 11h8l2 9H5z"/>',
     filtro: '<path d="M4 6.5h16M7 12h10M10 17.5h4"/>',
     brilho: '<path d="M11 3.5l1.9 4.9 4.9 1.9-4.9 1.9L11 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
     robo: '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 4.5V8M9.5 12.5v1M14.5 12.5v1M3 13v2M21 13v2"/>',
@@ -3469,6 +3521,119 @@ body.light-theme .vd-bf-filtros{color:#3f3f46}
     bfY = y;
   }
 
+  /* ── Pente fino: o que sobrou do visual antigo, em qualquer tela ──────
+     Em vez de remendar tela por tela, cada elemento que aparece na tela
+     aberta (ou numa janela) é olhado uma vez:
+       · botão verde/azul/roxo cheio → laranja (ação principal)
+       · botão tingido de verde/azul/roxo → laranja suave; vermelho → texto
+         vermelho em vidro neutro (excluir, cancelar)
+       · etiqueta tingida → vidro neutro com a cor só no texto
+       · caixa de aviso tingida → vidro neutro
+       · texto azul/roxo → branco (nomes de empresa mantêm a cor delas)
+       · barra/quadradinho azul → cinza claro
+       · texto em gradiente → laranja
+       · espaçamento largo de letra (de rótulo em MAIÚSCULAS) → normal
+       · emoji no começo de botão/rótulo → ícone de traço
+     O botão que troca de estado sozinho (selecionado/não) é olhado de novo. */
+  var vistos = new WeakSet();
+  var EMO2 = { '⏱': 'relogio', '🔗': 'link', '⬇': 'baixar', '📌': 'pino', '🏅': 'medalha', '🔄': 'atualizar', '📎': 'clipe', '🔒': 'cadeado',
+    '🔐': 'cadeado', '🖨': 'impressora', '📡': 'radar', '🔑': 'chave', '🧹': 'vassoura', '💼': 'maleta', '👑': 'coroa', '⚙': 'engrenagem',
+    '👁': 'olho', '📦': 'caixa', '🛠': 'ferramenta', '📲': 'celular', '📜': 'lista', '📑': 'lista', '📃': 'lista', '📄': 'lista', '📊': 'grade',
+    '💾': 'baixar', '✅': 'check', '⚠': 'sino', '🔔': 'sino', '🗑': 'x', '✏': 'lista', '📝': 'lista', '🔍': 'lupa', '🔎': 'lupa', '📈': 'grade',
+    '🗂': 'pasta', '📂': 'pasta', '🏆': 'pos', '⏰': 'relogio', '🕐': 'relogio', '📆': 'cal', '🚀': 'raio', '✨': 'brilho', '💡': 'brilho' };
+  var BOLAS = { '🔴': '#f87171', '🟡': '#fbbf24', '🟢': '#4ade80', '🟠': '#fb923c', '⚪': '#d4d4d8', '⚫': '#71717a', '🔵': '#d4d4d8' };
+  Object.keys(EMO).forEach(function (k) { if (!EMO2[k]) EMO2[k] = EMO[k]; });
+  var RE_EMO2 = new RegExp('^\\s*(' + Object.keys(EMO2).concat(Object.keys(BOLAS)).map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\uFE0F?\\s*');
+  var NOMES_EMP = null;
+  function nomesEmpresas() {
+    if (NOMES_EMP) return NOMES_EMP;
+    try { if (typeof EMPRESAS !== 'undefined' && EMPRESAS.length) NOMES_EMP = EMPRESAS.map(function (e) { return norm(e.nome).trim(); }); } catch (e) {}
+    return NOMES_EMP || [];
+  }
+  function corDe(s) { var m = /rgba?\(([^)]+)\)/.exec(s || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+  function hsl(c) {
+    var r = c.r / 255, g = c.g / 255, b = c.b / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, s = 0;
+    if (d) { s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? ((b - r) / d + 2) : ((r - g) / d + 4); h *= 60; }
+    return { h: h, s: s, l: l };
+  }
+  function ehLaranja(h) { return h >= 14 && h <= 44; }
+  function ehVermelho(h) { return h < 14 || h > 335; }
+  function ehFrio(h) { return h >= 165 && h <= 320; }
+  var CLS_PF = ['vd-c-pri', 'vd-c-acao', 'vd-c-perigo', 'vd-c-etq', 'vd-c-caixa', 'vd-c-txt', 'vd-c-barra', 'vd-c-grad', 'vd-c-ls'];
+  var PULAR = '#sb, .topbar, .vd-spot, .vd-bsc-flut, .vd-emp-pop, .vd-seg-luz, .vd-acoes-card, .pills.vd-seg, .vd-ilha, #nh-ag, .vd-folha-lugar, .stat, .kc-menu, .vd-cap-grupo, .toolbar.vd-barra > button, .nhf, .sb-badge, input, select, textarea, option, svg, svg *';
+  function textoProprio(el) {
+    var t = ''; for (var i = 0; i < el.childNodes.length; i++) if (el.childNodes[i].nodeType === 3) t += el.childNodes[i].nodeValue;
+    return t.trim();
+  }
+  function trocarEmojiEm(el) {
+    if (el.closest('.kcard-body, .kcard-obj, [contenteditable="true"]')) return;
+    if ((el.textContent || '').trim().length > 60) return;
+    for (var i = 0; i < el.childNodes.length; i++) {
+      var n = el.childNodes[i]; if (n.nodeType !== 3) continue;
+      var m = n.nodeValue.match(RE_EMO2); if (!m) continue;
+      var s = document.createElement('span'), resto = n.nodeValue.slice(m[0].length);
+      if (BOLAS[m[1]]) { s.className = 'vd-bola'; s.style.background = BOLAS[m[1]]; }
+      else { s.className = 'vd-emo' + (resto.trim() ? '' : ' vd-emo-so'); s.innerHTML = ico(EMO2[m[1]]); }
+      el.insertBefore(s, n); n.nodeValue = resto;
+      break;
+    }
+  }
+  function classificar(el) {
+    CLS_PF.forEach(function (c) { el.classList.remove(c); });
+    var cs = getComputedStyle(el), tag = el.tagName;
+    var txt = (el.textContent || '').trim(), h = el.offsetHeight;
+    var botao = tag === 'BUTTON' || el.getAttribute('role') === 'button' || (tag === 'A' && /btn|bt-|botao/.test(el.className || ''));
+    var bg = corDe(cs.backgroundColor);
+    if (/gradient/.test(cs.backgroundImage) && /text/.test(cs.webkitBackgroundClip || cs.backgroundClip || '')) { el.classList.add('vd-c-grad'); }
+    else if (bg && bg.a > .04) {
+      var c = hsl(bg);
+      if (c.s > .35 && c.l > .12 && !ehLaranja(c.h)) {
+        if (botao) {
+          if (bg.a >= .7) el.classList.add(ehVermelho(c.h) ? 'vd-c-perigo' : 'vd-c-pri');
+          else el.classList.add(ehVermelho(c.h) ? 'vd-c-perigo' : 'vd-c-acao');
+        } else if (!txt) {
+          if (ehFrio(c.h) && h <= 40) el.classList.add('vd-c-barra');
+        } else if (h <= 36 && txt.length <= 40) el.classList.add('vd-c-etq');
+        else if (bg.a < .5) el.classList.add('vd-c-caixa');
+      }
+    }
+    var cor = corDe(cs.color);
+    if (cor && textoProprio(el)) {
+      var k = hsl(cor);
+      if (k.s > .4 && ehFrio(k.h) && nomesEmpresas().indexOf(norm(txt).trim()) < 0) el.classList.add('vd-c-txt');
+    }
+    if (parseFloat(cs.letterSpacing) > .6) el.classList.add('vd-c-ls');
+  }
+  function penteFino() {
+    var raizes = [].slice.call(document.querySelectorAll('.page.on, .overlay, .modal-overlay, .ac-modal, #ia-key-modal, [id^="mo-"], .per-pop, .nh-menu, .modal'))
+      .filter(function (r) { return r.getClientRects().length; });
+    raizes.forEach(function (r) {
+      r.querySelectorAll('button, a, span, div, b, small, label, i, strong, p, h1, h2, h3, h4, h5, th, td, li, em').forEach(function (el) {
+        if (vistos.has(el)) return;
+        if (!el.getClientRects().length) return;
+        vistos.add(el);
+        if (el.closest(PULAR)) return;
+        trocarEmojiEm(el);
+        classificar(el);
+      });
+    });
+  }
+  /* Botões que mudam de estado pelo estilo (selecionado/não) são olhados de novo. */
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      var el = m.target; if (!vistos.has(el) || el.closest(PULAR)) return;
+      if (m.attributeName === 'style') {
+        var semBrilho = function (s) { return String(s || '').replace(/--vd-m[xy]:[^;]*;?/g, '').trim(); };
+        if (semBrilho(m.oldValue) === semBrilho(el.getAttribute('style'))) return;
+      }
+      if (m.attributeName === 'class') {
+        var tira = function (s) { return String(s || '').split(/\s+/).filter(function (c) { return CLS_PF.indexOf(c) < 0; }).sort().join(' '); };
+        if (tira(m.oldValue) === tira(el.getAttribute('class'))) return;
+      }
+      classificar(el);
+    });
+  }).observe(document.body, { attributes: true, attributeOldValue: true, attributeFilter: ['style', 'class'], subtree: true });
+
   /* ── Topo que encolhe ao rolar ─────────────────────────────────────── */
   var rolou = false;
   function verRolagem() {
@@ -3488,7 +3653,7 @@ body.light-theme .vd-bf-filtros{color:#3f3f46}
   });
 
   function rodada() {
-    arrumarTudo(); fraseHoje(); montarTopo(); assistente(); buscadorFlut(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle(); rolarBuscador();
+    arrumarTudo(); fraseHoje(); montarTopo(); assistente(); buscadorFlut(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle(); rolarBuscador(); penteFino();
   }
   function iniciar() {
     var borda = document.createElement('div'); borda.className = 'vd-borda-topo'; document.body.appendChild(borda);
