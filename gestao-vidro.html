@@ -2717,6 +2717,47 @@ html body #page-buscador #bsc-filtros > .bsc-fgrupo:has(input[type=checkbox]) la
   display:inline-flex!important;align-items:center;gap:8px;white-space:nowrap;color:#d4d4d8!important}
 html body #page-buscador #bsc-filtros > .bsc-fgrupo-acoes{grid-column:-2/-1;align-self:center}
 
+/* ═══ Buscador: cápsula flutuante ao rolar (como no Viabilidade) — 29/11/2026 ═══ */
+.vd-bsc-flut{position:fixed;left:calc(50% + var(--vd-sbw) / 2);bottom:22px;z-index:300;display:flex;align-items:center;gap:6px;padding:6px;
+  border-radius:999px;max-width:calc(100vw - var(--vd-sbw) - 40px);
+  background:radial-gradient(420px circle at var(--vd-mx,30%) var(--vd-my,0%),rgba(255,255,255,.1),transparent 60%),rgba(20,20,23,.78);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);backdrop-filter:blur(28px) saturate(190%);
+  border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 18px 50px rgba(0,0,0,.55);
+  transform:translate(-50%,140%);opacity:0;pointer-events:none;
+  transition:transform .55s var(--vd-mola),opacity .25s,padding .4s var(--vd-suave),gap .4s var(--vd-suave)}
+.vd-bsc-flut.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.vd-bf-busca{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);cursor:text;transition:background-color .2s,border-color .2s}
+.vd-bf-busca:focus-within{border-color:rgba(249,115,22,.6);background:rgba(255,255,255,.09)}
+.vd-bf-busca .vd-ico{color:#fb923c;width:17px;height:17px}
+html body .vd-bf-busca input{width:260px;background:transparent!important;border:0!important;outline:0;box-shadow:none!important;padding:0!important;
+  color:#fff!important;font:500 14px 'Geist',sans-serif!important;transition:width .45s var(--vd-suave)}
+.vd-bf-busca input::placeholder{color:#8b8b94}
+.vd-bf-filtros{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;max-width:300px;border-radius:999px;border:0;cursor:pointer;
+  background:transparent;color:#d4d4d8;font:600 12.5px 'Geist',sans-serif;white-space:nowrap;overflow:hidden;
+  transition:max-width .45s var(--vd-suave),opacity .25s,padding .4s,background-color .2s}
+.vd-bf-filtros:hover{background:rgba(255,255,255,.08);color:#fff}
+.vd-bf-filtros span{overflow:hidden;text-overflow:ellipsis}
+.vd-bf-filtros .vd-ico{color:#fb923c;width:16px;height:16px;flex-shrink:0}
+.vd-bf-ir{height:40px;padding:0 20px;border-radius:999px;border:0;cursor:pointer;background:#f97316;color:#111;font:700 13px 'Geist',sans-serif;
+  box-shadow:0 6px 18px rgba(249,115,22,.35);max-width:120px;overflow:hidden;white-space:nowrap;
+  transition:max-width .45s var(--vd-suave),opacity .25s,padding .4s,transform .5s var(--vd-mola)}
+.vd-bf-ir:active,.vd-bf-filtros:active{transform:scale(.95)}
+/* Recolhida: só a lupa com o termo */
+.vd-bsc-flut.mini{gap:0;padding:4px;cursor:pointer}
+.vd-bsc-flut.mini .vd-bf-busca{height:36px;background:transparent;border-color:transparent;pointer-events:none}
+html body .vd-bsc-flut.mini .vd-bf-busca input{width:150px;text-overflow:ellipsis}
+.vd-bsc-flut.mini .vd-bf-filtros,.vd-bsc-flut.mini .vd-bf-ir{max-width:0;padding-left:0;padding-right:0;opacity:0;pointer-events:none}
+@media (max-width:768px){
+  .vd-bsc-flut{left:50%;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px)}
+  html body .vd-bf-busca input{width:120px}
+  .vd-bf-filtros{max-width:44px;padding:0 12px}.vd-bf-filtros span{display:none}
+}
+body.light-theme .vd-bsc-flut{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08);box-shadow:inset 0 1px 0 #fff,0 14px 34px rgba(0,0,0,.14)}
+html body.light-theme .vd-bf-busca input{color:#141414!important}
+body.light-theme .vd-bf-busca{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.07)}
+body.light-theme .vd-bf-filtros{color:#3f3f46}
+
 </style>
 <script id="vidro-gestao-js">
 /* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28-29/11/2026) ═══
@@ -2758,6 +2799,7 @@ html body #page-buscador #bsc-filtros > .bsc-fgrupo-acoes{grid-column:-2/-1;alig
     lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     atualizar: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    filtro: '<path d="M4 6.5h16M7 12h10M10 17.5h4"/>',
     brilho: '<path d="M11 3.5l1.9 4.9 4.9 1.9-4.9 1.9L11 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
     robo: '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 4.5V8M9.5 12.5v1M14.5 12.5v1M3 13v2M21 13v2"/>',
     baixo: '<path d="M6 9l6 6 6-6"/>',
@@ -3375,11 +3417,64 @@ html body #page-buscador #bsc-filtros > .bsc-fgrupo-acoes{grid-column:-2/-1;alig
     });
   }
 
+  /* ── Buscador: busca e filtros se recolhem numa cápsula ao rolar ───────
+     Igual ao Viabilidade: quando a caixa de busca e o "Refinar resultados"
+     saem da tela, aparece embaixo uma cápsula de vidro com a palavra-chave,
+     o resumo dos filtros e o Buscar. Descendo, ela encolhe só na lupa com
+     o termo; subindo (ou num clique), abre de novo. */
+  var bf = null, bfY = 0;
+  function rotuloFiltros() {
+    var p = [], v = function (id) { var e = document.getElementById(id); return e ? e : null; };
+    var ufs = document.querySelector('#bsc-ufs .bsc-ufs-bt'); if (ufs) p.push(ufs.textContent.replace(/▾/g, '').trim());
+    var mun = v('bsc-mun'); if (mun && mun.selectedIndex > 0) p.push(mun.options[mun.selectedIndex].text);
+    var mod = v('bsc-modalidade'); if (mod && mod.selectedIndex > 0) p.push(mod.options[mod.selectedIndex].text);
+    var a = v('bsc-dt-ini'), b = v('bsc-dt-fim');
+    if ((a && a.value) || (b && b.value)) p.push('período definido');
+    var mi = v('bsc-vmin'), ma = v('bsc-vmax'); if ((mi && mi.value) || (ma && ma.value)) p.push('faixa de valor');
+    if (v('bsc-srp') && v('bsc-srp').checked) p.push('SRP');
+    if (v('bsc-favoritos') && v('bsc-favoritos').checked) p.push('favoritos');
+    return p.filter(Boolean).join(' · ') || 'Filtros';
+  }
+  function buscadorFlut() {
+    if (bf || !document.getElementById('bsc-termo')) return;
+    bf = document.createElement('div'); bf.className = 'vd-bsc-flut';
+    bf.innerHTML = '<label class="vd-bf-busca">' + ico('lupa') + '<input type="text" placeholder="Buscar licitações" aria-label="Palavras-chave"></label>' +
+      '<button type="button" class="vd-bf-filtros" title="Ver e mudar os filtros">' + ico('filtro') + '<span></span></button>' +
+      '<button type="button" class="vd-bf-ir">Buscar</button>';
+    document.body.appendChild(bf);
+    var inp = bf.querySelector('input'), termo = function () { return document.getElementById('bsc-termo'); };
+    inp.addEventListener('input', function () { var t = termo(); if (t) t.value = inp.value; });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && typeof nhBuscar === 'function') { e.preventDefault(); nhBuscar(); } });
+    inp.addEventListener('focus', function () { bf.classList.remove('mini'); });
+    bf.querySelector('.vd-bf-ir').addEventListener('click', function () { if (typeof nhBuscar === 'function') nhBuscar(); });
+    bf.querySelector('.vd-bf-filtros').addEventListener('click', function () {
+      var f = document.getElementById('bsc-filtros'); if (!f) return;
+      window.scrollTo({ top: Math.max(0, f.getBoundingClientRect().top + window.scrollY - 90), behavior: 'smooth' });
+    });
+    bf.addEventListener('click', function (e) { if (bf.classList.contains('mini')) { e.preventDefault(); bf.classList.remove('mini'); inp.focus(); } }, true);
+  }
+  function rolarBuscador() {
+    if (!bf) return;
+    var pg = document.getElementById('page-buscador'), f = document.getElementById('bsc-filtros');
+    var y = window.scrollY || 0;
+    var mostrar = !!(pg && pg.classList.contains('on') && f && f.getBoundingClientRect().bottom < 70);
+    if (mostrar && !bf.classList.contains('on')) {
+      var t = document.getElementById('bsc-termo'); bf.querySelector('input').value = t ? t.value : '';
+    }
+    if (mostrar) bf.querySelector('.vd-bf-filtros span').textContent = rotuloFiltros();
+    bf.classList.toggle('on', mostrar);
+    var digitando = document.activeElement === bf.querySelector('input');
+    if (!mostrar || y < bfY - 6) bf.classList.remove('mini');
+    else if (y > bfY + 6 && !digitando) bf.classList.add('mini');
+    bfY = y;
+  }
+
   /* ── Topo que encolhe ao rolar ─────────────────────────────────────── */
   var rolou = false;
   function verRolagem() {
     var r = (window.scrollY || document.documentElement.scrollTop) > 24;
     if (r !== rolou) { rolou = r; document.body.classList.toggle('vd-rolou', r); }
+    rolarBuscador();
   }
   window.addEventListener('scroll', verRolagem, { passive: true });
 
@@ -3393,7 +3488,7 @@ html body #page-buscador #bsc-filtros > .bsc-fgrupo-acoes{grid-column:-2/-1;alig
   });
 
   function rodada() {
-    arrumarTudo(); fraseHoje(); montarTopo(); assistente(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle();
+    arrumarTudo(); fraseHoje(); montarTopo(); assistente(); buscadorFlut(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle(); rolarBuscador();
   }
   function iniciar() {
     var borda = document.createElement('div'); borda.className = 'vd-borda-topo'; document.body.appendChild(borda);
