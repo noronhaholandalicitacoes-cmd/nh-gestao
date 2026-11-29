@@ -2662,6 +2662,47 @@ html body .toolbar.vd-barra > .vd-oculto{display:none!important}
 /* Ilha: não corta o texto — quem encolhe é o subtítulo da tela */
 html body .topbar .vd-ilha-slot{flex:1 0 auto!important}
 
+/* ═══ Assistente na barra do topo — 29/11/2026 ═══════════════════════════ */
+body.vd-ag-topo #nh-ag{top:74px!important;right:16px!important;left:auto!important;bottom:auto!important}
+body.vd-ag-topo #nh-ag-bola{position:absolute!important;top:0!important;right:60px!important;width:1px!important;height:1px!important;
+  opacity:0!important;pointer-events:none!important;animation:none!important}
+body.vd-ag-topo #nh-ag-tag,body.vd-ag-topo #nh-ag-sus{display:none!important}
+body.vd-ag-topo #nh-ag #nh-ag-pn{top:0!important;bottom:auto!important;right:0!important;left:auto!important;
+  max-height:min(600px,calc(100vh - 100px))!important;border-radius:24px!important;overflow:hidden;
+  background:rgba(16,16,18,.9)!important;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+  border:1px solid rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 28px 70px rgba(0,0,0,.6)!important;
+  animation:vdBrotaMenu .42s var(--vd-mola) both;transform-origin:top right}
+body.vd-ag-topo .nh-ag-cab b{letter-spacing:0!important;font-size:12.5px!important}
+body.vd-ag-topo .nh-ag-pe button{border-radius:999px!important}
+body.vd-ag-topo .nh-ag-pe textarea{border-radius:16px!important}
+html body .topbar .vd-ag-bt{position:relative}
+html body .topbar .vd-ag-bt.on{background:rgba(249,115,22,.16)!important;border-color:rgba(249,115,22,.55)!important;color:#fff!important}
+html body .topbar .vd-ag-bt.pensa svg{animation:vdAgPensa 1.1s ease-in-out infinite}
+@keyframes vdAgPensa{50%{transform:scale(1.25) rotate(20deg);opacity:.6}}
+.vd-ag-num{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;padding:0 5px;border-radius:999px;font:700 10px/17px 'Geist',sans-serif;
+  font-style:normal;text-align:center;background:#f97316;color:#111;box-shadow:0 0 0 2px #0b0b0c}
+.vd-ag-num:empty{display:none}
+.vd-ag-num.alta{background:#ef4444;color:#fff}
+@media (max-width:560px){body.vd-ag-topo #nh-ag #nh-ag-pn{position:fixed!important;top:auto!important;bottom:8px!important;left:8px!important;right:8px!important}}
+html body.light-theme.vd-ag-topo #nh-ag #nh-ag-pn{background:rgba(255,255,255,.94)!important;border-color:rgba(0,0,0,.08)!important;box-shadow:0 24px 60px rgba(0,0,0,.15)!important}
+
+/* ═══ Buscador: "Refinar resultados" em faixa horizontal — 29/11/2026 ═════ */
+html body #page-buscador .bsc-wrap{display:block!important}
+html body #page-buscador #bsc-filtros{position:static!important;top:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;
+  margin:0 0 18px!important;padding:18px 22px!important;border-radius:24px!important;
+  display:grid!important;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px 18px;align-items:start}
+html body #page-buscador #bsc-filtros > .bsc-filtros-tit,
+html body #page-buscador #bsc-filtros > .bsc-radar-dica,
+html body #page-buscador #bsc-filtros > .bsc-radar-resumo,
+html body #page-buscador #bsc-filtros > .bsc-fgrupo-radar{grid-column:1/-1}
+html body #page-buscador #bsc-filtros > .bsc-filtros-tit{margin:0!important}
+html body #page-buscador #bsc-filtros > .bsc-fgrupo{margin:0!important;min-width:0}
+html body #page-buscador #bsc-filtros > .bsc-fgrupo-acoes{align-self:end;justify-content:flex-end;gap:8px}
+html body #page-buscador #bsc-filtros > .bsc-fgrupo-radar{border-top:1px solid rgba(255,255,255,.08);padding-top:12px!important}
+html body #page-buscador #bsc-filtros select,html body #page-buscador #bsc-filtros input:not([type=checkbox]):not([type=radio]),
+html body #page-buscador #bsc-filtros .bsc-ufs-bt{width:100%!important;max-width:none!important}
+html body #page-buscador .bsc-wrap > :not(#bsc-filtros){min-width:0}
+
 </style>
 <script id="vidro-gestao-js">
 /* ═══ GESTÃO — interações do visual vidro líquido (prévia, 28-29/11/2026) ═══
@@ -2703,6 +2744,7 @@ html body .topbar .vd-ilha-slot{flex:1 0 auto!important}
     lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     atualizar: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
     x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    brilho: '<path d="M11 3.5l1.9 4.9 4.9 1.9-4.9 1.9L11 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
     robo: '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 4.5V8M9.5 12.5v1M14.5 12.5v1M3 13v2M21 13v2"/>',
     baixo: '<path d="M6 9l6 6 6-6"/>',
     cima: '<path d="M6 15l6-6 6 6"/>',
@@ -2995,6 +3037,33 @@ html body .topbar .vd-ilha-slot{flex:1 0 auto!important}
   function fraseHoje() {
     var c = document.querySelector('.hj-cab'); if (!c || c.querySelector('.vd-frase-hj')) return;
     var d = document.createElement('div'); d.className = 'vd-frase-hj'; d.innerHTML = 'Uma nova forma de <em>licitar.</em>'; c.appendChild(d);
+  }
+
+  /* ── Assistente na barra do topo ──────────────────────────────────────
+     A bolinha flutuante do assistente (nh-agente.js) sai do canto da tela:
+     no lugar dela, um botão "Assistente" no topo. O painel de conversa é o
+     mesmo e abre logo abaixo do botão; o clique é o da bolinha original. */
+  var agVigia = false;
+  function assistente() {
+    var ag = document.getElementById('nh-ag'), bola = document.getElementById('nh-ag-bola');
+    var acoes = document.querySelector('.topbar .topbar-actions'); if (!acoes) return;
+    var bt = document.querySelector('.vd-ag-bt');
+    if (!ag || !bola) { if (bt) bt.classList.add('vd-oculto'); return; }
+    document.body.classList.add('vd-ag-topo');
+    if (!bt) {
+      bt = document.createElement('button'); bt.type = 'button'; bt.className = 'vd-topo-bt vd-ag-bt'; bt.title = 'Assistente da NH';
+      bt.innerHTML = ico('brilho') + '<span>Assistente</span><i class="vd-ag-num"></i>';
+      bt.addEventListener('click', function (e) { e.stopPropagation(); bola.click(); });
+      acoes.insertBefore(bt, acoes.querySelector('.vd-emp-bt') || acoes.firstChild);
+    }
+    if (!agVigia) { agVigia = true; new MutationObserver(assistente).observe(ag, { attributes: true, attributeFilter: ['class'] }); }
+    bt.classList.toggle('vd-oculto', !ag.classList.contains('on'));
+    bt.classList.toggle('on', ag.classList.contains('aberto'));
+    bt.classList.toggle('pensa', ag.classList.contains('pensa'));
+    var num = document.getElementById('nh-ag-num'), n = bt.querySelector('.vd-ag-num');
+    var txt = num && ag.classList.contains('ctx') && num.classList.contains('tem') ? num.textContent.trim() : '';
+    if (n.textContent !== txt) n.textContent = txt;
+    n.classList.toggle('alta', !!(num && num.classList.contains('alta')));
   }
 
   /* ── Ilha Dinâmica ─────────────────────────────────────────────────────
@@ -3310,7 +3379,7 @@ html body .topbar .vd-ilha-slot{flex:1 0 auto!important}
   });
 
   function rodada() {
-    arrumarTudo(); fraseHoje(); montarTopo(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle();
+    arrumarTudo(); fraseHoje(); montarTopo(); assistente(); montarMenu(); marcarAvisos(); ilha(); segmentos(); rolarNumeros(); conferirFolha(); embrulharToggle();
   }
   function iniciar() {
     var borda = document.createElement('div'); borda.className = 'vd-borda-topo'; document.body.appendChild(borda);
