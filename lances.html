@@ -1312,6 +1312,10 @@ function abrirExt(){
         '<label class="sw" style="flex-shrink:0;margin-top:2px"><input type="checkbox" '+(EXT.estacao?'checked':'')+' onchange="alternarEstacao(this.checked)"><span></span></label>'+
         '<div><b>Este computador é a estação do robô</b><br><span style="color:var(--t2);font-size:13px">Abre sozinho a sala de cada robô armado, de 10 min antes da sessão até 4 h depois, e reabre se a aba for fechada. '+
         'Deixe o computador ligado e o Compras.gov logado. Marque em <b>um</b> computador só.</span></div></div>';
+      if(EXT.estacao&&EXT.pcp===false)
+        h+='<p style="font-size:13px;color:var(--t2)">Para o robô ler também as salas do <b>Portal de Compras Públicas</b> nesta estação, permita uma vez: '+
+          '<button class="bt pri" style="margin-left:6px" onclick="extPedir(\'permitir-pcp\').catch(function(e){toast(e.message,\'err\');})">Permitir Portal de Compras Públicas</button></p>';
+      else if(EXT.estacao&&EXT.pcp)h+='<p style="font-size:13px;color:var(--t2)">✓ Portal de Compras Públicas permitido nesta estação.</p>';
     }
     h+='<p><b>Robôs armados:</b> '+(sl.length?'':'nenhum')+'</p>';
     sl.forEach(function(x){h+='<p style="font-size:13px">'+(x.abaAberta?'🟢':'⚪')+' '+esc(x.titulo||x.compra)+' — '+(x.abaAberta?'sala aberta'+(x.ultima?', última leitura '+hhmmss(x.ultima):''):'sala não está aberta')+'</p>';});
