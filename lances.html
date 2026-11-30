@@ -449,7 +449,7 @@ html body .seg button .n,html body .chips button .n{color:#fb923c}
 <header class="topo">
   <div class="marca">
     <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="8" width="14" height="11" rx="3"/><path stroke-linecap="round" d="M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5"/></svg></div>
-    <div><h1><b>NH</b> Robô de Lances</h1><div class="sub">Central de comando · Compras.gov</div></div>
+    <div><h1><b>NH</b> Robô de Lances</h1><div class="sub">Central de comando · Compras.gov e Compras Públicas</div></div>
   </div>
   <div class="relogio"><div class="h" id="rel-h">--:--<small>:--</small></div><div class="d" id="rel-d">Horário de Brasília</div></div>
   <div class="orb" id="pl-robo" onclick="abrirExt()" title="Robô de lances no seu Chrome"><span class="o"></span><span class="tx" id="pl-robo-t">Robô no Chrome<small>verificando…</small></span></div>
@@ -581,6 +581,16 @@ function moeda(v){v=Number(v);return isFinite(v)&&v>0?v.toLocaleString('pt-BR',{
 function numBR(s){if(typeof s==='number')return s;s=String(s||'').replace(/[R$\s]/g,'');if(!s)return 0;if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');var n=parseFloat(s);return isFinite(n)?n:0;}
 function semAc(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();}
 function ehComprasGov(p){p=semAc(p);return /compras ?gov|comprasnet/.test(p);}
+/* Portal de Compras Públicas (30/11/2026) — mesmo robô, outra sala. Para
+   um processo do PCP, a "compra" é 'pcp-' + o código do processo no portal
+   (o número no fim do endereço da página do processo). */
+function ehPCP(p){p=semAc(p);return /compras ?publicas|portaldecompraspublicas|comprarbem/.test(p);}
+function ehPortalRobo(p){return ehComprasGov(p)||ehPCP(p);}
+function pcpDe(a){return !!(a&&ehPCP(a[9]));}
+function nomePortal(a){return pcpDe(a)?'Portal de Compras Públicas':'Compras.gov';}
+function pcpCodigo(u){u=String(u||'');var m=u.match(/portaldecompraspublicas\.com\.br\/[^?#]*?-(\d{4,9})\/?(?:[?#]|$)/i)||u.match(/portaldecompraspublicas\.com\.br\/[^#]*?[?&](?:idLicitacao|codigoLicitacao|codLicitacao|licitacao|processo)=(\d{4,9})(?!\d)/i);return m?m[1]:'';}
+function salaUrlDe(a,cfg){cfg=cfg||{};if(pcpDe(a))return String(cfg.salaUrl||'');return cfg.compra?SALA_URL+cfg.compra:'';}
+function rotCompra(c){c=String(c||'');return /^pcp-/.test(c)?'Processo '+c.slice(4):'Compra '+c;}
 function tit(r){return String(r[3]||'').trim();}
 function emp(r){return String(r[2]||'').trim().replace(/\s+/g,' ').toUpperCase();}
 function corEmp(e){var h=0;for(var i=0;i<e.length;i++)h=(h*31+e.charCodeAt(i))>>>0;return CORES_EMP[h%CORES_EMP.length];}
@@ -672,7 +682,7 @@ async function carregar(){
   CFG={};r[1].forEach(function(d){CFG[d.id]=d.data()||{};});
   /* Só Compras.gov e só o que ainda está em disputa. */
   AND=AND.filter(function(a){
-    if(!ehComprasGov(a[9]))return false;
+    if(!ehPortalRobo(a[9]))return false;
     var st=semAc(a[12]);
     return !/finalizado|cancelado|desclassificado|inabilitado|ganha/.test(st)&&semAc(a[16])!=='sim';
   });
@@ -754,7 +764,7 @@ function pintarKpis(){
   });
   var rb=ROBO_ST||{};
   $('kpis').innerHTML=
-    '<div class="kpi k1"><div class="l">Disputas hoje</div><div class="v">'+nHoje+'</div><div class="s">no Compras.gov</div></div>'+
+    '<div class="kpi k1"><div class="l">Disputas hoje</div><div class="v">'+nHoje+'</div><div class="s">nos portais</div></div>'+
     '<div class="kpi k2"><div class="l">Próximos 7 dias</div><div class="v">'+n7+'</div><div class="s">'+visiveis().length+' em andamento no total</div></div>'+
     '<div class="kpi k3"><div class="l">Robôs armados</div><div class="v">'+nArm+'</div><div class="s">'+(nArm?'acompanhando as salas':'nenhum armado')+'</div></div>'+
     '<div class="kpi k4"><div class="l">Itens sem mínimo</div><div class="v">'+semMin+'</div><div class="s">nas disputas que vêm aí</div></div>'+
@@ -780,7 +790,7 @@ function pintarLista(){
     if(FILTRO==='proximas')return !d||d>=ontem;
     return true;
   });
-  if(!l.length){$('lista').innerHTML='<div style="padding:34px 16px;text-align:center;color:var(--t3);font-size:13px">Nenhuma disputa do Compras.gov nesse filtro.</div>'+rodapeOc;return;}
+  if(!l.length){$('lista').innerHTML='<div style="padding:34px 16px;text-align:center;color:var(--t3);font-size:13px">Nenhuma disputa nesse filtro.</div>'+rodapeOc;return;}
   var html='',grupoAnt='';
   l.forEach(function(a){
     var d=dataDisputa(a),g=!d?'Sem data de disputa':mesmoDia(d,hoje)?'Hoje':d<hoje?'Já passou':'Próximas';
@@ -805,7 +815,7 @@ function prontidao(a,info,cfg){
     {ok:info.itens.length>0,t:'Itens do TR',d:info.itens.length?info.itens.length+' itens':'não extraídos'},
     {ok:ativos.length&&comMin===ativos.length,am:comMin>0&&comMin<ativos.length,t:'Valores mínimos',d:comMin+' de '+ativos.length},
     {ok:!!dis,am:!dis,t:'Modo de disputa',d:dis||'não informado'},
-    {ok:!!cfg.compra,t:'Sala no Compras.gov',d:cfg.compra?'compra '+cfg.compra:'buscando…'},
+    {ok:!!cfg.compra,t:'Sala no '+nomePortal(a),d:cfg.compra?rotCompra(cfg.compra).toLowerCase():'buscando…'},
     {ok:!!EXT,t:'Robô no Chrome',d:EXT?'extensão v'+(EXT.versao||''):'instalar a extensão'}
   ];
   var pontos=c.reduce(function(s,x){return s+(x.ok?1:x.am?.5:0);},0);
@@ -825,7 +835,7 @@ function abrir(id){
     '<h2>'+esc(tit(a))+'</h2><div class="tags">'+
     '<span class="tag" style="border-color:'+corEmp(e)+';color:'+corEmp(e)+'">● '+esc(e)+'</span>'+
     (mod?'<span class="tag az">'+esc(mod)+'</span>':'')+(dis?'<span class="tag az">Disputa: '+esc(dis)+'</span>':'<span class="tag am">modo de disputa não informado</span>')+
-    '<span class="tag'+(cfg.compra?' ok':'')+'" id="tag-compra" title="Clique para informar ou corrigir a sala no Compras.gov" onclick="locAlternar()">'+(cfg.compra?'Compra '+esc(cfg.compra)+' ✎':'procurando a sala…')+'</span>'+
+    '<span class="tag'+(cfg.compra?' ok':'')+'" id="tag-compra" title="Clique para informar ou corrigir a sala no '+esc(nomePortal(a))+'" onclick="locAlternar()">'+(cfg.compra?esc(rotCompra(cfg.compra))+' ✎':'procurando a sala…')+'</span>'+
     (link?'<a class="tag" href="'+esc(link)+'" target="_blank" rel="noopener">edital ↗</a>':'')+
     '</div></div><div class="acoes">'+
     '<button class="bt" onclick="salvar()">💾 Salvar</button>'+
@@ -884,9 +894,9 @@ function abrir(id){
   h+='<div class="cartao" style="margin-top:16px"><h3>Ao vivo <small>— o que o robô vê na sala</small></h3><div class="terminal" id="aovivo">'+
     (cfg.armado?'<span class="cinza">['+esc(cfg.armadoEm||'')+']</span> robô armado por '+esc(cfg.armadoPor||'')+'<br>'+linhasLeitura(cfg.compra)+'<span class="cur"></span>':
       '<span class="cinza">$</span> robô desarmado para este processo. Configure e clique em <b style="color:#fff">⚡ Armar robô</b>. <span class="cur"></span>')+'</div>'+
-    (cfg.armado&&cfg.compra?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="bt pri" target="_blank" rel="noopener" href="'+SALA_URL+esc(cfg.compra)+'">↗ Abrir a sala no Compras.gov</a>'+
+    (cfg.armado&&cfg.compra?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(salaUrlDe(a,cfg)?'<a class="bt pri" target="_blank" rel="noopener" href="'+esc(salaUrlDe(a,cfg))+'">↗ Abrir a sala no '+esc(nomePortal(a))+'</a>':'')+
       '<button class="bt" onclick="baixarDiagnostico(\''+esc(cfg.compra)+'\')">⬇ Diagnóstico da sala (o que o robô viu)</button></div>'+
-      '<div class="cinza" style="font-size:12px;margin-top:8px;color:var(--t3)">Abra a sala no seu Chrome, já logado no Compras.gov, e deixe a aba aberta. A extensão lê a sala e manda para cá — em modo sombra ela não envia lances.</div>':'')+
+      '<div class="cinza" style="font-size:12px;margin-top:8px;color:var(--t3)">Abra a sala no seu Chrome, já logado no '+esc(nomePortal(a))+', e deixe a aba aberta. A extensão lê a sala e manda para cá — em modo sombra ela não envia lances.</div>':'')+
     locHtml(cfg)+
     '</div>';
   $('painel').innerHTML=h;tic();atualizarSit();
@@ -943,6 +953,18 @@ function aplicarPct(){
   toast(n?n+' item(ns) preenchido(s) — confira e salve':'Nenhum item vazio com valor estimado','ok');
 }
 async function acharCompra(a,ed){
+  /* Portal de Compras Públicas: o código do processo sai do link do portal
+     (guardado na captura, no edital ou pedido ao PNCP pelo ID). */
+  if(pcpDe(a)){
+    var cod='',link='';
+    [a._linkOrigem,ed&&ed._linkOrigem,ed&&ed[13],a[19]].some(function(u){var c=pcpCodigo(u);if(c){cod=c;link=String(u);return true;}return false;});
+    var p2=String(a._pncp||(ed&&ed._pncp)||'').match(/^(\d{14})-\d+-0*(\d+)\/(\d{4})$/);
+    if(!cod&&p2){try{var r2=await fetch(NH_API+'/api/pncp/compra?cnpj='+p2[1]+'&ano='+p2[3]+'&seq='+p2[2]);if(r2.ok){var j2=await r2.json();var l2=String(j2.linkSistemaOrigem||''),c2=pcpCodigo(l2);if(c2){cod=c2;link=l2;}}}catch(_e){}}
+    var tg2=$('tag-compra'),k2='a-'+a[0];
+    if(cod){var cf=(CFG[k2]=CFG[k2]||{});cf.compra='pcp-'+cod;if(!cf.salaUrl)cf.salaUrl=link;if(SEL===String(a[0])&&tg2){tg2.textContent='Processo '+cod+' ✎';tg2.className='tag ok';}}
+    else if(SEL===String(a[0])&&tg2){tg2.textContent='sala não encontrada';tg2.className='tag am';}
+    return;
+  }
   /* 1º o que a captura pelo Buscador guardou (nº da compra, link do portal,
      ID do PNCP) — não depende do "Link Edital", que costuma virar o Drive. */
   var guard=a._compra||(ed&&ed._compra)||'';
@@ -976,6 +998,15 @@ var MINHAS_COMPRAS='https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/se
 var _locAberto=false;
 function locHtml(cfg){
   if(cfg.compra&&!_locAberto)return '';
+  var aSel=AND.find(function(x){return String(x[0])===SEL;});
+  if(pcpDe(aSel))return '<div class="loc" id="loc-sala">'+
+    '<h4>📍 '+(cfg.compra?'Corrigir a sala no Portal de Compras Públicas':'Localizar a sala no Portal de Compras Públicas')+'</h4>'+
+    '<p>'+(cfg.compra?'Hoje o robô usa o processo <b class="mono">'+esc(String(cfg.compra).slice(4))+'</b>.':'Não achei o processo sozinho.')+
+    ' Abra o processo em <b>portaldecompraspublicas.com.br</b>, já logado com a empresa, e cole aqui o <b>link da página</b> (o número no fim do endereço é o código do processo).</p>'+
+    '<div class="loc-l"><input id="loc-link" style="flex:1;min-width:240px" placeholder="Cole o link do processo no Portal de Compras Públicas" onkeydown="if(event.key===\'Enter\')locUsarLink()">'+
+      '<button class="bt pri" onclick="locUsarLink()">Usar esta sala</button>'+
+      (cfg.compra?'<button class="bt" onclick="locAlternar()">Fechar</button>':'')+'</div>'+
+  '</div>';
   return '<div class="loc" id="loc-sala">'+
     '<h4>📍 '+(cfg.compra?'Corrigir a sala no Compras.gov':'Localizar a sala no Compras.gov')+'</h4>'+
     '<p>'+(cfg.compra?'Hoje o robô usa a compra <b class="mono">'+esc(cfg.compra)+'</b>.':'Não achei a sala sozinho (o edital não tem o link do PNCP).')+
@@ -994,6 +1025,11 @@ function locHtml(cfg){
 function locAlternar(){var c=CFG['a-'+SEL]||{};_locAberto=!_locAberto||!c.compra;abrir(SEL);var i=$('loc-link');if(i&&_locAberto)setTimeout(function(){i.focus();},50);}
 function locUsarLink(){
   var v=String(($('loc-link')||{}).value||'').trim();
+  if(pcpDe(AND.find(function(x){return String(x[0])===SEL;}))){
+    var cod=pcpCodigo(v);
+    if(!cod){toast('Não achei o código do processo. Cole o endereço completo da página do processo no Portal de Compras Públicas.','err');return;}
+    definirCompra('pcp-'+cod,v);return;
+  }
   var m=v.match(/[?&]compra=(\d{17})(?!\d)/)||v.replace(/\D/g,'').match(/^(\d{17})$/);
   if(!m){toast('Não achei um número de compra de 17 dígitos. Cole o link da sala (com "compra=") ou só o número.','err');return;}
   definirCompra(m[1]);
@@ -1005,13 +1041,15 @@ function locMontar(){
   if(y.length!==4){toast('Informe o ano com 4 números.','err');return;}
   definirCompra(u+'05'+('00000'+n).slice(-5)+y);
 }
-async function definirCompra(c){
-  if(!/^\d{17}$/.test(c)){toast('Número de compra inválido.','err');return;}
+async function definirCompra(c,salaUrl){
+  if(!/^(\d{17}|pcp-\d{4,9})$/.test(c)){toast('Número de compra inválido.','err');return;}
   var k='a-'+SEL,quem=(auth.currentUser&&auth.currentUser.email)||'';
+  var dados={compra:c,compraManual:true,compraPor:quem,compraEm:new Date().toLocaleString('pt-BR')};
+  if(salaUrl&&/^https:\/\/(www\.)?portaldecompraspublicas\.com\.br\//i.test(salaUrl))dados.salaUrl=String(salaUrl).slice(0,500);
   try{
-    await db.collection('robo_lances').doc(k).set({compra:c,compraManual:true,compraPor:quem,compraEm:new Date().toLocaleString('pt-BR')},{merge:true});
-    (CFG[k]=CFG[k]||{}).compra=c;CFG[k].compraManual=true;
-    _locAberto=false;toast('Sala definida: compra '+c,'ok');abrir(SEL);
+    await db.collection('robo_lances').doc(k).set(dados,{merge:true});
+    Object.assign((CFG[k]=CFG[k]||{}),dados);
+    _locAberto=false;toast('Sala definida: '+rotCompra(c),'ok');abrir(SEL);
     if(CFG[k].armado)extSincronizar();
   }catch(e){toast('Não consegui gravar: '+(e.message||e),'err');}
 }
@@ -1026,8 +1064,8 @@ function lerForm(){
   var info=itensDo(a),d=dataDisputa(a);
   return {
     empresa:emp(a),andamentoId:String(a[0]),editalId:info.edital?String(info.edital[0]):'',titulo:tit(a),
-    dataDisputa:d?d.toISOString():'',portal:'Compras.gov',
-    compra:(CFG['a-'+a[0]]||{}).compra||'',
+    dataDisputa:d?d.toISOString():'',portal:nomePortal(a),
+    compra:(CFG['a-'+a[0]]||{}).compra||'',salaUrl:pcpDe(a)?String((CFG['a-'+a[0]]||{}).salaUrl||''):'',
     modalidade:a._modalidade||(info.edital&&info.edital._modalidade)||'',disputa:a._disputa||(info.edital&&info.edital._disputa)||'',
     estrategia:g('cf-estrategia'),posicaoAlvo:parseInt(g('cf-posicao'),10)||2,decTipo:g('cf-dectipo'),dec:numBR(g('cf-dec')),
     entrarSeg:parseInt(g('cf-entrar'),10)||60,fechada:g('cf-fechada'),margem:numBR(g('cf-margem')),modo:g('cf-modo'),
@@ -1230,7 +1268,7 @@ async function extPing(){
 function extSincronizar(){
   if(!EXT)return;
   var lista=AND.filter(function(a){var c=CFG['a-'+a[0]]||{};return c.armado&&c.compra;})
-    .map(function(a){var c=CFG['a-'+a[0]],d=dataDisputa(a);return {compra:c.compra,id:'a-'+a[0],titulo:tit(a),empresa:emp(a),sessao:d?d.toISOString():''};});
+    .map(function(a){var c=CFG['a-'+a[0]],d=dataDisputa(a);return {compra:c.compra,id:'a-'+a[0],titulo:tit(a),empresa:emp(a),sessao:d?d.toISOString():'',url:salaUrlDe(a,c),portal:nomePortal(a)};});
   extPedir('sincronizar',{lista:lista}).then(function(){extPing();}).catch(function(){});
 }
 function salasLidas(){return ((EXT&&EXT.salas)||[]).filter(function(x){return x.abaAberta;}).length;}
@@ -1252,7 +1290,7 @@ function linhasLeitura(compra){
   var sala=((EXT&&EXT.salas)||[]).find(function(x){return x.compra===compra;});
   if(L&&L.linhas.length)return L.linhas.join('<br>')+'<br>';
   if(sala&&sala.abaAberta)return '<span class="cinza">[agora]</span> sala aberta no seu Chrome — esperando os primeiros dados <br>';
-  return '<span class="cinza">[agora]</span> abra a sala desta compra no seu Chrome (botão abaixo), já logado no Compras.gov <br>';
+  return '<span class="cinza">[agora]</span> abra a sala desta compra no seu Chrome (botão abaixo), já logado no portal <br>';
 }
 function pintarRobo(){
   var p=$('pl-robo'),t=$('pl-robo-t');
