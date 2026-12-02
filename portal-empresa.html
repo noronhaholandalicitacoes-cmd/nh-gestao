@@ -2075,7 +2075,7 @@ body.light-theme .pg-bloco,body.light-theme .pg-barra{background:rgba(0,0,0,.04)
       <div class="section-title" id="section-title-contratos" style="margin-bottom:0">Gerenciamento de Contratos</div>
       <div style="display:flex;align-items:center;gap:10px">
         <span id="contratos-contagem" style="font-size:13px;font-weight:600;color:var(--t2)"></span>
-        <button onclick="abrirModalContrato(null)" style="background:rgba(34,197,94,.15);border:1.5px solid rgba(34,197,94,.4);color:var(--g1);padding:7px 16px;border-radius:9px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:all .15s" onmouseover="this.style.background='rgba(34,197,94,.25)'" onmouseout="this.style.background='rgba(34,197,94,.15)'">
+        <button id="bt-novo-contrato" onclick="abrirModalContrato(null)" style="background:rgba(34,197,94,.15);border:1.5px solid rgba(34,197,94,.4);color:var(--g1);padding:7px 16px;border-radius:9px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:all .15s" onmouseover="this.style.background='rgba(34,197,94,.25)'" onmouseout="this.style.background='rgba(34,197,94,.15)'">
           <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
           Novo Contrato
         </button>
@@ -3365,6 +3365,7 @@ function mcSv(id,v){var el=document.getElementById(id);if(el){if(el.type==='date
 function mcGvDate(id){var v=mcGv(id);if(!v)return '';var p=v.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:v;}
 
 function abrirModalContrato(entry){
+  if(!isAdmin){ portalToast('Datas, situação e valores do contrato são atualizados pela equipe NH. Viu algo errado? Fale com a NH.','info'); return; }
   _mcEditId = null;
   // Limpar todos os campos
   ['mc-data','mc-empresa','mc-origem','mc-licit','mc-objeto','mc-local','mc-mun','mc-valor',
@@ -3777,6 +3778,9 @@ async function iniciarPortal(){
   await carregarCoresEmpresas();
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('portal').style.display = 'block';
+  /* 02/12/2026: contrato novo é só a NH que cadastra. */
+  var _btNovo = document.getElementById('bt-novo-contrato'); if(_btNovo) _btNovo.style.display = isAdmin ? '' : 'none';
+  document.body.classList.toggle('so-leitura-empresa', !isAdmin);
 
   // Topbar
   const cor = CORES[empAtual] || '#f97316';
@@ -6058,7 +6062,7 @@ function renderContratos(){
           <button onclick="event.stopPropagation();imprimirContrato('${id}')" title="Imprimir PDF" style="background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.2);color:var(--nh);width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;transition:all .15s" onmouseover="this.style.background='rgba(249,115,22,.25)'" onmouseout="this.style.background='rgba(249,115,22,.1)'">
             <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
           </button>
-          <button onclick="event.stopPropagation();abrirModalContratoById('${id}')" title="Editar contrato completo" style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:var(--b_);width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px" onmouseover="this.style.background='rgba(59,130,246,.2)'" onmouseout="this.style.background='rgba(59,130,246,.1)'">✏</button>
+          ${isAdmin ? '' : '<!--'}<button onclick="event.stopPropagation();abrirModalContratoById('${id}')" title="Editar contrato completo" style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.25);color:var(--b_);width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px" onmouseover="this.style.background='rgba(59,130,246,.2)'" onmouseout="this.style.background='rgba(59,130,246,.1)'">✏</button>${isAdmin ? '' : '-->'}
           ${isAdmin ? `<button onclick="event.stopPropagation();abrirModalExcluir('${id}','${String(arr[IDX.LICITACAO]||'').replace(/'/g,'').replace(/"/g,'').substring(0,40)}')" title="Excluir contrato (só a administração da NH)" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--r1);width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px" onmouseover="this.style.background='rgba(239,68,68,.18)'" onmouseout="this.style.background='rgba(239,68,68,.08)'">🗑</button>` : ''}
           <span class="ccard-arrow" id="arrow-${id}">›</span>
         </div>
@@ -7215,7 +7219,8 @@ function renderBody(id, arr, entry){
     (arr[IDX.OBJETO]?'<p style="font-size:13px;color:var(--t2);line-height:1.7;margin-bottom:14px">'+pEsc(arr[IDX.OBJETO])+'</p>':'') +
     (linkPasta?'<a href="'+linkPasta+'" target="_blank" class="link-pasta">\ud83d\udcc1 Abrir Pasta do Contrato <span style="opacity:.6">\u2197</span></a>':'') +
     (recompsHTML?'<div class="aditivos-wrap"><div style="font-size:12.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Recomposi\xe7\xf5es / Aditivos</div>'+recompsHTML+'</div>':'') +
-    '<div class="edit-section">' +
+    /* 02/12/2026: o formulário de alteração é só da equipe NH; a empresa vê aviso. */
+    (isAdmin ? '<div class="edit-section">' +
     '<div class="edit-section-title">\u270f\ufe0f Atualizar Contrato</div>' +
     (vencEditavel!==String(arr[IDX.VENCIMENTO]||'')
       ? '<div class="edit-hint">Este contrato possui aditivo. O campo abaixo altera o <strong>vencimento vigente</strong> (aditivo '+nAditivo+'\xba). O vencimento original ('+(arr[IDX.VENCIMENTO]||'\u2014')+') n\xe3o \xe9 modificado.</div>'
@@ -7247,7 +7252,7 @@ function renderBody(id, arr, entry){
     '<button class="save-btn" id="save-btn-'+id+'" onclick="salvarAlteracoes(\''+id+'\')">\ud83d\udcbe Salvar Altera\xe7\xf5es</button>'+
     '<div class="last-edit" id="last-edit-'+id+'">'+(ultimaEdicao?'\u270e \xdaltima edi\xe7\xe3o: '+ultimaEdicao:'')+'</div>'+
     '</div>' +
-    '</div>';
+    '</div>' : '<div class="edit-section so-leitura" style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:18px;line-height:1">🔒</span><div><div style="font-weight:700;color:var(--t1);margin-bottom:3px">Atualizado pela equipe NH</div><div style="font-size:13px;color:var(--t2);line-height:1.6">Datas, situação, vencimento e valores deste contrato são mantidos pela NH. Viu algo diferente do que está no órgão? Fale com a NH. Notas fiscais, notificações e pedidos continuam nas abas acima.</div>'+(ultimaEdicao?'<div class="last-edit" style="margin-top:6px">✎ Última atualização: '+ultimaEdicao+'</div>':'')+'</div></div>');
 
   /* O histórico sai daqui e vira aba própria — era a última coisa de
      um card que já estava comprido demais. */
@@ -7735,7 +7740,119 @@ function gerarHTMLImpressao(entries, opts){
     @media print{@page{margin:0;size:A4 '+(opts&&opts.orientacao==='paisagem'?'landscape':'portrait')+'}.rodape{position:fixed;bottom:0}}
     .venc-alert{background:#fee2e2;border-radius:4px;padding:4px 8px;font-size:9px;color:#991b1b;margin-top:6px;display:inline-block}
     .venc-prox{background:#fef9c3;color:#854d0e}
-  </style></head><body class="orient-${_orient}">
+  </style><style id="vidro-portal">
+/* ═══ PORTAL DE CONTRATOS — visual limpo (vidro, preto fosco + laranja) — 02/12/2026 ═══
+   Pedido: "muito poluído, uma chuva de informação e cores; diminuir sem tirar".
+   Regras: números em branco; cor só no pontinho/texto curto; laranja só para
+   ação; fonte Geist; sem MAIÚSCULAS forçadas. Embutido no portal-empresa.html
+   por aplicar-vidro-oficial.js (fonte: este arquivo + vidro-portal.js). */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap');
+
+html body:not(.light-theme){
+  --bg:#0b0b0c; --s1:rgba(18,18,20,.55); --s2:rgba(255,255,255,.04); --s3:rgba(255,255,255,.07);
+  --b1:rgba(255,255,255,.09); --b2:rgba(255,255,255,.15);
+  --nh:#f97316; --nha:rgba(249,115,22,.12);
+  --t1:#f4f4f5; --t2:#b4b4bb; --t3:#8b8b94;
+  --b_:#d4d4d8;
+  --vd-borda:rgba(255,255,255,.12); --vd-luz:rgba(255,255,255,.28);
+  --vd-blur:blur(20px) saturate(170%);
+  --vd-mola:cubic-bezier(.34,1.56,.64,1); --vd-suave:cubic-bezier(.22,1,.36,1);
+  background:#0b0b0c!important;
+}
+html body *:not(#vd-x){font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+html body *:not(input):not(textarea){text-transform:none!important}
+html body:not(.light-theme)::before{content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
+  background:radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.32) 0,transparent 70%),radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.22) 0,transparent 70%),#0b0b0c}
+html body:not(.light-theme)::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('fundo-nh.svg?v=5') center/cover no-repeat;opacity:.75}
+
+/* Placas de vidro, sem brilhos coloridos nos cantos */
+html body:not(.light-theme) :is(.pg-kpi,.pg-card,.ccard,.kpi-card,.stat,.kp-quadro > *,.topbar){
+  background:linear-gradient(135deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.03) 30%,rgba(255,255,255,.015) 60%,rgba(255,255,255,.04) 100%),rgba(18,18,20,.5)!important;
+  -webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur);
+  border:1px solid var(--vd-borda)!important;box-shadow:inset 0 1px 0 var(--vd-luz),0 14px 40px rgba(0,0,0,.35)!important}
+html body:not(.light-theme) :is(.pg-kpi,.pg-card,.ccard,.kpi-card,.stat)::before,
+html body:not(.light-theme) :is(.pg-kpi,.pg-card,.kpi-card,.stat)::after{display:none!important}
+html body .pg-kpi,html body .pg-card,html body .kpi-card,html body .stat{border-radius:22px!important}
+html body .ccard{border-radius:20px!important}
+
+/* Números em branco; a cor só num fio fino à esquerda */
+html body:not(.light-theme) :is(.pg-kpi,.kpi-card,.stat,.kp-quadro) :is(b,strong,[class*="val"],[class*="num"],[class*="valor"]){color:#fff!important}
+html body:not(.light-theme) .pg-kpi{box-shadow:inset 3px 0 0 rgba(249,115,22,.65),inset 0 1px 0 var(--vd-luz),0 14px 40px rgba(0,0,0,.35)!important}
+/* ícones coloridos dos indicadores → neutros */
+html body:not(.light-theme) .pg-kpi :is(svg,[class*="ic"]){color:#fb923c!important}
+html body:not(.light-theme) .pg-kpi [class*="ic"]{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important}
+
+/* Contrato na lista: situação vira etiqueta neutra com a cor só no texto */
+html body:not(.light-theme) .ccard{border-left:1px solid var(--vd-borda)!important;box-shadow:inset 3px 0 0 var(--stc,rgba(255,255,255,.2)),inset 0 1px 0 var(--vd-luz),0 10px 30px rgba(0,0,0,.3)!important}
+html body:not(.light-theme) .ccard [class*="badge"],html body:not(.light-theme) .ccard [class*="status-pill"],html body:not(.light-theme) .ccard [class*="st-pill"]{
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:999px!important}
+/* ícones de ação do card: neutros e discretos */
+html body:not(.light-theme) .ccard-header button[title]{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.1)!important;color:#a1a1aa!important;border-radius:999px!important}
+html body:not(.light-theme) .ccard-header button[title]:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
+
+/* Contrato fechado numa linha: resumo em uma linha e ícones no menu ⋯ */
+html body .ccard:not(.vd-janela) .ccard-resumo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-wrap:nowrap!important}
+html body .ccard-header > div:first-child{min-width:0}
+.vd-mais{position:relative;display:inline-flex;flex-shrink:0}
+.vd-mais-bt{width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#d4d4d8;cursor:pointer;font:700 16px/1 'Geist',sans-serif;display:inline-grid;place-items:center}
+.vd-mais-bt:hover{background:rgba(255,255,255,.1);color:#fff}
+.vd-mais-menu{display:none;position:absolute;right:0;top:36px;z-index:60;min-width:210px;padding:6px;border-radius:16px;flex-direction:column;gap:2px;
+  background:rgba(20,20,23,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.vd-mais.on .vd-mais-menu{display:flex}
+html body .vd-mais-menu > button{all:unset;display:flex!important;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;color:#e4e4e7!important;font:500 13px 'Geist',sans-serif!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important}
+html body .vd-mais-menu > button:hover{background:rgba(255,255,255,.08)!important}
+html body .vd-mais-menu > button[title^="Excluir"]{color:#f87171!important}
+html body.light-theme .vd-mais-bt{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.12);color:#3f3f46}
+html body.light-theme .vd-mais-menu{background:#fff;border-color:rgba(0,0,0,.1)}
+html body.light-theme .vd-mais-menu > button{color:#18181b!important}
+html body.light-theme .vd-mais-menu > button:hover{background:rgba(0,0,0,.05)!important}
+
+/* Botões em cápsula */
+html body :is(.save-btn,.gc-bt,.btn-p,button.pri){border-radius:999px!important}
+html body:not(.light-theme) #bt-novo-contrato{background:#f97316!important;border-color:#f97316!important;color:#111!important;border-radius:999px!important}
+
+/* ── Painel em duas camadas ─────────────────────────────────────────── */
+.vd-pn-mais{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:4px 0 16px;padding:12px;border-radius:999px;cursor:pointer;
+  border:1px dashed rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:#d4d4d8;font:600 13.5px 'Geist',sans-serif;transition:background-color .2s}
+.vd-pn-mais:hover{background:rgba(255,255,255,.07);color:#fff}
+.vd-pn-mais svg{width:16px;height:16px;transition:transform .3s var(--vd-suave)}
+.vd-pn-mais.aberto svg{transform:rotate(180deg)}
+.vd-pn-oculto{display:none!important}
+
+/* ── Aba Contratos: resumo recolhido numa linha ────────────────────── */
+.vd-resumo-linha{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;padding:12px 18px;margin:0 0 14px;border-radius:999px;cursor:pointer;
+  background:rgba(18,18,20,.5);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font:500 13px 'Geist',sans-serif;color:#b4b4bb}
+.vd-resumo-linha b{color:#fff;font-weight:700}
+.vd-resumo-linha .vd-rl-acao{margin-left:auto;color:#fb923c;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.vd-resumo-linha .vd-rl-acao svg{width:15px;height:15px;transition:transform .3s var(--vd-suave)}
+.vd-resumo-linha.aberto .vd-rl-acao svg{transform:rotate(180deg)}
+.vd-resumo-linha .vd-rl-alerta{color:#fbbf24}
+
+/* ── Contrato aberto: janela por cima do Portal ────────────────────── */
+html body .ccard.vd-janela:not(#vd-x){position:fixed!important;z-index:880!important;top:50%!important;left:max(24px,calc((100vw - 1240px) / 2))!important;
+  right:max(24px,calc((100vw - 1240px) / 2))!important;translate:0 -50%;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;margin:0!important;
+  border-radius:26px!important;animation:vdJanelaP .42s var(--vd-mola) both}
+html body:not(.light-theme) .ccard.vd-janela:not(#vd-x){background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 160px),rgba(15,15,17,.92)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 40px 120px rgba(0,0,0,.75)!important}
+html body.light-theme .ccard.vd-janela{background:#fff!important;box-shadow:0 30px 90px rgba(0,0,0,.25)!important}
+@keyframes vdJanelaP{from{opacity:0;transform:translateY(24px) scale(.975)}to{opacity:1;transform:none}}
+html body .ccard.vd-janela > .ccard-header{position:sticky;top:0;z-index:5;background:inherit;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.08)}
+html body:not(.light-theme) .ccard.vd-janela > .ccard-header{background:rgba(15,15,17,.92)!important}
+.vd-jp-fundo{position:fixed;inset:0;z-index:870;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:vdFadeP .3s both}
+@keyframes vdFadeP{from{opacity:0}}
+.vd-jp-lugar{height:64px;margin-bottom:10px;border-radius:20px;border:1px dashed rgba(249,115,22,.45);background:rgba(249,115,22,.05);display:flex;align-items:center;justify-content:center;
+  color:#fb923c;font:600 13px 'Geist',sans-serif;cursor:pointer}
+.vd-jp-x,.vd-jp-nav{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:999px;border:0;cursor:pointer;margin-left:4px;
+  background:rgba(255,255,255,.1);color:#fff;flex-shrink:0}
+.vd-jp-x:hover,.vd-jp-nav:hover{background:rgba(255,255,255,.18)}
+.vd-jp-x svg,.vd-jp-nav svg{width:15px;height:15px}
+html body.light-theme .vd-jp-x,html body.light-theme .vd-jp-nav{background:rgba(0,0,0,.07);color:#18181b}
+/* o menu ⋯ precisa sair da caixa do contrato */
+html body .ccard:not(.vd-janela){overflow:visible!important}
+
+</style>
+</head><body class="orient-${_orient}">
   <div class="cabecalho">
     <div><div class="cab-nome">${titulo}</div><div class="cab-sub">Portal NH Licitações — Relatório de Contratos</div></div>
     <div class="cab-data">Emitido em ${hoje}<br>${entries.length} contrato(s)</div>
@@ -8320,6 +8437,8 @@ function edSituacaoLink(id, v){
 }
 
 async function salvarAlteracoes(id){
+  /* 02/12/2026: só a NH altera os dados do contrato (a regra do banco também barra). */
+  if(!isAdmin){ portalToast('Datas, situação e valores do contrato são atualizados pela equipe NH. Viu algo errado? Fale com a NH.','info'); return; }
   const btn = document.getElementById('save-btn-'+id);
   const entry = dadosGanhas.find(e=>e.id===id);
   if(!entry) return;
@@ -9295,7 +9414,7 @@ function execAbaRecomposicao(id, arr){
       'a empresa deixa de receber todo mês, em silêncio.<br>' +
       '<span class="gc-nota">A data-base é a do <b>orçamento estimado do órgão</b>, não a da proposta ' +
       '(art. 25, §7º). Ela está no processo da licitação.</span><br>' +
-      '<button class="gc-bt" onclick="gcEditarFicha(\''+id+'\')">Cadastrar data-base</button></div>';
+      (isAdmin ? '<button class="gc-bt" onclick="gcEditarFicha(\''+id+'\')">Cadastrar data-base</button>' : '<span class="gc-nota">A NH cadastra a data-base.</span>') + '</div>';
   } else {
     var dias = an.diasParaProximo;
     var urgente = dias !== null && dias <= 60;
@@ -9386,7 +9505,7 @@ function execAbaRecomposicao(id, arr){
           '<td class="num">' + (a.valor ? _gcEsc(a.valor) : '—') + '</td></tr>';
       }).join('') + '</tbody></table>'
     : '<div class="gc-nota">Nenhum aditivo ou apostila registrado.</div>') +
-    '<button class="gc-bt ghost" onclick="gcNovoAditivo(\''+id+'\')">+ Registrar aditivo ou apostila</button>' +
+    (isAdmin ? '<button class="gc-bt ghost" onclick="gcNovoAditivo(\''+id+'\')">+ Registrar aditivo ou apostila</button>' : '') +
     '</div>';
 
   /* 4. Pleitos protocolados */
@@ -9648,6 +9767,7 @@ function gcNovoPleito(id, tipo){
 }
 
 function gcNovoAditivo(id){
+  if(!isAdmin){ portalToast('Datas, situação e valores do contrato são atualizados pela equipe NH. Viu algo errado? Fale com a NH.','info'); return; }
   _gcModal('Registrar aditivo ou apostila', [
     {id:'tipo', rot:'Instrumento', tipo:'select',
      ops:[{v:'ADITIVO',r:'Termo aditivo'},{v:'APOSTILA',r:'Apostilamento'}]},
@@ -9860,6 +9980,180 @@ body:not(.light-theme) .pg-kpi:not([tabindex="-1"]):hover{box-shadow:0 12px 30px
 body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--bc) 42%,transparent),0 0 28px -6px color-mix(in srgb,var(--bc) 50%,transparent)}
 .pg-kpi.on{box-shadow:0 0 0 2px var(--kc) inset!important}
 </style>
+<script id="vidro-portal-js">
+/* ═══ PORTAL DE CONTRATOS — menos informação na cara, nada a menos (02/12/2026) ═══
+   · Painel em duas camadas: em cima o que pede ação (indicadores + "O que
+     vence primeiro"); os números da carteira (situação, gráfico, carteira por
+     empresa, indicadores de gestão) ficam recolhidos em "Ver números da carteira".
+   · Aba Contratos: o resumo (indicadores, pontos de atenção, atestados) vira
+     uma linha só; um clique abre tudo. A escolha fica lembrada.
+   · Contrato aberto vira janela por cima do Portal (Esc, X ou clique fora
+     fecha; ← → passam de contrato).
+   Só apresentação: os números e as funções do Portal não mudam. */
+(function () {
+  'use strict';
+  if (window.__vdPortal) return;
+  window.__vdPortal = true;
+  var SV = function (p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
+  var I_BAIXO = SV('<path d="M6 9l6 6 6-6"/>'), I_X = SV('<path d="M6 6l12 12M18 6L6 18"/>'),
+      I_ESQ = SV('<path d="M15 6l-6 6 6 6"/>'), I_DIR = SV('<path d="M9 6l6 6-6 6"/>');
+  function ler(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  /* "abertos" é let global do Portal (não fica em window) */
+  function abertoId(id) { try { return !!(typeof abertos !== 'undefined' && abertos[id]); } catch (e) { return false; } }
+
+  /* ── Contrato fechado numa linha: ícones soltos vão para o menu ⋯ ── */
+  function menuMais() {
+    document.querySelectorAll('.ccard-header .ccard-badges:not([data-vd-mais])').forEach(function (bd) {
+      bd.setAttribute('data-vd-mais', '1');
+      var bts = [].slice.call(bd.querySelectorAll(':scope > button[title]'));
+      if (!bts.length) return;
+      var caixa = document.createElement('span'); caixa.className = 'vd-mais';
+      var gat = document.createElement('button'); gat.type = 'button'; gat.className = 'vd-mais-bt'; gat.title = 'Mais ações'; gat.textContent = '⋯';
+      var menu = document.createElement('span'); menu.className = 'vd-mais-menu';
+      bts.forEach(function (b) {
+        b.removeAttribute('style'); b.removeAttribute('onmouseover'); b.removeAttribute('onmouseout');
+        var t = document.createElement('span'); t.textContent = b.getAttribute('title').replace(/\s*\(.*\)$/, ''); b.appendChild(t);
+        b.addEventListener('click', function () { caixa.classList.remove('on'); });
+        menu.appendChild(b);
+      });
+      gat.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var on = !caixa.classList.contains('on');
+        document.querySelectorAll('.vd-mais.on').forEach(function (x) { x.classList.remove('on'); });
+        caixa.classList.toggle('on', on);
+      });
+      menu.addEventListener('click', function (e) { e.stopPropagation(); });
+      caixa.appendChild(gat); caixa.appendChild(menu);
+      var seta = bd.querySelector('.ccard-arrow');
+      bd.insertBefore(caixa, seta || null);
+    });
+  }
+  document.addEventListener('click', function () { document.querySelectorAll('.vd-mais.on').forEach(function (x) { x.classList.remove('on'); }); });
+
+  /* ── Painel em duas camadas ─────────────────────────────────────── */
+  function painel() {
+    var area = document.getElementById('dashboard-area'); if (!area || area.querySelector('.vd-pn-mais')) return;
+    var kpis = area.querySelector(':scope > .pg-kpis'); if (!kpis) return;
+    /* "O que vence primeiro" sobe para logo depois dos indicadores */
+    var vence = [].slice.call(area.querySelectorAll('.pg-card')).filter(function (c) { return /O que vence primeiro/i.test(c.textContent || ''); })[0];
+    if (vence) { vence.style.gridColumn = '1 / -1'; kpis.parentNode.insertBefore(vence, kpis.nextSibling); }
+    var resto = [].slice.call(area.children).filter(function (c) { return c !== kpis && c !== vence && !c.classList.contains('pd-bv'); });
+    if (!resto.length) return;
+    var aberto = ler('vd_pn_mais', '0') === '1';
+    var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'vd-pn-mais' + (aberto ? ' aberto' : '');
+    var rot = function () { bt.innerHTML = (aberto ? 'Esconder números da carteira ' : 'Ver números da carteira (situação, gráfico, empresas, indicadores) ') + I_BAIXO; };
+    rot();
+    resto.forEach(function (c) { c.classList.toggle('vd-pn-oculto', !aberto); });
+    bt.addEventListener('click', function () {
+      aberto = !aberto; gravar('vd_pn_mais', aberto ? '1' : '0'); bt.classList.toggle('aberto', aberto); rot();
+      resto.forEach(function (c) { c.classList.toggle('vd-pn-oculto', !aberto); });
+    });
+    area.insertBefore(bt, resto[0]);
+  }
+
+  /* ── Aba Contratos: resumo numa linha ───────────────────────────── */
+  function resumo() {
+    var st = document.getElementById('stats-area'); if (!st || !st.children.length) return;
+    var linha = document.querySelector('.vd-resumo-linha');
+    var assin = st.textContent.replace(/\s+/g, ' ').trim();
+    if (linha && linha.getAttribute('data-assin') === assin) return;
+    var txt = function (rx) { var m = assin.match(rx); return m ? m[1] : ''; };
+    var contratado = txt(/CONTRATADO\s*(R\$\s*[\d.,]+\s*[MmKk]?)/i), execucao = txt(/EM EXECU[ÇC][ÃA]O\s*(R\$\s*[\d.,]+\s*[MmKk]?)/i);
+    var vencem = txt(/(\d+)\s*vencem em 90 dias/i), recomp = txt(/(\d+)\s*com recomposi/i);
+    var html = (contratado ? '<span>Contratado <b>' + contratado + '</b></span>' : '') +
+      (execucao ? '<span>Em execução <b>' + execucao + '</b></span>' : '') +
+      (vencem ? '<span class="vd-rl-alerta">Vencem em 90 dias <b>' + vencem + '</b></span>' : '') +
+      (recomp ? '<span>Com recomposição <b>' + recomp + '</b></span>' : '');
+    var aberto = ler('vd_resumo_ct', '0') === '1';
+    if (!linha) {
+      linha = document.createElement('div'); linha.className = 'vd-resumo-linha';
+      linha.addEventListener('click', function () {
+        var ab = !(ler('vd_resumo_ct', '0') === '1'); gravar('vd_resumo_ct', ab ? '1' : '0');
+        linha.classList.toggle('aberto', ab); document.getElementById('stats-area').classList.toggle('vd-pn-oculto', !ab);
+        linha.querySelector('.vd-rl-acao').innerHTML = (ab ? 'Esconder resumo ' : 'Ver resumo completo ') + I_BAIXO;
+      });
+      st.parentNode.insertBefore(linha, st);
+    }
+    linha.setAttribute('data-assin', assin);
+    linha.innerHTML = html + '<span class="vd-rl-acao">' + (aberto ? 'Esconder resumo ' : 'Ver resumo completo ') + I_BAIXO + '</span>';
+    linha.classList.toggle('aberto', aberto);
+    st.classList.toggle('vd-pn-oculto', !aberto);
+  }
+
+  /* ── Contrato aberto como janela por cima ───────────────────────── */
+  function limpar(fecharTambem) {
+    var j = document.querySelector('.ccard.vd-janela');
+    document.querySelectorAll('.vd-jp-fundo,.vd-jp-lugar,.vd-jp-x,.vd-jp-nav').forEach(function (e) { e.remove(); });
+    if (!j) return;
+    j.classList.remove('vd-janela');
+    var id = j.id.replace(/^ccard-/, '');
+    if (fecharTambem && abertoId(id) && typeof _tcOrig === 'function') _tcOrig(id);
+  }
+  function abrirJanela(id) {
+    var c = document.getElementById('ccard-' + id); if (!c || !c.parentNode || window.innerWidth < 900) return;
+    var lugar = document.createElement('div'); lugar.className = 'vd-jp-lugar'; lugar.textContent = 'Aberto na janela';
+    lugar.addEventListener('click', function () { limpar(true); });
+    var fundo = document.createElement('div'); fundo.className = 'vd-jp-fundo'; fundo.addEventListener('click', function () { limpar(true); });
+    c.parentNode.insertBefore(lugar, c); c.parentNode.insertBefore(fundo, c);
+    var head = c.querySelector('.ccard-header');
+    var alvo = head && (head.querySelector('.ccard-arrow') || null);
+    var mk = function (cls, svg, tit, fn) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = tit; b.innerHTML = svg;
+      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+      if (alvo && alvo.parentNode) alvo.parentNode.insertBefore(b, alvo); else if (head) head.appendChild(b);
+    };
+    mk('vd-jp-nav', I_ESQ, 'Contrato anterior (←)', function () { passar(-1); });
+    mk('vd-jp-nav', I_DIR, 'Próximo contrato (→)', function () { passar(1); });
+    mk('vd-jp-x', I_X, 'Fechar (Esc)', function () { limpar(true); });
+    c.classList.add('vd-janela'); c.scrollTop = 0;
+  }
+  function passar(d) {
+    var j = document.querySelector('.ccard.vd-janela'); if (!j) return;
+    var lista = [].slice.call(j.parentNode.children).filter(function (x) { return x.classList && x.classList.contains('ccard'); });
+    var alvo = lista[lista.indexOf(j) + d];
+    if (!alvo) { if (typeof portalToast === 'function') portalToast(d > 0 ? 'Este é o último contrato da lista' : 'Este é o primeiro contrato da lista', 'info'); return; }
+    limpar(true);
+    var id = alvo.id.replace(/^ccard-/, '');
+    if (typeof window.toggleCard === 'function') window.toggleCard(id);
+  }
+  var _tcOrig = null;
+  function embrulhar() {
+    if (typeof window.toggleCard !== 'function' || window.toggleCard.__vd) return;
+    _tcOrig = window.toggleCard;
+    window.toggleCard = function (id) {
+      var estava = !!(abertoId(id));
+      if (!estava) limpar(true);
+      var r = _tcOrig.apply(this, arguments);
+      if (!estava && abertoId(id)) abrirJanela(id);
+      else if (estava) limpar(false);
+      return r;
+    };
+    window.toggleCard.__vd = true;
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!document.querySelector('.ccard.vd-janela')) return;
+    var t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if (e.key === 'Escape') { e.preventDefault(); limpar(true); }
+    else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); passar(e.key === 'ArrowRight' ? 1 : -1); }
+  });
+  function conferir() {
+    var j = document.querySelector('.ccard.vd-janela');
+    if (j && (!j.isConnected || !j.querySelector('.ccard-body.open'))) limpar(false);
+    if (!j && document.querySelector('.vd-jp-fundo')) limpar(false);
+  }
+
+  function rodada() { embrulhar(); painel(); resumo(); menuMais(); conferir(); }
+  function iniciar() {
+    rodada();
+    var pend = false;
+    new MutationObserver(function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; rodada(); }); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+
+</script>
 </body>
 </html>
 
