@@ -6430,52 +6430,81 @@ function execIniciar(){
    Fica sempre visível, inclusive com o card fechado: é o resumo que
    responde "este contrato está sendo executado e pago em dia?" sem
    precisar abrir nada. */
+function nxVencInfo(arr){
+  var venc = String(arr[RECOMP_IDX[3][5]]||'').trim()||String(arr[RECOMP_IDX[2][5]]||'').trim()||String(arr[RECOMP_IDX[1][5]]||'').trim()||String(arr[RECOMP_IDX[0][5]]||'').trim()||String(arr[IDX.VENCIMENTO]||'').trim();
+  var st = String(arr[IDX.STATUS]||'').trim().toUpperCase();
+  var enc = st==='FINALIZADO'||st==='RESCINDIDO'||st==='CANCELADO';
+  var hoje = new Date(); hoje.setHours(0,0,0,0);
+  var dv = venc ? parseDateBR(venc) : null;
+  var da = arr[IDX.DT_ASSINATURA] ? parseDateBR(String(arr[IDX.DT_ASSINATURA])) : null;
+  var dias = dv ? Math.round((dv-hoje)/86400000) : null;
+  var pct = (dv && da && dv>da) ? Math.max(0, Math.min(100, (hoje-da)/(dv-da)*100)) : null;
+  return {venc:venc, dias:dias, enc:enc, st:st, pct:pct, assin:String(arr[IDX.DT_ASSINATURA]||'').trim()};
+}
+
+/* ── Cabeçalho do contrato aberto (desenho de 05/12/2026) ─────────────
+   Quatro quadros no estilo dos modelos do cliente (número fino, legenda
+   curta, barra fina) e, só quando existe, a lista "Pede atenção". Mantém
+   a classe exec-saude: execPintarAbas troca este bloco quando chega
+   faturamento/notificação novo. */
 function execFaixaSaude(id, arr){
-  var r = fatResumo(id, arr);
-  var n = notResumo(id);
-  if(!r.qtd && !n.qtd && !r.valorContrato) return '';
+  var r = fatResumo(id, arr) || {};
+  var n = notResumo(id) || {};
+  var v = nxVencInfo(arr);
+  var pct = r.pctFaturado || 0, ideal = r.pctIdeal || 0;
+  var valor = r.valorContrato > 0 ? fmtMoedaP(r.valorContrato) : (arr[IDX.VALOR] ? fmtValPortal(arr[IDX.VALOR]) : '—');
 
-  var pct = r.pctFaturado, ideal = r.pctIdeal;
-  var corBarra = r.atrasadoNoRitmo ? '#f59e0b' : (pct >= 99 ? '#22c55e' : 'var(--nh)');
+  var barra = function(p, tom, marca){
+    return '<div class="nx-barra"><i class="nx-'+tom+'" style="width:'+Math.max(0,Math.min(100,p)).toFixed(1)+'%"></i>' +
+      (marca > 0 && marca < 100 ? '<u style="left:'+marca.toFixed(1)+'%" title="Esperado pelo tempo de vigência: '+marca.toFixed(0)+'%"></u>' : '') + '</div>';
+  };
+  var quadro = function(rot, val, sub, extra, tom){
+    return '<div class="nx-quadro'+(tom?' nx-q-'+tom:'')+'"><span class="nx-q-rot">'+rot+'</span><b class="nx-q-val">'+val+'</b>' +
+      (extra||'') + (sub ? '<span class="nx-q-sub">'+sub+'</span>' : '') + '</div>';
+  };
 
-  var chips = [];
-  if(r.autorizado > 0) chips.push({rot:'Autorizado', val:fmtMoedaP(r.autorizado), cor:'#a855f7'});
-  chips.push({rot:'Faturado', val:fmtMoedaP(r.faturado) || 'R$ 0,00', cor:'var(--t1)'});
-  if(r.recebido > 0) chips.push({rot:'Recebido', val:fmtMoedaP(r.recebido), cor:'#22c55e'});
-  if(r.aReceber > 0) chips.push({rot:'A receber', val:fmtMoedaP(r.aReceber), cor:'#3b82f6'});
-  if(r.atrasado > 0) chips.push({rot:'Atrasado', val:fmtMoedaP(r.atrasado), cor:'#ef4444'});
-  if(r.glosado > 0)  chips.push({rot:'Glosado', val:fmtMoedaP(r.glosado), cor:'#f59e0b'});
-  if(n.abertas > 0)  chips.push({rot:'Notif. abertas', val:String(n.abertas), cor:'#ef4444'});
+  var tomFat = r.atrasadoNoRitmo ? 'am' : (pct >= 99 ? 'vd' : 'az');
+  var vigVal, vigSub, vigTom;
+  if(v.enc){ vigVal = 'Encerrado'; vigSub = v.venc ? 'vigência até '+pEsc(v.venc) : ''; vigTom = 'cz'; }
+  else if(v.dias === null){ vigVal = '—'; vigSub = 'sem data de vencimento'; vigTom = 'cz'; }
+  else if(v.dias < 0){ vigVal = 'Vencido'; vigSub = 'há '+Math.abs(v.dias)+' dias · '+pEsc(v.venc); vigTom = 'vm'; }
+  else { vigVal = v.dias + (v.dias === 1 ? ' dia' : ' dias'); vigSub = 'até '+pEsc(v.venc); vigTom = v.dias <= 30 ? 'vm' : v.dias <= 90 ? 'am' : 'vd'; }
 
-  return '<div class="exec-saude">' +
-    '<div class="exec-barra-wrap">' +
-      '<div class="exec-barra-topo">' +
-        '<span class="exec-barra-lbl">Execução financeira</span>' +
-        '<span class="exec-barra-pct" style="color:'+corBarra+'">'+pct.toFixed(0)+'%'+
-          (r.valorContrato>0?' <span style="color:var(--t3);font-weight:500">de '+fmtMoedaP(r.valorContrato)+'</span>':'')+
-        '</span>' +
-      '</div>' +
-      '<div class="exec-barra">' +
-        '<div class="exec-barra-fill" style="width:'+pct.toFixed(2)+'%;background:'+corBarra+'"></div>' +
-        (ideal > 0 && ideal < 100
-          ? '<div class="exec-barra-ideal" style="left:'+ideal.toFixed(2)+'%" title="Pelo tempo de vigência já decorrido, o esperado seria '+ideal.toFixed(0)+'%"></div>'
-          : '') +
-      '</div>' +
-      (ideal > 0
-        ? '<div class="exec-barra-nota'+(r.atrasadoNoRitmo?' alerta':'')+'">'+
-            (r.atrasadoNoRitmo
-              ? '⚠️ Atrás do ritmo — pela vigência decorrida já deveria estar em '+ideal.toFixed(0)+'%'
-              : 'Ritmo esperado pela vigência: '+ideal.toFixed(0)+'%')+
-          '</div>'
-        : '') +
+  var receb = (fmtMoedaP(r.recebido) || 'R$ 0,00');
+  var recSub = [];
+  if(r.aReceber > 0) recSub.push('a receber '+fmtMoedaP(r.aReceber));
+  if(r.atrasado > 0) recSub.push('<span class="nx-tx-vm">atrasado '+fmtMoedaP(r.atrasado)+'</span>');
+  if(!recSub.length) recSub.push(r.faturado > 0 ? 'nada pendente' : 'nada lançado ainda');
+
+  var atencao = [];
+  var item = function(tom, tit, txt){ atencao.push('<li><span class="nx-pt nx-'+tom+'"></span><div><b>'+tit+'</b>'+(txt?'<span>'+txt+'</span>':'')+'</div></li>'); };
+  if(!v.enc && v.dias !== null && v.dias < 0) item('vm', 'Contrato vencido', 'Venceu em '+pEsc(v.venc)+'. Confira prorrogação ou encerramento.');
+  else if(!v.enc && v.dias !== null && v.dias <= 90) item(v.dias <= 30 ? 'vm' : 'am', 'Vence em '+v.dias+' dias', 'Prazo para decidir sobre prorrogação ou recomposição.');
+  if(r.atrasadoNoRitmo) item('am', 'Faturamento atrás do ritmo', 'Faturado '+pct.toFixed(0)+'%; pelo tempo decorrido o esperado seria '+ideal.toFixed(0)+'%.');
+  if(r.atrasado > 0) item('vm', 'Pagamento em atraso', fmtMoedaP(r.atrasado)+' vencido e não recebido.');
+  if(r.glosado > 0) item('am', 'Glosa', fmtMoedaP(r.glosado)+' glosado pelo órgão.');
+  if(n.abertas > 0) item('vm', n.abertas + (n.abertas === 1 ? ' notificação aberta' : ' notificações abertas'), n.multas > 0 ? 'Multas de '+fmtMoedaP(n.multas)+'.' : 'Veja na aba Notificações.');
+
+  return '<div class="exec-saude nx-topo">' +
+    '<div class="nx-quadros">' +
+      quadro('Valor do contrato', valor, arr[IDX.CONTRATO] ? pEsc(arr[IDX.CONTRATO]) : '', '', 'destaque') +
+      quadro('Faturado', fmtMoedaP(r.faturado) || 'R$ 0,00', pct.toFixed(0)+'% do contrato' + (ideal > 0 ? ' · esperado '+ideal.toFixed(0)+'%' : ''), barra(pct, tomFat, ideal)) +
+      quadro(v.enc || (v.dias !== null && v.dias < 0) ? 'Vigência' : 'Vence em', vigVal, vigSub, v.pct !== null && !v.enc ? barra(v.pct, vigTom, 0) : '') +
+      quadro('Recebido', receb, recSub.join(' · '), r.autorizado > 0 ? '' : '') +
     '</div>' +
-    '<div class="exec-chips">' +
-      chips.map(function(c){
-        return '<div class="exec-chip"><span class="exec-chip-lbl">'+c.rot+'</span>'+
-               '<span class="exec-chip-val" style="color:'+c.cor+'">'+c.val+'</span></div>';
-      }).join('') +
-    '</div>' +
+    (atencao.length ? '<div class="nx-atencao"><div class="nx-atencao-tit">Pede atenção</div><ul>'+atencao.join('')+'</ul></div>' : '') +
   '</div>';
+}
+
+/* Abre/fecha o formulário de edição (só a equipe NH vê o botão). */
+function nxEditar(id){
+  var f = document.getElementById('nx-form-'+id);
+  if(!f) return;
+  f.hidden = !f.hidden;
+  if(!f.hidden){
+    try { f.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e) {}
+    var p = f.querySelector('select,input'); if(p) setTimeout(function(){ p.focus(); }, 250);
+  }
 }
 
 /** Monta o corpo do card em quatro abas. */
@@ -7155,15 +7184,11 @@ function renderBody(id, arr, entry){
   }
 
   const hasRecomp = String(arr[RECOMP_IDX[0][0]]||'').toUpperCase().trim()==='SIM';
-  const recompBanner = hasRecomp ?
-    '<div style="background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.25);border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;gap:8px"><span>\ud83d\udd04</span><span style="font-size:13px;font-weight:700;color:#fb923c">Recomposi\xe7\xe3o Contratual prevista neste contrato</span></div>'
-    : '';
 
-  // 4 Recomposicoes - indices identicos ao sistema NH (ver RECOMP_IDX)
-  const recompDefs = RECOMP_IDX.map((idxs,i)=>({n:i+1, idxs:idxs}));
+  /* Recomposições / aditivos em linhas limpas (05/12/2026). Mesmos
+     campos de antes; um clique abre os detalhes. */
   let recompsHTML = '';
-  recompDefs.forEach(function(def){
-    const idxs = def.idxs;
+  RECOMP_IDX.forEach(function(idxs, i){
     const sim  = String(arr[idxs[0]]||'').trim();
     const tipo = String(arr[idxs[1]]||'').trim();
     const stR  = String(arr[idxs[2]]||'').trim();
@@ -7172,87 +7197,102 @@ function renderBody(id, arr, entry){
     const vencR= String(arr[idxs[5]]||'').trim();
     const valF = String(arr[idxs[6]]||'').trim();
     if(!sim && !tipo && !ndv && !vencR) return;
-    const corSt = stR==='Conclu\xeddo'?'#22c55e':stR==='Em Tramita\xe7\xe3o'?'#eab308':stR==='Em An\xe1lise'?'#3b82f6':'#6b7280';
-    const ehR = sim.toUpperCase()==='SIM';
-    const bodyId = 'rc-'+id+'-'+def.n;
+    const cls = stR==='Conclu\xeddo'?'b-green':stR==='Em Tramita\xe7\xe3o'?'b-yellow':stR==='Em An\xe1lise'?'b-blue':'b-gray';
+    const bodyId = 'rc-'+id+'-'+(i+1);
+    const dado = function(r, v){ return v ? '<div class="nx-dado"><span>'+r+'</span><b>'+pEsc(v)+'</b></div>' : ''; };
     recompsHTML +=
-      '<div style="border:1px solid var(--b2);border-radius:10px;overflow:hidden;margin-top:10px'+(ehR?';border-left:3px solid #f97316':'')+'">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);cursor:pointer;user-select:none" onclick="var b=document.getElementById(\'' + bodyId + '\');b.style.display=b.style.display===\'none\'?\'grid\':\'none\'">' +
-      '<div style="display:flex;align-items:center;gap:10px">' +
-      '<span style="font-size:13px;font-weight:800;color:var(--nh)">Recomp '+def.n+'</span>' +
-      (tipo?'<span style="font-size:12.5px;color:var(--t3)">'+tipo.substring(0,30)+'</span>':'') +
-      (ehR?'<span style="font-size:11px;background:rgba(249,115,22,.15);color:#fb923c;padding:2px 6px;border-radius:4px;font-weight:700">\ud83d\udd04 SIM</span>':'') +
-      '</div><div style="display:flex;align-items:center;gap:8px">' +
-      (stR?'<span style="font-size:12.5px;font-weight:700;color:'+corSt+';background:'+corSt+'22;padding:2px 8px;border-radius:10px">'+stR+'</span>':'') +
-      (vencR?'<span style="font-size:12.5px;color:var(--t2)">Vence: <b style="color:var(--t1)">'+vencR+'</b></span>':'') +
-      '</div></div>' +
-      '<div id="'+bodyId+'" style="display:none;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0;padding:12px 14px;background:var(--bg)">' +
-      (sim?'<div class="aditivo-field"><div class="aditivo-field-lbl">Recomp.?</div><div class="aditivo-field-val">'+sim+'</div></div>':'') +
-      (tipo?'<div class="aditivo-field"><div class="aditivo-field-lbl">Tipo</div><div class="aditivo-field-val">'+tipo+'</div></div>':'') +
-      (stR?'<div class="aditivo-field"><div class="aditivo-field-lbl">Status</div><div class="aditivo-field-val" style="color:'+corSt+'">'+stR+'</div></div>':'') +
-      (ndv?'<div class="aditivo-field"><div class="aditivo-field-lbl">Nova Data Venc.</div><div class="aditivo-field-val">'+ndv+'</div></div>':'') +
-      (vigM?'<div class="aditivo-field"><div class="aditivo-field-lbl">Vig\xeancia (m)</div><div class="aditivo-field-val">'+vigM+'</div></div>':'') +
-      (vencR?'<div class="aditivo-field"><div class="aditivo-field-lbl">Venc. Recomp.</div><div class="aditivo-field-val" style="color:#f97316;font-weight:700">'+vencR+'</div></div>':'') +
-      (valF?'<div class="aditivo-field"><div class="aditivo-field-lbl">Valor Final</div><div class="aditivo-field-val" style="color:var(--g1);font-weight:700">'+valF+'</div></div>':'') +
-      '</div></div>';
+      '<div class="nx-rc">' +
+        '<button type="button" class="nx-rc-cab" onclick="var b=document.getElementById(\''+bodyId+'\');b.hidden=!b.hidden;this.classList.toggle(\'on\',!b.hidden)">' +
+          '<span class="nx-rc-n">'+(i+1)+'</span>' +
+          '<span class="nx-rc-t">'+(tipo ? pEsc(tipo) : 'Recomposição '+(i+1))+(sim.toUpperCase()==='SIM' ? '<small>recomposição prevista</small>' : '')+'</span>' +
+          (stR ? '<span class="badge '+cls+'">'+pEsc(stR)+'</span>' : '') +
+          (vencR ? '<span class="nx-rc-v">vence <b>'+pEsc(vencR)+'</b></span>' : '') +
+          '<svg class="nx-rc-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>' +
+        '</button>' +
+        '<div class="nx-dados nx-rc-corpo" id="'+bodyId+'" hidden>' +
+          dado('Recomposição', sim) + dado('Tipo', tipo) + dado('Status', stR) + dado('Nova data de vencimento', ndv) +
+          dado('Vigência (meses)', vigM) + dado('Vencimento', vencR) + dado('Valor final', valF) +
+        '</div>' +
+      '</div>';
   });
 
   const linkPasta = arr[IDX.LINK]||arr[21]||'';
   const obs = arr[IDX.OBS]||'';
   const ultimaEdicao = entry._portalUltimaEdicao || '';
+  const temAditivo = vencEditavel!==String(arr[IDX.VENCIMENTO]||'');
+  const vig = arr[IDX.VIGENCIA] ? pEsc(arr[IDX.VIGENCIA])+(/m[eê]s/i.test(String(arr[IDX.VIGENCIA]))?'':' meses') : '';
+  const dadoG = function(r, v){ return v ? '<div class="nx-dado"><span>'+r+'</span><b>'+v+'</b></div>' : ''; };
+  const sitTxt = (typeof rpSituacao === 'function') ? rpSituacao(arr) : '';
+  const ICO_PASTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+  const ICO_LAPIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
 
-  /* Daqui para baixo é exatamente o card que já existia. Ele passa a
-     ser o conteúdo da aba "Visão Geral" — mesmos campos, mesmo
-     formulário, mesmo salvarAlteracoes. As abas entraram para caber
-     faturamento e notificações sem transformar o card num rolo. */
-  const geralHTML = vencAlert + recompBanner +
-    '<div class="ccard-meta">' +
-    (arr[IDX.LOCAL]?'<div class="cmeta wide"><span class="cmeta-lbl">Local</span><span class="cmeta-val">'+arr[IDX.LOCAL]+'</span></div>':'') +
-    (arr[IDX.MUNICIPIO]?'<div class="cmeta"><span class="cmeta-lbl">Munic\xedpio</span><span class="cmeta-val">'+arr[IDX.MUNICIPIO]+'</span></div>':'') +
-    (arr[IDX.VALOR]?'<div class="cmeta"><span class="cmeta-lbl">Valor</span><span class="cmeta-val hl">'+fmtValPortal(arr[IDX.VALOR])+'</span></div>':'') +
-    (arr[IDX.CONTRATO]?'<div class="cmeta"><span class="cmeta-lbl">Contrato</span><span class="cmeta-val">'+arr[IDX.CONTRATO]+'</span></div>':'') +
-    (arr[IDX.VIGENCIA]?'<div class="cmeta"><span class="cmeta-lbl">Vig\xeancia</span><span class="cmeta-val">'+pEsc(arr[IDX.VIGENCIA])+(/m[eê]s/i.test(String(arr[IDX.VIGENCIA]))?'':' meses')+'</span></div>':'') +
-    (arr[IDX.DT_ASSINATURA]?'<div class="cmeta"><span class="cmeta-lbl">Dt. Assinatura</span><span class="cmeta-val">'+arr[IDX.DT_ASSINATURA]+'</span></div>':'') +
-    (venc?'<div class="cmeta"><span class="cmeta-lbl">Vencimento</span><span class="cmeta-val">'+venc+'</span></div>':'') +
-    (hasRecomp?'<div class="cmeta"><span class="cmeta-lbl" style="color:#f97316">Recomposi\xe7\xe3o</span><span class="cmeta-val" style="color:#fb923c;font-weight:700">Sim</span></div>':'') +
+  /* ⚠️ VISÃO GERAL REDESENHADA — 05/12/2026. Pedido: "os cards estão muito
+     poluídos… pode mudar toda a funcionalidade, os botões, os campos".
+     Duas colunas (dados | objeto), recomposições em linhas, e o
+     formulário só aparece quando a NH clica em "Editar contrato". Os ids
+     do formulário são os mesmos: salvarAlteracoes continua igual. */
+  const geralHTML =
+    '<div class="nx-grade2">' +
+      '<section class="nx-bloco"><h4>Dados do contrato</h4><div class="nx-dados">' +
+        dadoG('Órgão', pEsc(arr[IDX.LOCAL]||'')) +
+        dadoG('Município', pEsc(arr[IDX.MUNICIPIO]||'')) +
+        dadoG('Nº do contrato', pEsc(arr[IDX.CONTRATO]||'')) +
+        dadoG('Valor', arr[IDX.VALOR] ? fmtValPortal(arr[IDX.VALOR]) : '') +
+        dadoG('Assinatura', pEsc(arr[IDX.DT_ASSINATURA]||'')) +
+        dadoG('Vigência', vig) +
+        dadoG('Vencimento'+(temAditivo ? ' <em>aditivo '+nAditivo+'º</em>' : ''), pEsc(venc)) +
+        (temAditivo && arr[IDX.VENCIMENTO] ? dadoG('Vencimento original', pEsc(arr[IDX.VENCIMENTO])) : '') +
+        dadoG('Situação', pEsc(sitTxt||'')) +
+        dadoG('Próxima ação', pEsc(arr[IDX.PROX_ACAO]||'')) +
+        (hasRecomp ? dadoG('Recomposição', 'Prevista') : '') +
+      '</div></section>' +
+      '<section class="nx-bloco"><h4>Objeto</h4>' +
+        (arr[IDX.OBJETO] ? '<p class="nx-texto">'+pEsc(arr[IDX.OBJETO])+'</p>' : '<p class="nx-texto nx-mudo">Objeto não informado.</p>') +
+        (obs ? '<h4 class="nx-h4-2">Observações</h4><p class="nx-texto">'+pEsc(obs)+'</p>' : '') +
+      '</section>' +
     '</div>' +
-    (arr[IDX.OBJETO]?'<p style="font-size:13px;color:var(--t2);line-height:1.7;margin-bottom:14px">'+pEsc(arr[IDX.OBJETO])+'</p>':'') +
-    (linkPasta?'<a href="'+linkPasta+'" target="_blank" class="link-pasta">\ud83d\udcc1 Abrir Pasta do Contrato <span style="opacity:.6">\u2197</span></a>':'') +
-    (recompsHTML?'<div class="aditivos-wrap"><div style="font-size:12.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Recomposi\xe7\xf5es / Aditivos</div>'+recompsHTML+'</div>':'') +
-    /* 02/12/2026: o formulário de alteração é só da equipe NH; a empresa vê aviso. */
-    (isAdmin ? '<div class="edit-section">' +
-    '<div class="edit-section-title">\u270f\ufe0f Atualizar Contrato</div>' +
-    (vencEditavel!==String(arr[IDX.VENCIMENTO]||'')
-      ? '<div class="edit-hint">Este contrato possui aditivo. O campo abaixo altera o <strong>vencimento vigente</strong> (aditivo '+nAditivo+'\xba). O vencimento original ('+(arr[IDX.VENCIMENTO]||'\u2014')+') n\xe3o \xe9 modificado.</div>'
-      : '') +
-    '<div class="edit-grid">' +
-    '<div class="edit-field"><label>Status do Contrato</label>' +
-    '<select id="edit-status-'+id+'" onchange="marcarAlterado(\''+id+'\')">'+
-    '<option value="">\u2014 manter atual \u2014</option>'+
-    OPCOES_STATUS.map(function(o){return '<option value="'+o+'"'+(String(arr[IDX.STATUS]||'').toUpperCase()===o?' selected':'')+'>'+o.charAt(0)+o.slice(1).toLowerCase()+'</option>';}).join('')+
-    '</select></div>' +
-    '<div class="edit-field"><label>Situa\xe7\xe3o</label>' +
-    '<select id="edit-sit-'+id+'" onchange="marcarAlterado(\''+id+'\');edSituacaoLink(\''+id+'\',this.value)">'+
-    '<option value="">\u2014 autom\xe1tico \u2014</option>'+
-    OPCOES_SITUACAO.map(function(o){return '<option value="'+o+'"'+(String(arr[IDX.SITUACAO]||'')===o?' selected':'')+'>'+o+'</option>';}).join('')+
-    '</select></div>' +
-    '<div class="edit-field"><label>Pr\xf3xima A\xe7\xe3o</label>' +
-    '<select id="edit-pa-'+id+'" onchange="marcarAlterado(\''+id+'\')">'+
-    '<option value="">\u2014 n\xe3o definida \u2014</option>'+
-    OPCOES_PROXACAO.map(function(o){return '<option value="'+o+'"'+(String(arr[IDX.PROX_ACAO]||'')===o?' selected':'')+'>'+o+'</option>';}).join('')+
-    '</select></div>' +
-    '<div class="edit-field"><label>Vencimento Vigente</label>'+
-    '<input type="text" id="edit-venc-'+id+'" placeholder="DD/MM/AAAA" value="'+pEsc(vencEditavel)+'" onchange="marcarAlterado(\''+id+'\')"></div>' +
+    (recompsHTML ? '<section class="nx-bloco"><h4>Recomposições e aditivos</h4><div class="nx-rcs">'+recompsHTML+'</div></section>' : '') +
+    '<div class="nx-acoes">' +
+      (linkPasta ? '<a href="'+linkPasta+'" target="_blank" rel="noopener" class="nx-bt nx-bt-sec">'+ICO_PASTA+'Abrir pasta do contrato</a>' : '') +
+      (isAdmin
+        ? '<button type="button" class="nx-bt nx-bt-pri" onclick="nxEditar(\''+id+'\')">'+ICO_LAPIS+'Editar contrato</button>'
+        : '<span class="nx-trava"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Datas, situação e valores são mantidos pela equipe NH. Viu algo diferente? Fale com a NH.</span>') +
+      (ultimaEdicao ? '<span class="nx-ultima" id="'+(isAdmin?'nx-ult-':'last-edit-')+id+'">Atualizado: '+pEsc(ultimaEdicao)+'</span>' : '') +
     '</div>' +
-    '<div class="edit-field" style="margin-bottom:12px"><label>Observa\xe7\xf5es</label>'+
-    '<textarea class="obs-area" id="edit-obs-'+id+'" placeholder="Adicione observa\xe7\xf5es sobre este contrato..." oninput="marcarAlterado(\''+id+'\')">'+pEsc(obs)+'</textarea></div>' +
-    '<div class="edit-field" style="margin-bottom:12px"><label>Respons\xe1vel pela altera\xe7\xe3o <span style="color:#ef4444">*</span></label>'+
-    '<input type="text" id="edit-autor-'+id+'" placeholder="Seu nome completo" value="'+pEsc(localStorage.getItem('nh_portal_autor')||'')+'" oninput="marcarAlterado(\''+id+'\')"></div>' +
-    '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'+
-    '<button class="save-btn" id="save-btn-'+id+'" onclick="salvarAlteracoes(\''+id+'\')">\ud83d\udcbe Salvar Altera\xe7\xf5es</button>'+
-    '<div class="last-edit" id="last-edit-'+id+'">'+(ultimaEdicao?'\u270e \xdaltima edi\xe7\xe3o: '+ultimaEdicao:'')+'</div>'+
-    '</div>' +
-    '</div>' : '<div class="edit-section so-leitura" style="display:flex;gap:12px;align-items:flex-start"><span style="font-size:18px;line-height:1">🔒</span><div><div style="font-weight:700;color:var(--t1);margin-bottom:3px">Atualizado pela equipe NH</div><div style="font-size:13px;color:var(--t2);line-height:1.6">Datas, situação, vencimento e valores deste contrato são mantidos pela NH. Viu algo diferente do que está no órgão? Fale com a NH. Notas fiscais, notificações e pedidos continuam nas abas acima.</div>'+(ultimaEdicao?'<div class="last-edit" style="margin-top:6px">✎ Última atualização: '+ultimaEdicao+'</div>':'')+'</div></div>');
+    (isAdmin ? '<div class="edit-section nx-form" id="nx-form-'+id+'" hidden>' +
+      '<div class="nx-form-cab"><h4>Editar contrato</h4><span>Só a equipe NH vê este formulário.</span></div>' +
+      (temAditivo
+        ? '<div class="edit-hint">Este contrato tem aditivo: o vencimento abaixo é o <strong>vigente</strong> (aditivo '+nAditivo+'º). O original ('+(arr[IDX.VENCIMENTO]||'—')+') não muda.</div>'
+        : '') +
+      '<div class="edit-grid">' +
+        '<div class="edit-field"><label>Status do contrato</label>' +
+        '<select id="edit-status-'+id+'" onchange="marcarAlterado(\''+id+'\')">'+
+        '<option value="">— manter atual —</option>'+
+        OPCOES_STATUS.map(function(o){return '<option value="'+o+'"'+(String(arr[IDX.STATUS]||'').toUpperCase()===o?' selected':'')+'>'+o.charAt(0)+o.slice(1).toLowerCase()+'</option>';}).join('')+
+        '</select></div>' +
+        '<div class="edit-field"><label>Situação</label>' +
+        '<select id="edit-sit-'+id+'" onchange="marcarAlterado(\''+id+'\');edSituacaoLink(\''+id+'\',this.value)">'+
+        '<option value="">— automático —</option>'+
+        OPCOES_SITUACAO.map(function(o){return '<option value="'+o+'"'+(String(arr[IDX.SITUACAO]||'')===o?' selected':'')+'>'+o+'</option>';}).join('')+
+        '</select></div>' +
+        '<div class="edit-field"><label>Próxima ação</label>' +
+        '<select id="edit-pa-'+id+'" onchange="marcarAlterado(\''+id+'\')">'+
+        '<option value="">— não definida —</option>'+
+        OPCOES_PROXACAO.map(function(o){return '<option value="'+o+'"'+(String(arr[IDX.PROX_ACAO]||'')===o?' selected':'')+'>'+o+'</option>';}).join('')+
+        '</select></div>' +
+        '<div class="edit-field"><label>Vencimento vigente</label>'+
+        '<input type="text" id="edit-venc-'+id+'" placeholder="DD/MM/AAAA" value="'+pEsc(vencEditavel)+'" onchange="marcarAlterado(\''+id+'\')"></div>' +
+      '</div>' +
+      '<div class="edit-field"><label>Observações</label>'+
+      '<textarea class="obs-area" id="edit-obs-'+id+'" placeholder="Observações sobre este contrato..." oninput="marcarAlterado(\''+id+'\')">'+pEsc(obs)+'</textarea></div>' +
+      '<div class="edit-field"><label>Responsável pela alteração <span style="color:var(--r1)">*</span></label>'+
+      '<input type="text" id="edit-autor-'+id+'" placeholder="Seu nome completo" value="'+pEsc(localStorage.getItem('nh_portal_autor')||'')+'" oninput="marcarAlterado(\''+id+'\')"></div>' +
+      '<div class="nx-form-pe">'+
+        '<div class="last-edit" id="last-edit-'+id+'">'+(ultimaEdicao?'✎ Última edição: '+pEsc(ultimaEdicao):'')+'</div>'+
+        '<button type="button" class="nx-bt nx-bt-sec" onclick="nxEditar(\''+id+'\')">Cancelar</button>'+
+        '<button class="save-btn nx-bt nx-bt-pri" id="save-btn-'+id+'" onclick="salvarAlteracoes(\''+id+'\')">Salvar alterações</button>'+
+      '</div>' +
+    '</div>' : '');
 
   /* O histórico sai daqui e vira aba própria — era a última coisa de
      um card que já estava comprido demais. */
@@ -8306,7 +8346,7 @@ function toggleCard(id){
 
 function marcarAlterado(id){
   const btn = document.getElementById('save-btn-'+id);
-  if(btn) btn.style.background = '#22c55e';
+  if(btn){ btn.style.background = '#22c55e'; btn.classList.add('nx-alterado'); }
 }
 
 /* Mesma sugestão Situação -> Próxima Ação, agora também no campo
@@ -10248,7 +10288,6 @@ html body #portal #portal-total-val{color:var(--nx-t1)!important}
     background:transparent!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important;font-size:13px!important}
   html body #portal.nx-lateral > .topbar .topbar-tema::after{content:"  Tema claro / escuro";font-size:13px}
   html body #portal.nx-lateral .content{padding:26px 30px 40px!important;max-width:1480px}
-  html body #portal.nx-lateral .ccard.vd-janela{left:auto!important}
 }
 
 /* ── Painel "Ver números da carteira" e resumo numa linha ──────────── */
@@ -10292,6 +10331,121 @@ html body.light-theme .vd-jp-fundo{background:rgba(15,23,42,.25)}
   html body #portal .tb-aba.on{color:var(--nx-t1)!important}
   html body #portal .tb-aba.on::after{background:var(--nx-az2)!important}
   html body .ccard.vd-janela:not(#vd-x){left:8px!important;right:8px!important;top:8px!important;bottom:8px!important}
+}
+
+/* ═══ CONTRATO ABERTO — miolo novo (05/12/2026) ═══════════════════════ */
+html body #portal .ccard-body{padding:18px 22px 26px!important}
+/* Quatro quadros */
+.nx-topo{display:block!important;background:none!important;border:0!important;padding:0!important;margin:0 0 18px!important}
+.nx-quadros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.nx-quadro{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:16px;min-width:0;
+  background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));border:1px solid var(--nx-linha);box-shadow:inset 0 1px 0 var(--nx-luz)}
+.nx-q-rot{font:500 12.5px 'Inter',sans-serif;color:var(--nx-t2)}
+.nx-q-val{font:300 24px/1.15 'Outfit',sans-serif!important;letter-spacing:-.02em;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-q-sub{font:400 12px 'Inter',sans-serif;color:var(--nx-t3);line-height:1.45}
+html body:not(.light-theme) .nx-q-destaque{background:linear-gradient(160deg,rgba(37,99,235,.42),rgba(14,165,233,.14) 75%);border-color:rgba(96,165,250,.35)}
+html body.light-theme .nx-q-destaque{background:linear-gradient(160deg,#2563eb,#0ea5e9);border-color:transparent}
+html body.light-theme .nx-q-destaque *{color:#fff!important}
+.nx-barra{position:relative;height:6px;border-radius:999px;background:rgba(148,163,184,.14);margin:4px 0 2px}
+.nx-barra i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;min-width:4px}
+.nx-barra u{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:var(--nx-t2);text-decoration:none}
+.nx-az{background:var(--nx-az2)} .nx-vd{background:var(--nx-vd)} .nx-am{background:var(--nx-am)} .nx-vm{background:var(--nx-vm)} .nx-cz{background:var(--nx-cz)}
+.nx-tx-vm{color:var(--nx-vm)}
+/* Pede atenção (como "Why it happened / If nothing changes") */
+.nx-atencao{margin-top:12px;padding:14px 18px;border-radius:16px;border:1px solid var(--nx-linha);background:var(--s2)}
+.nx-atencao-tit{font:600 12px 'Inter',sans-serif;color:var(--nx-t3);margin-bottom:8px}
+.nx-atencao ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 22px}
+.nx-atencao li{display:flex;gap:10px;align-items:flex-start}
+.nx-atencao li b{display:block;font:600 13.5px 'Inter',sans-serif;color:var(--nx-t1)}
+.nx-atencao li span{display:block;font:400 12.5px/1.5 'Inter',sans-serif;color:var(--nx-t2)}
+.nx-pt{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;box-shadow:0 0 0 3px rgba(148,163,184,.12)}
+
+/* Abas como controle segmentado (como "Text message | Phone call") */
+html body #portal .exec-abas{display:flex!important;flex-wrap:nowrap!important;gap:2px!important;padding:4px!important;margin:0 0 18px!important;border-radius:14px!important;
+  background:var(--s2)!important;border:1px solid var(--nx-linha)!important;overflow-x:auto;scrollbar-width:none}
+html body #portal .exec-abas::-webkit-scrollbar{display:none}
+html body #portal .exec-aba{flex:1 0 auto;display:inline-flex!important;align-items:center;justify-content:center;gap:7px;padding:8px 14px!important;border-radius:10px!important;border:0!important;
+  background:transparent!important;color:var(--nx-t2)!important;font:500 13px 'Inter',sans-serif!important;cursor:pointer;white-space:nowrap;box-shadow:none!important}
+html body #portal .exec-aba::after{display:none!important}
+html body #portal .exec-aba:hover{color:var(--nx-t1)!important}
+html body #portal .exec-aba.on{background:var(--nx-solido)!important;color:var(--nx-t1)!important;box-shadow:0 1px 0 var(--nx-luz),0 4px 14px rgba(0,0,0,.25)!important}
+html body #portal .exec-aba-selo{min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-grid;place-items:center;font:600 11px 'Inter',sans-serif;background:var(--nx-azf)!important;color:var(--nx-az2)!important}
+
+/* Visão geral: duas colunas, lista de dados, objeto */
+.nx-grade2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.nx-bloco{padding:18px 20px;border-radius:16px;border:1px solid var(--nx-linha);background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));margin-bottom:14px;min-width:0}
+.nx-grade2 .nx-bloco{margin-bottom:0}
+.nx-bloco h4{margin:0 0 10px;font:500 15px 'Outfit',sans-serif!important;color:var(--nx-t1)}
+.nx-bloco .nx-h4-2{margin-top:18px}
+.nx-dados{display:flex;flex-direction:column}
+.nx-dado{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--nx-linha)}
+.nx-dado:last-child{border-bottom:0}
+.nx-dado span{font:400 13px 'Inter',sans-serif;color:var(--nx-t3);flex-shrink:0}
+.nx-dado span em{font-style:normal;font-size:11.5px;color:var(--nx-az2);margin-left:4px}
+.nx-dado b{font:500 13.5px 'Inter',sans-serif;color:var(--nx-t1);text-align:right;min-width:0;overflow-wrap:anywhere}
+.nx-texto{margin:0;font:400 13.5px/1.7 'Inter',sans-serif;color:var(--nx-t2);white-space:pre-line}
+.nx-mudo{color:var(--nx-t3)}
+/* Recomposições */
+.nx-rcs{display:flex;flex-direction:column;gap:8px}
+.nx-rc{border:1px solid var(--nx-linha);border-radius:12px;overflow:hidden}
+.nx-rc-cab{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer}
+.nx-rc-cab:hover{background:var(--s2)}
+.nx-rc-n{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--nx-azf);color:var(--nx-az2);font:600 12px 'Inter',sans-serif;flex-shrink:0}
+.nx-rc-t{flex:1;min-width:0;font:500 13.5px 'Inter',sans-serif;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-rc-t small{margin-left:8px;font-size:12px;color:var(--nx-lj)}
+.nx-rc-v{font:400 12.5px 'Inter',sans-serif;color:var(--nx-t3);white-space:nowrap}
+.nx-rc-v b{color:var(--nx-t1);font-weight:500}
+.nx-rc-s{width:16px;height:16px;color:var(--nx-t3);transition:transform .25s;flex-shrink:0}
+.nx-rc-cab.on .nx-rc-s{transform:rotate(180deg)}
+.nx-rc-corpo{padding:4px 16px 10px 50px;border-top:1px solid var(--nx-linha)}
+/* Ações e botões */
+.nx-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
+.nx-bt{display:inline-flex!important;align-items:center;gap:8px;padding:10px 18px!important;border-radius:999px!important;font:600 13.5px 'Inter',sans-serif!important;cursor:pointer;text-decoration:none!important;
+  transition:filter .15s,background-color .15s;border:1px solid transparent!important;width:auto!important}
+.nx-bt svg{width:16px;height:16px}
+.nx-bt-pri{background:linear-gradient(180deg,#4f8dfd,#2563eb)!important;color:#fff!important;box-shadow:0 6px 18px rgba(37,99,235,.3)!important}
+.nx-bt-pri:hover{filter:brightness(1.08)}
+.nx-bt-pri.nx-alterado{background:linear-gradient(180deg,#34d399,#0d9488)!important;box-shadow:0 6px 18px rgba(13,148,136,.3)!important}
+.nx-bt-sec{background:transparent!important;color:var(--nx-t1)!important;border-color:var(--nx-linha2)!important}
+.nx-bt-sec:hover{background:var(--s2)!important}
+.nx-trava{display:inline-flex;align-items:center;gap:8px;font:400 12.5px 'Inter',sans-serif;color:var(--nx-t3)}
+.nx-trava svg{width:15px;height:15px;flex-shrink:0}
+.nx-ultima{margin-left:auto;font:400 12px 'Inter',sans-serif;color:var(--nx-t3)}
+/* Formulário de edição (só NH) */
+html body #portal .nx-form{margin-top:16px!important;padding:20px!important;border-radius:16px!important;border:1px solid rgba(96,165,250,.3)!important;background:var(--nx-azf)!important}
+html body #portal .nx-form[hidden]{display:none!important}
+.nx-form-cab{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.nx-form-cab h4{margin:0;font:500 16px 'Outfit',sans-serif!important;color:var(--nx-t1)}
+.nx-form-cab span{font:400 12px 'Inter',sans-serif;color:var(--nx-t3)}
+html body #portal .nx-form .edit-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px 14px!important;margin-bottom:12px!important}
+html body #portal .nx-form .edit-field{margin-bottom:12px}
+html body #portal .nx-form .edit-field label{display:block;margin-bottom:6px;font:500 12.5px 'Inter',sans-serif!important;color:var(--nx-t2)!important;text-transform:none!important;letter-spacing:0!important}
+html body #portal :is(.nx-form,.exec-painel) :is(select,input[type=text],input[type=date],input[type=number],textarea){width:100%;box-sizing:border-box;padding:10px 12px!important;border-radius:11px!important;
+  background:var(--nx-solido)!important;border:1px solid var(--nx-linha2)!important;color:var(--nx-t1)!important;font:400 13.5px 'Inter',sans-serif!important;outline:none}
+html body #portal :is(.nx-form,.exec-painel) :is(select,input,textarea):focus{border-color:var(--nx-az2)!important;box-shadow:0 0 0 3px var(--nx-azf)!important}
+html body #portal .nx-form textarea{min-height:84px;resize:vertical}
+html body #portal .nx-form .edit-hint{margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--s2);border:1px solid var(--nx-linha);color:var(--nx-t2);font-size:12.5px}
+.nx-form-pe{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.nx-form-pe .last-edit{margin-right:auto;font-size:12px;color:var(--nx-t3)}
+
+/* Outras abas (Faturamento, Notificações, Atestados, Recomposição, Cobrança, Histórico) */
+html body #portal .exec-topo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:0!important;background:none!important;border:0!important}
+html body #portal .exec-btn-novo{background:linear-gradient(180deg,#4f8dfd,#2563eb)!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:9px 16px!important;font:600 13px 'Inter',sans-serif!important;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.28)}
+html body #portal .exec-topo-resumo{display:flex;gap:22px;flex-wrap:wrap;margin-left:auto;font:400 12.5px 'Inter',sans-serif;color:var(--nx-t3)}
+html body #portal .exec-topo-resumo b{display:block;font:300 18px 'Outfit',sans-serif!important;color:var(--nx-t1)}
+html body #portal .exec-tabela-wrap{border:1px solid var(--nx-linha);border-radius:14px;overflow:auto}
+html body #portal .exec-tabela{width:100%;border-collapse:collapse;font:400 13px 'Inter',sans-serif}
+html body #portal .exec-tabela th{text-align:left;padding:10px 12px;font:500 12px 'Inter',sans-serif!important;color:var(--nx-t3)!important;background:var(--s2)!important;border-bottom:1px solid var(--nx-linha)!important;text-transform:none!important;letter-spacing:0!important}
+html body #portal .exec-tabela td{padding:11px 12px;border-bottom:1px solid var(--nx-linha)!important;color:var(--nx-t1)}
+html body #portal .exec-tabela tr:last-child td{border-bottom:0!important}
+html body #portal .exec-tabela tbody tr:hover td{background:rgba(148,163,184,.05)}
+html body #portal .exec-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font:500 11.5px 'Inter',sans-serif;background:var(--s2)!important;border:1px solid var(--nx-linha)}
+html body #portal .exec-acoes button,html body #portal .exec-acoes a{background:transparent!important;border:1px solid var(--nx-linha)!important;border-radius:8px!important;padding:4px 7px!important;cursor:pointer}
+html body #portal .exec-vazio{padding:34px 20px;text-align:center;border:1px dashed var(--nx-linha2);border-radius:16px;color:var(--nx-t2);font:400 13.5px/1.6 'Inter',sans-serif;background:transparent!important}
+@media (max-width:860px){
+  .nx-quadros{grid-template-columns:1fr 1fr}
+  .nx-grade2{grid-template-columns:1fr}
+  html body #portal .nx-form .edit-grid{grid-template-columns:1fr!important}
 }
 
 </style>
