@@ -6461,7 +6461,8 @@ function execFaixaSaude(id, arr){
       (marca > 0 && marca < 100 ? '<u style="left:'+marca.toFixed(1)+'%" title="Esperado pelo tempo de vigência: '+marca.toFixed(0)+'%"></u>' : '') + '</div>';
   };
   var quadro = function(rot, val, sub, extra, tom){
-    return '<div class="nx-quadro'+(tom?' nx-q-'+tom:'')+'"><span class="nx-q-rot">'+rot+'</span><b class="nx-q-val">'+val+'</b>' +
+    var _lg = String(val).replace(/<[^>]+>/g,'').length > 12 ? ' nx-longo' : '';
+    return '<div class="nx-quadro'+(tom?' nx-q-'+tom:'')+'"><span class="nx-q-rot">'+rot+'</span><b class="nx-q-val'+_lg+'" title="'+String(val).replace(/<[^>]+>/g,'')+'">'+val+'</b>' +
       (extra||'') + (sub ? '<span class="nx-q-sub">'+sub+'</span>' : '') + '</div>';
   };
 
@@ -10520,6 +10521,10 @@ html body #portal .emp-selo::before{width:7px!important;height:7px!important;bor
 html body #portal .pg-kpi::after{content:""!important;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b1c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E") center/14px no-repeat!important}
 html body #portal .pg-kpi:first-child::after{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1222' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E") center/14px no-repeat!important}
+/* valor longo (R$ 1.000.000,00) cabe inteiro; seta do card some no painel; resumo sem cor */
+.nx-q-val.nx-longo{font-size:19px!important;white-space:normal;overflow:visible}
+html body #portal .ccard.vd-janela .ccard-arrow{display:none!important}
+html body #portal .exec-topo-resumo b{color:var(--nx-t1)!important}
 
 </style>
 </body>
