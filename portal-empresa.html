@@ -7740,119 +7740,7 @@ function gerarHTMLImpressao(entries, opts){
     @media print{@page{margin:0;size:A4 '+(opts&&opts.orientacao==='paisagem'?'landscape':'portrait')+'}.rodape{position:fixed;bottom:0}}
     .venc-alert{background:#fee2e2;border-radius:4px;padding:4px 8px;font-size:9px;color:#991b1b;margin-top:6px;display:inline-block}
     .venc-prox{background:#fef9c3;color:#854d0e}
-  </style><style id="vidro-portal">
-/* ═══ PORTAL DE CONTRATOS — visual limpo (vidro, preto fosco + laranja) — 02/12/2026 ═══
-   Pedido: "muito poluído, uma chuva de informação e cores; diminuir sem tirar".
-   Regras: números em branco; cor só no pontinho/texto curto; laranja só para
-   ação; fonte Geist; sem MAIÚSCULAS forçadas. Embutido no portal-empresa.html
-   por aplicar-vidro-oficial.js (fonte: este arquivo + vidro-portal.js). */
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap');
-
-html body:not(.light-theme){
-  --bg:#0b0b0c; --s1:rgba(18,18,20,.55); --s2:rgba(255,255,255,.04); --s3:rgba(255,255,255,.07);
-  --b1:rgba(255,255,255,.09); --b2:rgba(255,255,255,.15);
-  --nh:#f97316; --nha:rgba(249,115,22,.12);
-  --t1:#f4f4f5; --t2:#b4b4bb; --t3:#8b8b94;
-  --b_:#d4d4d8;
-  --vd-borda:rgba(255,255,255,.12); --vd-luz:rgba(255,255,255,.28);
-  --vd-blur:blur(20px) saturate(170%);
-  --vd-mola:cubic-bezier(.34,1.56,.64,1); --vd-suave:cubic-bezier(.22,1,.36,1);
-  background:#0b0b0c!important;
-}
-html body *:not(#vd-x){font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif!important}
-html body *:not(input):not(textarea){text-transform:none!important}
-html body:not(.light-theme)::before{content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
-  background:radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.32) 0,transparent 70%),radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.22) 0,transparent 70%),#0b0b0c}
-html body:not(.light-theme)::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('fundo-nh.svg?v=5') center/cover no-repeat;opacity:.75}
-
-/* Placas de vidro, sem brilhos coloridos nos cantos */
-html body:not(.light-theme) :is(.pg-kpi,.pg-card,.ccard,.kpi-card,.stat,.kp-quadro > *,.topbar){
-  background:linear-gradient(135deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.03) 30%,rgba(255,255,255,.015) 60%,rgba(255,255,255,.04) 100%),rgba(18,18,20,.5)!important;
-  -webkit-backdrop-filter:var(--vd-blur);backdrop-filter:var(--vd-blur);
-  border:1px solid var(--vd-borda)!important;box-shadow:inset 0 1px 0 var(--vd-luz),0 14px 40px rgba(0,0,0,.35)!important}
-html body:not(.light-theme) :is(.pg-kpi,.pg-card,.ccard,.kpi-card,.stat)::before,
-html body:not(.light-theme) :is(.pg-kpi,.pg-card,.kpi-card,.stat)::after{display:none!important}
-html body .pg-kpi,html body .pg-card,html body .kpi-card,html body .stat{border-radius:22px!important}
-html body .ccard{border-radius:20px!important}
-
-/* Números em branco; a cor só num fio fino à esquerda */
-html body:not(.light-theme) :is(.pg-kpi,.kpi-card,.stat,.kp-quadro) :is(b,strong,[class*="val"],[class*="num"],[class*="valor"]){color:#fff!important}
-html body:not(.light-theme) .pg-kpi{box-shadow:inset 3px 0 0 rgba(249,115,22,.65),inset 0 1px 0 var(--vd-luz),0 14px 40px rgba(0,0,0,.35)!important}
-/* ícones coloridos dos indicadores → neutros */
-html body:not(.light-theme) .pg-kpi :is(svg,[class*="ic"]){color:#fb923c!important}
-html body:not(.light-theme) .pg-kpi [class*="ic"]{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.1)!important}
-
-/* Contrato na lista: situação vira etiqueta neutra com a cor só no texto */
-html body:not(.light-theme) .ccard{border-left:1px solid var(--vd-borda)!important;box-shadow:inset 3px 0 0 var(--stc,rgba(255,255,255,.2)),inset 0 1px 0 var(--vd-luz),0 10px 30px rgba(0,0,0,.3)!important}
-html body:not(.light-theme) .ccard [class*="badge"],html body:not(.light-theme) .ccard [class*="status-pill"],html body:not(.light-theme) .ccard [class*="st-pill"]{
-  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:999px!important}
-/* ícones de ação do card: neutros e discretos */
-html body:not(.light-theme) .ccard-header button[title]{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.1)!important;color:#a1a1aa!important;border-radius:999px!important}
-html body:not(.light-theme) .ccard-header button[title]:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
-
-/* Contrato fechado numa linha: resumo em uma linha e ícones no menu ⋯ */
-html body .ccard:not(.vd-janela) .ccard-resumo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-wrap:nowrap!important}
-html body .ccard-header > div:first-child{min-width:0}
-.vd-mais{position:relative;display:inline-flex;flex-shrink:0}
-.vd-mais-bt{width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#d4d4d8;cursor:pointer;font:700 16px/1 'Geist',sans-serif;display:inline-grid;place-items:center}
-.vd-mais-bt:hover{background:rgba(255,255,255,.1);color:#fff}
-.vd-mais-menu{display:none;position:absolute;right:0;top:36px;z-index:60;min-width:210px;padding:6px;border-radius:16px;flex-direction:column;gap:2px;
-  background:rgba(20,20,23,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-.vd-mais.on .vd-mais-menu{display:flex}
-html body .vd-mais-menu > button{all:unset;display:flex!important;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;color:#e4e4e7!important;font:500 13px 'Geist',sans-serif!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important}
-html body .vd-mais-menu > button:hover{background:rgba(255,255,255,.08)!important}
-html body .vd-mais-menu > button[title^="Excluir"]{color:#f87171!important}
-html body.light-theme .vd-mais-bt{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.12);color:#3f3f46}
-html body.light-theme .vd-mais-menu{background:#fff;border-color:rgba(0,0,0,.1)}
-html body.light-theme .vd-mais-menu > button{color:#18181b!important}
-html body.light-theme .vd-mais-menu > button:hover{background:rgba(0,0,0,.05)!important}
-
-/* Botões em cápsula */
-html body :is(.save-btn,.gc-bt,.btn-p,button.pri){border-radius:999px!important}
-html body:not(.light-theme) #bt-novo-contrato{background:#f97316!important;border-color:#f97316!important;color:#111!important;border-radius:999px!important}
-
-/* ── Painel em duas camadas ─────────────────────────────────────────── */
-.vd-pn-mais{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:4px 0 16px;padding:12px;border-radius:999px;cursor:pointer;
-  border:1px dashed rgba(255,255,255,.16);background:rgba(255,255,255,.03);color:#d4d4d8;font:600 13.5px 'Geist',sans-serif;transition:background-color .2s}
-.vd-pn-mais:hover{background:rgba(255,255,255,.07);color:#fff}
-.vd-pn-mais svg{width:16px;height:16px;transition:transform .3s var(--vd-suave)}
-.vd-pn-mais.aberto svg{transform:rotate(180deg)}
-.vd-pn-oculto{display:none!important}
-
-/* ── Aba Contratos: resumo recolhido numa linha ────────────────────── */
-.vd-resumo-linha{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;padding:12px 18px;margin:0 0 14px;border-radius:999px;cursor:pointer;
-  background:rgba(18,18,20,.5);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font:500 13px 'Geist',sans-serif;color:#b4b4bb}
-.vd-resumo-linha b{color:#fff;font-weight:700}
-.vd-resumo-linha .vd-rl-acao{margin-left:auto;color:#fb923c;font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.vd-resumo-linha .vd-rl-acao svg{width:15px;height:15px;transition:transform .3s var(--vd-suave)}
-.vd-resumo-linha.aberto .vd-rl-acao svg{transform:rotate(180deg)}
-.vd-resumo-linha .vd-rl-alerta{color:#fbbf24}
-
-/* ── Contrato aberto: janela por cima do Portal ────────────────────── */
-html body .ccard.vd-janela:not(#vd-x){position:fixed!important;z-index:880!important;top:50%!important;left:max(24px,calc((100vw - 1240px) / 2))!important;
-  right:max(24px,calc((100vw - 1240px) / 2))!important;translate:0 -50%;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;margin:0!important;
-  border-radius:26px!important;animation:vdJanelaP .42s var(--vd-mola) both}
-html body:not(.light-theme) .ccard.vd-janela:not(#vd-x){background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 160px),rgba(15,15,17,.92)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 40px 120px rgba(0,0,0,.75)!important}
-html body.light-theme .ccard.vd-janela{background:#fff!important;box-shadow:0 30px 90px rgba(0,0,0,.25)!important}
-@keyframes vdJanelaP{from{opacity:0;transform:translateY(24px) scale(.975)}to{opacity:1;transform:none}}
-html body .ccard.vd-janela > .ccard-header{position:sticky;top:0;z-index:5;background:inherit;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.08)}
-html body:not(.light-theme) .ccard.vd-janela > .ccard-header{background:rgba(15,15,17,.92)!important}
-.vd-jp-fundo{position:fixed;inset:0;z-index:870;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:vdFadeP .3s both}
-@keyframes vdFadeP{from{opacity:0}}
-.vd-jp-lugar{height:64px;margin-bottom:10px;border-radius:20px;border:1px dashed rgba(249,115,22,.45);background:rgba(249,115,22,.05);display:flex;align-items:center;justify-content:center;
-  color:#fb923c;font:600 13px 'Geist',sans-serif;cursor:pointer}
-.vd-jp-x,.vd-jp-nav{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:999px;border:0;cursor:pointer;margin-left:4px;
-  background:rgba(255,255,255,.1);color:#fff;flex-shrink:0}
-.vd-jp-x:hover,.vd-jp-nav:hover{background:rgba(255,255,255,.18)}
-.vd-jp-x svg,.vd-jp-nav svg{width:15px;height:15px}
-html body.light-theme .vd-jp-x,html body.light-theme .vd-jp-nav{background:rgba(0,0,0,.07);color:#18181b}
-/* o menu ⋯ precisa sair da caixa do contrato */
-html body .ccard:not(.vd-janela){overflow:visible!important}
-
-</style>
-</head><body class="orient-${_orient}">
+  </style></head><body class="orient-${_orient}">
   <div class="cabecalho">
     <div><div class="cab-nome">${titulo}</div><div class="cab-sub">Portal NH Licitações — Relatório de Contratos</div></div>
     <div class="cab-data">Emitido em ${hoje}<br>${entries.length} contrato(s)</div>
@@ -10061,10 +9949,10 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
     var txt = function (rx) { var m = assin.match(rx); return m ? m[1] : ''; };
     var contratado = txt(/CONTRATADO\s*(R\$\s*[\d.,]+\s*[MmKk]?)/i), execucao = txt(/EM EXECU[ÇC][ÃA]O\s*(R\$\s*[\d.,]+\s*[MmKk]?)/i);
     var vencem = txt(/(\d+)\s*vencem em 90 dias/i), recomp = txt(/(\d+)\s*com recomposi/i);
-    var html = (contratado ? '<span>Contratado <b>' + contratado + '</b></span>' : '') +
-      (execucao ? '<span>Em execução <b>' + execucao + '</b></span>' : '') +
-      (vencem ? '<span class="vd-rl-alerta">Vencem em 90 dias <b>' + vencem + '</b></span>' : '') +
-      (recomp ? '<span>Com recomposição <b>' + recomp + '</b></span>' : '');
+    var html = (contratado ? '<span>Contratado<b>' + contratado + '</b></span>' : '') +
+      (execucao ? '<span>Em execução<b>' + execucao + '</b></span>' : '') +
+      (vencem ? '<span class="vd-rl-alerta">Vencem em 90 dias<b>' + vencem + '</b></span>' : '') +
+      (recomp ? '<span>Com recomposição<b>' + recomp + '</b></span>' : '');
     var aberto = ler('vd_resumo_ct', '0') === '1';
     if (!linha) {
       linha = document.createElement('div'); linha.className = 'vd-resumo-linha';
@@ -10091,7 +9979,7 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
     if (fecharTambem && abertoId(id) && typeof _tcOrig === 'function') _tcOrig(id);
   }
   function abrirJanela(id) {
-    var c = document.getElementById('ccard-' + id); if (!c || !c.parentNode || window.innerWidth < 900) return;
+    var c = document.getElementById('ccard-' + id); if (!c || !c.parentNode) return;
     var lugar = document.createElement('div'); lugar.className = 'vd-jp-lugar'; lugar.textContent = 'Aberto na janela';
     lugar.addEventListener('click', function () { limpar(true); });
     var fundo = document.createElement('div'); fundo.className = 'vd-jp-fundo'; fundo.addEventListener('click', function () { limpar(true); });
@@ -10143,7 +10031,35 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
     if (!j && document.querySelector('.vd-jp-fundo')) limpar(false);
   }
 
-  function rodada() { embrulhar(); painel(); resumo(); menuMais(); conferir(); }
+  /* ── Menu lateral no computador (como os modelos de 05/12/2026) ──── */
+  var ICO = {
+    painel: SV('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+    avisos: SV('<path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/>'),
+    contratos: SV('<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>'),
+    prazos: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+  };
+  var mqLat = window.matchMedia ? window.matchMedia('(min-width:1000px)') : null;
+  function lateral() {
+    var portal = document.getElementById('portal'), top = portal && portal.querySelector(':scope > .topbar'), abas = document.getElementById('topbar-abas');
+    if (!portal || !top || !abas) return;
+    abas.querySelectorAll('.tb-aba:not([data-nx-ic])').forEach(function (b) {
+      b.setAttribute('data-nx-ic', '1'); var k = b.getAttribute('data-aba');
+      if (ICO[k]) b.insertAdjacentHTML('afterbegin', ICO[k]);
+    });
+    var pz = abas.querySelector('.gc-bt-prazos:not([data-nx-ic])');
+    if (pz) { pz.setAttribute('data-nx-ic', '1'); pz.innerHTML = ICO.prazos + '<span>Prazos da lei</span>'; }
+    var largo = !mqLat || mqLat.matches;
+    portal.classList.toggle('nx-lateral', largo);
+    if (largo && abas.parentNode !== top) {
+      var emp = top.querySelector('.topbar-emp');
+      top.insertBefore(abas, emp ? emp.nextSibling : null);
+    } else if (!largo && abas.parentNode === top) {
+      top.parentNode.insertBefore(abas, top.nextSibling);
+    }
+  }
+  if (mqLat && mqLat.addEventListener) mqLat.addEventListener('change', lateral);
+
+  function rodada() { lateral(); embrulhar(); painel(); resumo(); menuMais(); conferir(); }
   function iniciar() {
     rodada();
     var pend = false;
@@ -10154,6 +10070,231 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
 })();
 
 </script>
+<style id="vidro-portal">
+/* ═══ PORTAL DE CONTRATOS — cara nova (05/12/2026) ═══════════════════════
+   Pedido: "muito carregado, poluído, nada profissional… aplica esses
+   modelos e sai da cara de Claude". Referências do cliente: painéis
+   azul-marinho com menu lateral, números finos, tabela limpa, etiqueta
+   de situação com pontinho e painel lateral para resolver as coisas.
+   Regras: fundo azul-marinho; destaque azul (ação) e verde-água (bom);
+   cor só no pontinho/etiqueta; números finos em branco; laranja só na
+   marca NH. Embutido no portal-empresa.html por aplicar-vidro-oficial.js. */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+html body{
+  --nx-bg:#060a13; --nx-painel:rgba(15,23,42,.62); --nx-painel2:rgba(30,41,59,.45); --nx-solido:#0b1222;
+  --nx-linha:rgba(148,163,184,.13); --nx-linha2:rgba(148,163,184,.22); --nx-luz:rgba(255,255,255,.05);
+  --nx-t1:#e7edf7; --nx-t2:#a3b1c6; --nx-t3:#6c7b93;
+  --nx-az:#3b82f6; --nx-az2:#60a5fa; --nx-azf:rgba(59,130,246,.14);
+  --nx-vd:#2dd4bf; --nx-am:#fbbf24; --nx-vm:#f87171; --nx-lj:#fb923c; --nx-cz:#94a3b8;
+  --nx-sombra:0 20px 50px rgba(0,0,0,.35);
+}
+html body.light-theme{
+  --nx-bg:#f3f6fb; --nx-painel:#ffffff; --nx-painel2:#f8fafc; --nx-solido:#ffffff;
+  --nx-linha:rgba(15,23,42,.08); --nx-linha2:rgba(15,23,42,.15); --nx-luz:rgba(255,255,255,0);
+  --nx-t1:#0f172a; --nx-t2:#475569; --nx-t3:#94a3b8;
+  --nx-az:#2563eb; --nx-az2:#2563eb; --nx-azf:rgba(37,99,235,.08);
+  --nx-vd:#0d9488; --nx-am:#b45309; --nx-vm:#dc2626; --nx-lj:#c2410c; --nx-cz:#64748b;
+  --nx-sombra:0 10px 30px rgba(15,23,42,.08);
+}
+/* As variáveis antigas do Portal passam a apontar para a paleta nova */
+html body:not(.light-theme){
+  --bg:var(--nx-bg); --s1:var(--nx-painel); --s2:rgba(148,163,184,.06); --s3:rgba(148,163,184,.1);
+  --b1:var(--nx-linha); --b2:var(--nx-linha2); --nh:var(--nx-az2); --nha:var(--nx-azf);
+  --t1:var(--nx-t1); --t2:var(--nx-t2); --t3:var(--nx-t3);
+  --g1:var(--nx-vd); --r1:var(--nx-vm); --y1:var(--nx-am); --b_:var(--nx-az2);
+  background:var(--nx-bg)!important;
+}
+html body.light-theme{--nh:var(--nx-az);--nha:var(--nx-azf);background:var(--nx-bg)!important}
+html body #portal *:not(svg):not(path):not(code):not(.nx-mono){font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+html body #portal *:not(input):not(textarea){text-transform:none!important;letter-spacing:normal}
+html body:not(.light-theme) #portal::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(55% 45% at 18% -8%,rgba(37,99,235,.26),transparent 62%),
+             radial-gradient(40% 40% at 105% 105%,rgba(14,165,233,.12),transparent 60%),var(--nx-bg)}
+
+/* ── Painéis: um tratamento só, sem brilho colorido ─────────────────── */
+html body #portal :is(.pg-card,.stat,.kpi-card,.kp-quadro,.pd-ficha,.av-card,.aviso-card){
+  background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel))!important;
+  border:1px solid var(--nx-linha)!important;border-radius:18px!important;
+  box-shadow:inset 0 1px 0 var(--nx-luz),var(--nx-sombra)!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html body #portal :is(.pg-card,.stat,.kpi-card,.pg-kpi,.ccard)::before,
+html body #portal :is(.pg-card,.stat,.kpi-card)::after,
+html body #portal :is(.stat-glow,.pg-kpi-fio){display:none!important}
+
+/* ── Títulos de tela (como "Dashboard / Plan, schedule…") ──────────── */
+html body #portal .pd-bv{background:none!important;border:0!important;box-shadow:none!important;padding:4px 2px 18px!important;margin:0!important}
+html body #portal .pd-tit{font-family:'Outfit',sans-serif!important;font-weight:500!important;font-size:30px!important;letter-spacing:-.02em!important;color:var(--nx-t1)!important}
+html body #portal .pd-nome{color:var(--nx-t1)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+html body #portal .pd-olho{font-size:12.5px!important;color:var(--nx-t3)!important;font-weight:500!important}
+html body #portal .pd-dot{background:var(--nx-vd)!important;box-shadow:0 0 0 3px rgba(45,212,191,.15)!important}
+html body #portal .pd-sub{color:var(--nx-t2)!important;font-size:13.5px!important}
+html body #portal .section-title{font-family:'Outfit',sans-serif!important;font-weight:500!important;font-size:22px!important;letter-spacing:-.01em}
+html body #portal .section-title::before{display:none!important}
+
+/* ── Indicadores no desenho dos modelos ────────────────────────────── */
+html body #portal .pg-kpis{gap:14px!important}
+html body #portal .pg-kpi{position:relative;text-align:left;border-radius:18px!important;padding:18px 20px!important;
+  background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel))!important;border:1px solid var(--nx-linha)!important;
+  box-shadow:inset 0 1px 0 var(--nx-luz),var(--nx-sombra)!important;transition:border-color .2s,transform .2s!important}
+html body #portal .pg-kpi:hover{border-color:var(--nx-linha2)!important;transform:translateY(-2px)!important}
+html body:not(.light-theme) #portal .pg-kpi:first-child{background:linear-gradient(160deg,rgba(37,99,235,.42),rgba(14,165,233,.16) 70%)!important;border-color:rgba(96,165,250,.35)!important}
+html body.light-theme #portal .pg-kpi:first-child{background:linear-gradient(160deg,#2563eb,#0ea5e9)!important;border-color:transparent!important}
+html body.light-theme #portal .pg-kpi:first-child *{color:#fff!important}
+html body #portal .pg-kpi .pg-ic{display:none!important}
+html body #portal .pg-kpi-lbl{font-size:13px!important;font-weight:500!important;color:var(--nx-t2)!important}
+html body #portal .pg-kpi-val{font-family:'Outfit',sans-serif!important;font-weight:300!important;font-size:30px!important;letter-spacing:-.02em!important;color:var(--nx-t1)!important;margin-top:10px!important}
+html body #portal .pg-kpi-sub{font-size:12px!important;color:var(--nx-t3)!important}
+html body #portal .pg-kpi::after{content:"↗";position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;
+  font:500 14px/1 'Inter',sans-serif;color:var(--nx-t2);border:1px solid var(--nx-linha2);background:transparent}
+html body #portal .pg-kpi:first-child::after{background:#fff;color:#0b1222;border-color:#fff}
+html body #portal .pg-kpi.on{border-color:var(--nx-az2)!important;box-shadow:0 0 0 1px var(--nx-az2),var(--nx-sombra)!important}
+
+/* Cartões do painel: título limpo, números finos */
+html body #portal .pg-card{padding:20px 22px!important}
+html body #portal :is(.pg-tit,.pg-card-tit,.pg-titulo) :is(h3,b,strong,.t){font-family:'Outfit',sans-serif!important;font-weight:500!important}
+html body #portal .pg-card .pg-ic{background:var(--s2)!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important}
+html body #portal :is(.pg-bloco-val,.pg-li-v,.pg-barra-num b,.stat-val,.kp-it b){font-family:'Outfit',sans-serif!important;font-weight:400!important;color:var(--nx-t1)!important}
+html body #portal .pg-bloco{background:var(--s2)!important;border:1px solid var(--nx-linha)!important;border-radius:14px!important}
+html body #portal .pg-bloco-fundo{background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 30%,transparent),transparent)!important;opacity:.7}
+html body #portal .pg-li{border-color:var(--nx-linha)!important}
+html body #portal .pg-barra{background:var(--s2)!important}
+
+/* Resumo da aba Contratos (indicadores + pontos de atenção) */
+html body #portal :is(.stat,.kpi-card) :is(.stat-lbl,.kpi-lbl,[class*="lbl"]){color:var(--nx-t2)!important;font-weight:500!important;font-size:12.5px!important}
+html body #portal :is(.stat,.kpi-card) :is(.stat-sub,.kpi-sub){color:var(--nx-t3)!important;font-size:12px!important}
+html body #portal :is(.stat,.kpi-card) :is(.stat-val,.kpi-num,[class*="val"]){color:var(--nx-t1)!important;font-family:'Outfit',sans-serif!important;font-weight:300!important;font-size:26px!important}
+html body #portal .kp-tit{color:var(--nx-t2)!important;font-weight:500!important}
+html body #portal .kp-it b{font-size:20px!important}
+
+/* ── Situação: etiqueta com pontinho (como "● Pending payer") ──────── */
+html body #portal .badge{display:inline-flex!important;align-items:center;gap:6px;padding:4px 10px!important;border-radius:999px!important;
+  font-size:12px!important;font-weight:500!important;background:var(--s2)!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important;animation:none!important}
+html body #portal .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+html body #portal .badge.b-green{color:var(--nx-vd)!important}
+html body #portal .badge.b-red{color:var(--nx-vm)!important}
+html body #portal .badge.b-yellow{color:var(--nx-am)!important}
+html body #portal .badge.b-orange{color:var(--nx-lj)!important}
+html body #portal .badge.b-blue{color:var(--nx-az2)!important}
+html body #portal .badge.b-gray{color:var(--nx-cz)!important}
+html body #portal .cli-tag{background:var(--s2)!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important;border-radius:999px!important}
+
+/* ── Lista de contratos como tabela limpa (um painel, linhas finas) ── */
+html body #portal #contratos-area.contratos{gap:0!important;background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));border:1px solid var(--nx-linha);
+  border-radius:18px;box-shadow:inset 0 1px 0 var(--nx-luz),var(--nx-sombra);overflow:visible}
+html body #portal #contratos-area .ccard:not(.vd-janela){background:transparent!important;border:0!important;border-bottom:1px solid var(--nx-linha)!important;
+  border-radius:0!important;box-shadow:none!important;overflow:visible!important;transform:none!important}
+html body #portal #contratos-area .ccard:not(.vd-janela):last-child{border-bottom:0!important}
+html body #portal #contratos-area .ccard:not(.vd-janela):first-child > .ccard-header{border-radius:18px 18px 0 0}
+html body #portal #contratos-area .ccard:not(.vd-janela):last-child > .ccard-header{border-radius:0 0 18px 18px}
+html body #portal .ccard-header{padding:14px 20px!important;transition:background-color .15s}
+html body #portal .ccard:not(.vd-janela) > .ccard-header:hover{background:rgba(148,163,184,.06)!important}
+html body #portal .ccard-titulo{font-size:14.5px!important;font-weight:600!important;color:var(--nx-t1)!important;display:flex;align-items:center;gap:8px}
+html body #portal .ccard-titulo::before{content:"";width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--stc,var(--nx-cz));box-shadow:0 0 0 3px color-mix(in srgb,var(--stc,#94a3b8) 18%,transparent)}
+html body #portal .ccard.verde{--stc:var(--nx-vd)} html body #portal .ccard.vermelho{--stc:var(--nx-vm)}
+html body #portal .ccard.amarelo{--stc:var(--nx-am)} html body #portal .ccard.azul{--stc:var(--nx-az2)}
+html body #portal .ccard.laranja{--stc:var(--nx-lj)} html body #portal .ccard.cinza{--stc:var(--nx-cz)}
+html body #portal .ccard:not(.vd-janela) .ccard-resumo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-wrap:nowrap!important;color:var(--nx-t3)!important;font-size:12.5px!important;margin-top:4px!important;padding-left:16px}
+html body #portal .ccard-header > div:first-child{min-width:0}
+html body #portal .ccard-arrow{color:var(--nx-t3)!important}
+html body #portal .ccard-body{border-top:1px solid var(--nx-linha)!important}
+
+/* Menu ⋯ com Imprimir / Editar / Excluir */
+.vd-mais{position:relative;display:inline-flex;flex-shrink:0}
+.vd-mais-bt{width:30px;height:30px;border-radius:999px;border:1px solid var(--nx-linha2);background:transparent;color:var(--nx-t2);cursor:pointer;font:700 15px/1 'Inter',sans-serif;display:inline-grid;place-items:center}
+.vd-mais-bt:hover{background:var(--s2);color:var(--nx-t1)}
+.vd-mais-menu{display:none;position:absolute;right:0;top:36px;z-index:60;min-width:200px;padding:6px;border-radius:14px;flex-direction:column;gap:2px;
+  background:var(--nx-solido);border:1px solid var(--nx-linha2);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.vd-mais.on .vd-mais-menu{display:flex}
+html body .vd-mais-menu > button{all:unset;display:flex!important;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--nx-t1)!important;font:500 13px 'Inter',sans-serif!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important}
+html body .vd-mais-menu > button:hover{background:var(--s2)!important}
+html body .vd-mais-menu > button[title^="Excluir"]{color:var(--nx-vm)!important}
+
+/* ── Filtros, busca e botões ───────────────────────────────────────── */
+html body #portal :is(.busca-wrap,.per-btn,#sel-ordem,.nhf button,.nhf-bt){background:var(--nx-painel)!important;border:1px solid var(--nx-linha)!important;border-radius:12px!important;color:var(--nx-t2)!important}
+html body #portal .busca-wrap:focus-within{border-color:var(--nx-az2)!important;box-shadow:0 0 0 3px var(--nx-azf)!important}
+html body #portal .filtro-btn{border-radius:999px!important;background:transparent!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important}
+html body #portal .filtro-btn.on{background:var(--nx-az)!important;border-color:var(--nx-az)!important;color:#fff!important}
+html body #portal #bt-novo-contrato{background:linear-gradient(180deg,#4f8dfd,#2563eb)!important;border:0!important;color:#fff!important;border-radius:999px!important;box-shadow:0 6px 18px rgba(37,99,235,.35)}
+html body #portal :is(.btn-imprimir-todos,#btn-exportar-excel,#btn-expandir-tudo){background:transparent!important;border:1px solid var(--nx-linha2)!important;color:var(--nx-t2)!important;border-radius:999px!important}
+html body #portal :is(.save-btn,.gc-bt){border-radius:999px!important}
+html body #portal #portal-total-bar{background:var(--nx-painel)!important;border-color:var(--nx-linha)!important;border-radius:12px!important}
+html body #portal #portal-total-val{color:var(--nx-t1)!important}
+
+/* ── Menu lateral (computador) ─────────────────────────────────────── */
+@media (min-width:1000px){
+  html body #portal.nx-lateral{padding-left:260px}
+  html body #portal.nx-lateral > .topbar{position:fixed!important;left:12px;top:12px;bottom:12px;width:232px;height:auto!important;z-index:120;
+    flex-direction:column;align-items:stretch;gap:12px;padding:18px 14px!important;border:1px solid var(--nx-linha)!important;border-radius:20px;
+    background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel))!important;box-shadow:inset 0 1px 0 var(--nx-luz),var(--nx-sombra);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);overflow-y:auto}
+  html body #portal.nx-lateral > .topbar .topbar-sep{display:none}
+  html body #portal.nx-lateral > .topbar .topbar-logo{padding:2px 4px 8px}
+  html body #portal.nx-lateral > .topbar .topbar-emp{display:flex!important;flex-wrap:wrap;background:var(--s2)!important;border:1px solid var(--nx-linha)!important;border-radius:12px!important;padding:10px 12px!important}
+  html body #portal.nx-lateral > .topbar .topbar-emp-name{display:block!important;font-weight:600;color:var(--nx-t1)}
+  html body #portal.nx-lateral > .topbar .emp-troca select{width:100%}
+  html body #portal.nx-lateral .abas-bar{position:static!important;flex-direction:column;gap:2px;padding:0!important;background:none!important;border:0!important;margin-bottom:auto;overflow:visible}
+  html body #portal.nx-lateral .abas-bar::before{content:"Menu";font-size:11px;font-weight:600;color:var(--nx-t3);padding:8px 10px 6px}
+  html body #portal.nx-lateral .tb-aba,html body #portal.nx-lateral .abas-bar .gc-bt-prazos{display:flex!important;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px!important;border-radius:11px;
+    font-size:14px!important;font-weight:500!important;color:var(--nx-t2)!important;background:transparent!important;border:0!important;position:relative;margin:0!important;box-shadow:none!important}
+  html body #portal.nx-lateral .tb-aba:hover,html body #portal.nx-lateral .abas-bar .gc-bt-prazos:hover{background:var(--s2)!important;color:var(--nx-t1)!important}
+  html body #portal.nx-lateral .tb-aba.on{background:var(--nx-azf)!important;color:var(--nx-t1)!important}
+  html body #portal.nx-lateral .tb-aba.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--nx-az2)}
+  html body #portal.nx-lateral .tb-aba::after{display:none!important}
+  html body #portal.nx-lateral .tb-aba svg{width:17px;height:17px;flex-shrink:0;opacity:.85}
+  html body #portal.nx-lateral .tb-selo{margin-left:auto!important;background:var(--nx-az)!important}
+  html body #portal.nx-lateral > .topbar .nh-quem{border-top:1px solid var(--nx-linha);padding:12px 4px 4px!important;border-radius:0!important;background:none!important;border-left:0!important;border-right:0!important;border-bottom:0!important}
+  html body #portal.nx-lateral > .topbar .topbar-tema,html body #portal.nx-lateral > .topbar .topbar-logout{width:100%!important;margin:0!important;border-radius:11px!important;text-align:left;padding:9px 12px!important;height:auto!important;
+    background:transparent!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important;font-size:13px!important}
+  html body #portal.nx-lateral > .topbar .topbar-tema::after{content:"  Tema claro / escuro";font-size:13px}
+  html body #portal.nx-lateral .content{padding:26px 30px 40px!important;max-width:1480px}
+  html body #portal.nx-lateral .ccard.vd-janela{left:auto!important}
+}
+
+/* ── Painel "Ver números da carteira" e resumo numa linha ──────────── */
+.vd-pn-mais{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:6px 0 16px;padding:11px;border-radius:14px;cursor:pointer;
+  border:1px dashed var(--nx-linha2);background:transparent;color:var(--nx-t2);font:500 13.5px 'Inter',sans-serif;transition:background-color .2s}
+.vd-pn-mais:hover{background:var(--s2);color:var(--nx-t1)}
+.vd-pn-mais svg{width:16px;height:16px;transition:transform .3s}
+.vd-pn-mais.aberto svg{transform:rotate(180deg)}
+.vd-pn-oculto{display:none!important}
+.vd-resumo-linha{display:flex;align-items:center;gap:8px 26px;flex-wrap:wrap;padding:14px 20px;margin:0 0 16px;border-radius:16px;cursor:pointer;
+  background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));border:1px solid var(--nx-linha);box-shadow:inset 0 1px 0 var(--nx-luz);
+  font:500 13px 'Inter',sans-serif;color:var(--nx-t2)}
+.vd-resumo-linha span{display:inline-flex;flex-direction:column;gap:2px}
+.vd-resumo-linha b{color:var(--nx-t1);font:300 20px 'Outfit',sans-serif;letter-spacing:-.01em}
+.vd-resumo-linha .vd-rl-acao{margin-left:auto;flex-direction:row;align-items:center;gap:6px;color:var(--nx-az2);font-weight:600}
+.vd-resumo-linha .vd-rl-acao svg{width:15px;height:15px;transition:transform .3s}
+.vd-resumo-linha.aberto .vd-rl-acao svg{transform:rotate(180deg)}
+.vd-resumo-linha .vd-rl-alerta b{color:var(--nx-am)}
+
+/* ── Contrato aberto: painel lateral à direita (como "Resolve…") ───── */
+html body .ccard.vd-janela:not(#vd-x){position:fixed!important;z-index:880!important;top:12px!important;bottom:12px!important;right:12px!important;
+  left:max(12px,calc(100vw - 900px))!important;max-height:none;overflow-y:auto;overscroll-behavior:contain;margin:0!important;transform:none!important;
+  border-radius:22px!important;border:1px solid var(--nx-linha2)!important;background:var(--nx-solido)!important;
+  box-shadow:-30px 0 90px rgba(0,0,0,.55)!important;animation:nxGaveta .38s cubic-bezier(.22,1,.36,1) both}
+@keyframes nxGaveta{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+html body .ccard.vd-janela > .ccard-header{position:sticky;top:0;z-index:5;background:var(--nx-solido)!important;border-bottom:1px solid var(--nx-linha);padding:18px 22px!important;border-radius:22px 22px 0 0}
+html body .ccard.vd-janela .ccard-titulo{font-family:'Outfit',sans-serif!important;font-size:19px!important;font-weight:500!important}
+html body .ccard.vd-janela .ccard-resumo{white-space:normal;padding-left:16px}
+html body .ccard.vd-janela > .ccard-body{border-top:0!important;padding:6px 22px 24px!important}
+.vd-jp-fundo{position:fixed;inset:0;z-index:870;background:rgba(2,6,15,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:vdFadeP .3s both}
+html body.light-theme .vd-jp-fundo{background:rgba(15,23,42,.25)}
+@keyframes vdFadeP{from{opacity:0}}
+.vd-jp-lugar{height:56px;border-bottom:1px solid var(--nx-linha);background:var(--nx-azf);display:flex;align-items:center;justify-content:center;color:var(--nx-az2);font:500 13px 'Inter',sans-serif;cursor:pointer}
+.vd-jp-x,.vd-jp-nav{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:999px;border:1px solid var(--nx-linha2);cursor:pointer;margin-left:4px;background:transparent;color:var(--nx-t1);flex-shrink:0}
+.vd-jp-x:hover,.vd-jp-nav:hover{background:var(--s2)}
+.vd-jp-x svg,.vd-jp-nav svg{width:15px;height:15px}
+
+/* Celular: topo e abas originais, só com a paleta nova */
+@media (max-width:999px){
+  html body #portal > .topbar,html body #portal .abas-bar{background:var(--nx-solido)!important;border-color:var(--nx-linha)!important}
+  html body #portal .tb-aba.on{color:var(--nx-t1)!important}
+  html body #portal .tb-aba.on::after{background:var(--nx-az2)!important}
+  html body .ccard.vd-janela:not(#vd-x){left:8px!important;right:8px!important;top:8px!important;bottom:8px!important}
+}
+
+</style>
 </body>
 </html>
 
