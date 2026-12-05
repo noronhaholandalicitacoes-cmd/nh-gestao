@@ -6060,7 +6060,7 @@ function renderContratos(){
         <div class="nx-c-valor">${_val > 0 ? fmtMoedaP(_val) : '<span class="nx-mudo">—</span>'}</div>
         <div class="nx-c-venc">${_venc1 ? pEsc(_venc1) : '<span class="nx-mudo">—</span>'}${_falta ? `<small class="${_tomV}">${_falta}</small>` : ''}</div>
         <div class="ccard-badges nx-c-sit">
-          ${_stBadge}${situacaoBadge}${recomp}
+          <div class="nx-sit-pilha">${_stBadge}${situacaoBadge}${recomp}</div>
           <button onclick="event.stopPropagation();imprimirContrato('${id}')" title="Imprimir PDF" style="background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.2);color:var(--nh);width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;transition:all .15s" onmouseover="this.style.background='rgba(249,115,22,.25)'" onmouseout="this.style.background='rgba(249,115,22,.1)'">
             <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
           </button>
@@ -10505,6 +10505,21 @@ html body #portal .abas-bar .gc-bt-prazos svg{width:17px!important;height:17px!i
   html body #portal .nx-linha :is(.nx-c-emp,.nx-c-valor,.nx-c-venc){display:none!important}
   .nx-thead{display:none}
 }
+
+/* Situação: a etiqueta principal e, embaixo, a segunda em texto pequeno */
+.nx-sit-pilha{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}
+html body #portal .nx-sit-pilha .badge + .badge{padding:0!important;border:0!important;background:none!important;font-size:11.5px!important;gap:5px}
+html body #portal .nx-sit-pilha .badge + .badge::before{width:5px;height:5px}
+html body #portal .ccard.vd-janela .nx-sit-pilha{flex-direction:row;align-items:center;gap:8px}
+/* "Prazos da lei" alinhado com os outros itens do menu */
+html body #portal.nx-lateral .abas-bar .gc-bt-prazos{position:static!important;left:0!important;margin:0!important;justify-content:flex-start}
+/* Selo de empresa no painel e avisos: nome discreto com quadradinho na cor */
+html body #portal .emp-selo{font-size:12px!important;font-weight:500!important;color:var(--nx-t2)!important;letter-spacing:0!important;gap:6px!important;vertical-align:0}
+html body #portal .emp-selo::before{width:7px!important;height:7px!important;border-radius:2px!important}
+/* Setinha ↗ dos indicadores desenhada em SVG (o caractere não aparecia) */
+html body #portal .pg-kpi::after{content:""!important;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3b1c6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E") center/14px no-repeat!important}
+html body #portal .pg-kpi:first-child::after{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1222' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17L17 7M8 7h9v9'/%3E%3C/svg%3E") center/14px no-repeat!important}
 
 </style>
 </body>
