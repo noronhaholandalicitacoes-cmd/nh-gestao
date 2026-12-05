@@ -6030,35 +6030,37 @@ function renderContratos(){
     const _mun = String(arr[IDX.MUNICIPIO]||'').trim();
     const _val = calcValorGanhas(arr);
     const _num = String(arr[IDX.CONTRATO]||'').trim();
-    const metaHtml = [
-      _org ? `<span class="cm-org">${pEsc(_org)}${_mun && _org.indexOf(_mun.split('/')[0])===-1 ? ' · '+pEsc(_mun) : ''}</span>` : (_mun ? `<span>${pEsc(_mun)}</span>` : ''),
-      _num ? `<span>${pEsc(_num)}</span>` : '',
-      _val > 0 ? `<span><b>${fmtMoedaP(_val)}</b></span>` : '',
-      /* Contagem regressiva no cartão recolhido (05/10/2026): a data
-         sozinha obrigava a fazer conta de cabeça. */
-      (venc && !encerrado) ? (function(){
-        const p = String(venc).split(' ')[0].split('/');
-        const dt = p.length === 3 ? new Date(+p[2], +p[1]-1, +p[0]) : null;
-        const d = dt && !isNaN(dt) ? Math.round((dt - hoje) / 86400000) : null;
-        const falta = d === null ? '' : d < 0 ? 'vencido há ' + Math.abs(d) + 'd' : d === 0 ? 'vence HOJE'
-          : d <= 60 ? 'faltam ' + d + ' dias' : 'faltam ' + Math.round(d / 30) + ' meses';
-        const cor = d === null ? '' : d < 0 ? '#ef4444' : d <= 30 ? '#f97316' : d <= 90 ? '#eab308' : '#22c55e';
-        return `<span>vence ${pEsc(String(venc).split(' ')[0])}${falta ? ` · <b style="color:${cor}">${falta}</b>` : ''}</span>`;
-      })() : '',
-      /* O nº interno saiu da frente — o lugar agora é da empresa — e
-         fica aqui no fim, discreto, para quem precisa citar o registro. */
-      `<span class="cm-id">#${pEsc(String(arr[IDX.ID]||'?'))}</span>`
-    ].filter(Boolean).join('');
+    /* ⚠️ LINHA EM COLUNAS — 05/12/2026. "Verifica se essa tela está
+       poluída": cada linha tinha pontinho + barrinha + empresa colorida
+       em maiúsculas + sete dados soltos. Agora é tabela, como os modelos
+       do cliente: Contrato | Empresa | Valor | Vencimento | Situação | ⋯.
+       Cor só no vencimento apertado e no pontinho da situação. */
+    const _venc1 = String(venc||'').split(' ')[0];
+    let _dias = null;
+    if(_venc1){ const p = _venc1.split('/'); const dt = p.length===3 ? new Date(+p[2], +p[1]-1, +p[0]) : null; if(dt && !isNaN(dt)) _dias = Math.round((dt - hoje)/86400000); }
+    const _falta = encerrado ? 'encerrado' : _dias === null ? '' : _dias < 0 ? 'vencido há ' + Math.abs(_dias) + (Math.abs(_dias)===1?' dia':' dias') : _dias === 0 ? 'vence hoje'
+      : _dias <= 60 ? 'faltam ' + _dias + ' dias' : 'faltam ' + Math.round(_dias / 30) + ' meses';
+    const _tomV = encerrado || _dias === null ? '' : _dias < 0 || _dias <= 30 ? 'nx-tx-vm' : _dias <= 90 ? 'nx-tx-am' : '';
+    const _empN = String(arr[IDX.EMPRESA]||'').trim().toUpperCase();
+    const _empC = (typeof CORES!=='undefined' && CORES[_empN]) || '#64748b';
+    const _varias = vendoVarias();
+    const _st1 = String(status||'').trim();
+    const _stTxt = _st1 ? _st1.charAt(0).toUpperCase() + _st1.slice(1).toLowerCase() : '';
+    const _stBadge = _stTxt ? `<span class="badge ${cor==='verde'?'b-green':cor==='azul'?'b-blue':cor==='vermelho'?'b-red':cor==='cinza'?'b-gray':'b-yellow'}">${pEsc(_stTxt)}</span>` : '';
+    const _sub = [_org ? pEsc(_org) + (_mun && _org.indexOf(_mun.split('/')[0])===-1 ? ' · '+pEsc(_mun) : '') : pEsc(_mun), _num ? pEsc(_num) : ''].filter(Boolean).join(' · ');
 
     return `
     <div class="ccard ${cor}" id="ccard-${id}">
-      <div class="ccard-header" onclick="toggleCard('${id}')">
-        <div style="flex:1">
-          <div class="ccard-titulo">${arr[IDX.EMPRESA] ? empSelo(arr[IDX.EMPRESA]) : ''}${pEsc(arr[IDX.LICITACAO]||'Sem título')}${entry.origem==='cliente' ? '<span class="cli-tag" title="Contrato que a empresa já tinha antes da NH">Anterior à NH</span>' : ''}</div>
-          ${metaHtml ? `<div class="ccard-resumo">${metaHtml}</div>` : ''}
+      <div class="ccard-header nx-linha${_varias ? '' : ' nx-1emp'}" onclick="toggleCard('${id}')">
+        <div class="nx-c-contrato">
+          <div class="ccard-titulo" title="${pEsc(arr[IDX.LICITACAO]||'')}">${pEsc(arr[IDX.LICITACAO]||'Sem título')}${entry.origem==='cliente' ? '<span class="cli-tag" title="Contrato que a empresa já tinha antes da NH">Anterior à NH</span>' : ''}</div>
+          ${_sub ? `<div class="ccard-resumo" title="${_sub.replace(/"/g,'&quot;')}">${_sub}</div>` : ''}
         </div>
-        <div class="ccard-badges">
-          ${statusBadge}${situacaoBadge}${vencBadge}${recomp}
+        <div class="nx-c-emp">${_varias && _empN ? `<span class="nx-emp" style="--ec:${_empC}">${pEsc(_empN)}</span>` : ''}</div>
+        <div class="nx-c-valor">${_val > 0 ? fmtMoedaP(_val) : '<span class="nx-mudo">—</span>'}</div>
+        <div class="nx-c-venc">${_venc1 ? pEsc(_venc1) : '<span class="nx-mudo">—</span>'}${_falta ? `<small class="${_tomV}">${_falta}</small>` : ''}</div>
+        <div class="ccard-badges nx-c-sit">
+          ${_stBadge}${situacaoBadge}${recomp}
           <button onclick="event.stopPropagation();imprimirContrato('${id}')" title="Imprimir PDF" style="background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.2);color:var(--nh);width:30px;height:30px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;transition:all .15s" onmouseover="this.style.background='rgba(249,115,22,.25)'" onmouseout="this.style.background='rgba(249,115,22,.1)'">
             <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/></svg>
           </button>
@@ -10099,7 +10101,22 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
   }
   if (mqLat && mqLat.addEventListener) mqLat.addEventListener('change', lateral);
 
-  function rodada() { lateral(); embrulhar(); painel(); resumo(); menuMais(); conferir(); }
+  /* ── Cabeçalho das colunas da lista (05/12/2026) ─────────────────── */
+  function cabecalho() {
+    var area = document.getElementById('contratos-area'); if (!area) return;
+    var linha = area.querySelector('.nx-linha');
+    var th = area.previousElementSibling && area.previousElementSibling.classList.contains('nx-thead') ? area.previousElementSibling : null;
+    if (!linha) { if (th) th.remove(); return; }
+    var um = linha.classList.contains('nx-1emp');
+    if (!th) {
+      th = document.createElement('div'); th.className = 'nx-thead';
+      th.innerHTML = '<span>Contrato</span><span>Empresa</span><span>Valor</span><span>Vencimento</span><span>Situação</span>';
+      area.parentNode.insertBefore(th, area);
+    }
+    th.classList.toggle('nx-1emp', um);
+  }
+
+  function rodada() { lateral(); cabecalho(); embrulhar(); painel(); resumo(); menuMais(); conferir(); }
   function iniciar() {
     rodada();
     var pend = false;
@@ -10446,6 +10463,47 @@ html body #portal .exec-vazio{padding:34px 20px;text-align:center;border:1px das
   .nx-quadros{grid-template-columns:1fr 1fr}
   .nx-grade2{grid-template-columns:1fr}
   html body #portal .nx-form .edit-grid{grid-template-columns:1fr!important}
+}
+
+/* ═══ LISTA EM COLUNAS (05/12/2026) ═══════════════════════════════════ */
+html body #portal .nx-linha{display:grid!important;grid-template-columns:minmax(0,1fr) 150px 130px 150px 250px;align-items:center!important;gap:16px!important;padding:13px 20px!important}
+html body #portal .nx-linha.nx-1emp{grid-template-columns:minmax(0,1fr) 0 140px 160px 250px}
+html body #portal .nx-c-contrato{min-width:0}
+html body #portal .nx-linha .ccard-titulo{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px!important;font-weight:600!important}
+html body #portal .nx-linha .ccard-titulo::before{display:none!important}
+html body #portal .nx-linha .ccard-resumo{display:block!important;padding-left:0!important;margin-top:3px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important;color:var(--nx-t3)!important}
+html body #portal .nx-c-emp{min-width:0;overflow:hidden}
+.nx-emp{display:inline-flex;align-items:center;gap:7px;max-width:100%;font:500 12.5px 'Inter',sans-serif;color:var(--nx-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-emp::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--ec);flex-shrink:0}
+html body #portal .nx-c-valor{font:500 13.5px 'JetBrains Mono',ui-monospace,monospace!important;color:var(--nx-t1);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #portal .nx-c-venc{display:flex;flex-direction:column;gap:2px;font:500 13px 'Inter',sans-serif;color:var(--nx-t1);white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #portal .nx-c-venc small{font:400 12px 'Inter',sans-serif;color:var(--nx-t3)}
+html body #portal .nx-c-venc small.nx-tx-vm{color:var(--nx-vm)} html body #portal .nx-c-venc small.nx-tx-am{color:var(--nx-am)}
+html body #portal .nx-c-sit{display:flex!important;justify-content:flex-end;flex-wrap:nowrap!important;gap:6px!important;min-width:0}
+html body #portal .nx-c-sit .badge{white-space:nowrap}
+.nx-tx-am{color:var(--nx-am)}
+/* cabeçalho das colunas */
+.nx-thead{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px 150px 250px;gap:16px;padding:11px 20px;border:1px solid var(--nx-linha);border-bottom:0;border-radius:18px 18px 0 0;
+  background:var(--s2);font:500 12px 'Inter',sans-serif;color:var(--nx-t3)}
+.nx-thead.nx-1emp{grid-template-columns:minmax(0,1fr) 0 140px 160px 250px}
+.nx-thead > span:nth-child(3){text-align:right} .nx-thead > span:last-child{text-align:right;padding-right:62px}
+.nx-thead + #contratos-area.contratos{border-top-left-radius:0!important;border-top-right-radius:0!important}
+.nx-thead + #contratos-area .ccard:first-child > .ccard-header{border-radius:0!important}
+/* no painel lateral o cabeçalho volta a ser título + etiquetas */
+html body #portal .ccard.vd-janela .nx-linha{grid-template-columns:minmax(0,1fr) auto auto!important;padding:18px 22px!important}
+html body #portal .ccard.vd-janela :is(.nx-c-valor,.nx-c-venc){display:none!important}
+html body #portal .ccard.vd-janela .nx-linha .ccard-titulo{white-space:normal;font-family:'Outfit',sans-serif!important;font-size:19px!important;font-weight:500!important}
+html body #portal .ccard.vd-janela .nx-linha .ccard-resumo{white-space:normal}
+/* ícone do "Prazos da lei" no menu */
+html body #portal .abas-bar .gc-bt-prazos svg{width:17px!important;height:17px!important;flex-shrink:0;opacity:.85}
+@media (max-width:1180px){
+  html body #portal .nx-linha,.nx-thead{grid-template-columns:minmax(0,1fr) 0 120px 140px 200px!important}
+  html body #portal .nx-linha .nx-c-emp,.nx-thead > span:nth-child(2){visibility:hidden}
+}
+@media (max-width:760px){
+  html body #portal .nx-linha{grid-template-columns:minmax(0,1fr) auto!important}
+  html body #portal .nx-linha :is(.nx-c-emp,.nx-c-valor,.nx-c-venc){display:none!important}
+  .nx-thead{display:none}
 }
 
 </style>
