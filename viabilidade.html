@@ -4741,6 +4741,87 @@ html,body{max-width:100%;overflow-x:clip}
 })();
 
 </script>
+<style id="vidro-paisagem">
+/* ═══ APARÊNCIA "VIDRO" (opção, 06/12/2026) ═══════════════════════════════
+   O padrão continua o preto fosco + laranja. Quem toca no botão da
+   montanha ganha body.tv-paisagem: paisagem ao fundo e placas de vidro
+   claro, como no Portal de Contratos, no Gestão e no Portal do Grupo.
+   Alerta em selo cheio; letra colorida some no vidro. */
+body.tv-paisagem{background:#3a3340!important;
+  --t1:#fff;--t2:rgba(255,255,255,.86);--t3:rgba(255,255,255,.7);
+  --s1:rgba(255,255,255,.12);--s2:rgba(255,255,255,.1);--s3:rgba(255,255,255,.16);
+  --b1:rgba(255,255,255,.22);--b2:rgba(255,255,255,.3);
+  --vd-borda:rgba(255,255,255,.28);--vd-luz:rgba(255,255,255,.45);--vd-sombra:0 20px 50px rgba(20,10,30,.22);
+  --vd-blur:blur(26px) saturate(150%)}
+body.tv-paisagem::before{inset:0!important;animation:none!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23485b82'/%3E%3Cstop offset='.45' stop-color='%23c88b6a'/%3E%3Cstop offset='.62' stop-color='%23e9b07a'/%3E%3Cstop offset='1' stop-color='%236d5446'/%3E%3C/linearGradient%3E%3CradialGradient id='s' cx='.72' cy='.52' r='.25'%3E%3Cstop offset='0' stop-color='%23ffe2a8' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23ffe2a8' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1440' height='900' fill='url(%23c)'/%3E%3Crect width='1440' height='900' fill='url(%23s)'/%3E%3Cpath d='M0 560 L180 470 L330 520 L520 430 L700 500 L880 440 L1060 510 L1250 450 L1440 500 L1440 900 L0 900Z' fill='%235d6178' opacity='.75'/%3E%3Cpath d='M0 640 L240 560 L420 610 L640 545 L860 620 L1100 570 L1300 615 L1440 590 L1440 900 L0 900Z' fill='%2340425a' opacity='.85'/%3E%3Crect y='700' width='1440' height='200' fill='%233a2f2b' opacity='.9'/%3E%3C/svg%3E") center/cover no-repeat,#3a3340!important}
+body.tv-paisagem::after{background:linear-gradient(180deg,rgba(20,15,30,.14),rgba(20,15,30,.38))!important;opacity:1!important}
+body.tv-paisagem :is(.header,.stat,.card,.filtros-wrap){
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07))!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 20px 50px rgba(20,10,30,.22)!important}
+body.tv-paisagem :is(.toast,.it-modal,.v-foco,.per-pop){
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 180px),rgba(52,46,58,.86)!important;
+  border:1px solid rgba(255,255,255,.3)!important}
+body.tv-paisagem .vd-borda{background:linear-gradient(rgba(48,38,56,.6),transparent)!important}
+body.tv-paisagem .stat.on,body.tv-paisagem .stat[aria-pressed="true"]{background:rgba(255,255,255,.92)!important;border-color:#fff!important}
+body.tv-paisagem .stat.on :is(.stat-l,.stat-n),body.tv-paisagem .stat[aria-pressed="true"] :is(.stat-l,.stat-n){color:#1f1a24!important}
+body.tv-paisagem .vd-acoes{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.3)!important}
+body.tv-paisagem .vd-frase-hd em,body.tv-paisagem .logo-info em{color:#fff!important}
+body.tv-paisagem :is(.card-emp,.status-pill,.card-licit){color:#fff!important}
+body.tv-paisagem :is(input,select,textarea){background-color:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
+body.tv-paisagem :is(input,textarea)::placeholder{color:rgba(255,255,255,.72)!important}
+body.tv-paisagem select option{background:#3a3340;color:#fff}
+/* cores escritas direto: branco; vermelho/amarelo de alerta viram selo cheio */
+body.tv-paisagem :is(.card,.header,.filtros-wrap,.it-modal,.v-foco,.per-pop) :is([style^="color:"],[style*="; color:"]):not(svg):not(svg *){color:#fff!important}
+body.tv-paisagem #botao-aparencia.on{background:#fff!important;color:#1f1a24!important}
+body.tv-paisagem #botao-aparencia.on svg{color:#1f1a24!important;stroke:#1f1a24}
+#botao-aparencia svg{width:17px;height:17px}
+</style>
+<script id="vidro-paisagem-js">
+/* Aparência: "Padrão" (preto fosco + laranja) ou "Vidro" (paisagem).
+   Botão da montanha no cabeçalho; a escolha fica neste aparelho. */
+(function () {
+  function atual() { try { return localStorage.getItem('nh_aparencia') === 'vidro' ? 'vidro' : 'padrao'; } catch (e) { return 'padrao'; } }
+  function aplicar(t) {
+    var v = t === 'vidro';
+    document.body.classList.toggle('tv-paisagem', v);
+    if (v) document.body.classList.remove('light-theme');
+    var b = document.getElementById('botao-aparencia');
+    if (b) {
+      b.classList.toggle('on', v);
+      b.title = v ? 'Aparência: Vidro — toque para voltar ao Padrão' : 'Aparência: Padrão — toque para usar o Vidro';
+      b.setAttribute('aria-pressed', v ? 'true' : 'false');
+    }
+  }
+  function botao() {
+    if (document.getElementById('botao-aparencia')) return;
+    var ref = document.getElementById('btn-tema-app'); if (!ref || !ref.parentNode) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'hd-btn'; b.id = 'botao-aparencia';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="16.5" cy="6.5" r="2"/></svg>';
+    b.addEventListener('click', function () {
+      var t = atual() === 'vidro' ? 'padrao' : 'vidro';
+      try { localStorage.setItem('nh_aparencia', t); if (t === 'vidro') localStorage.setItem('nh_tema', 'escuro'); } catch (e) {}
+      aplicar(t);
+    });
+    ref.parentNode.insertBefore(b, ref);
+    aplicar(atual());
+  }
+  function iniciar() {
+    aplicar(atual()); botao();
+    new MutationObserver(function () { botao(); }).observe(document.body, { childList: true, subtree: true });
+    /* pediu o tema claro com o Vidro ligado: volta para o Padrão (claro) */
+    new MutationObserver(function () {
+      var c = document.body.classList;
+      if (!c.contains('tv-paisagem') || !c.contains('light-theme')) return;
+      var claro = false; try { claro = localStorage.getItem('nh_tema') === 'claro'; } catch (e) {}
+      if (claro) { try { localStorage.setItem('nh_aparencia', 'padrao'); } catch (e) {} aplicar('padrao'); c.add('light-theme'); }
+      else c.remove('light-theme');
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+</script>
 </body>
 </html>
 
