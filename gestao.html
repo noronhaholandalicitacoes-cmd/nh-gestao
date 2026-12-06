@@ -28411,13 +28411,9 @@ html body.tv-paisagem .btn{background:rgba(255,255,255,.16)!important;border-col
 html body.tv-paisagem :is(.btn-nh,.btn.pri,.btn-primary){background:#fff!important;color:#1f1a24!important;border-color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.18)!important}
 html body.tv-paisagem .sb-badge{background:#d93a3f!important;color:#fff!important}
 
-/* seletor de aparência no topo */
-.vd-apar{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);flex-shrink:0}
-.vd-apar button{border:0;background:transparent;color:var(--t2);font:500 12px 'Geist',sans-serif;padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
-.vd-apar button.on{background:#f97316;color:#111}
-html body.tv-paisagem .vd-apar{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.14)}
-html body.tv-paisagem .vd-apar button.on{background:#fff;color:#1f1a24}
-html body.light-theme .vd-apar{border-color:rgba(0,0,0,.12);background:rgba(0,0,0,.03)}
+/* botão de aparência no topo (alterna Padrão/Vidro) */
+.vd-apar svg{width:17px;height:17px}
+html body.tv-paisagem .vd-apar.on{background:#fff!important;color:#1f1a24!important;border-color:#fff!important}
 /* Vidro: cores que somem no vidro viram selo cheio ou branco */
 html body.tv-paisagem .hj-card-pe{color:#fff!important;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 11px;font-weight:600!important;display:inline-block}
 html body.tv-paisagem b.quente{background:#e8890c;color:#fff!important;border-radius:999px;padding:1px 8px;margin-right:4px}
@@ -28438,6 +28434,19 @@ html body.tv-paisagem .vd-c-perigo:not(#vd-x){background:#d93a3f!important;borde
 html body.tv-paisagem .vd-c-grad:not(#vd-x){color:#fff!important}
 html body.tv-paisagem :is(.vd-c-etq,.vd-c-caixa):not(#vd-x){background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.26)!important}
 html body.tv-paisagem .vd-c-txt:not(#vd-x){color:#fff!important}
+
+/* Vidro: etiquetas e textos coloridos dos cards e filtros */
+html body.tv-paisagem .pill{color:rgba(255,255,255,.88)!important}
+html body.tv-paisagem .pill.on{background:rgba(255,255,255,.92)!important;color:#1f1a24!important}
+html body.tv-paisagem .emp-badge{color:#fff!important}
+html body.tv-paisagem .badge{background:rgba(255,255,255,.2)!important;color:#fff!important;border-color:rgba(255,255,255,.3)!important}
+html body.tv-paisagem .badge.b-red{background:#d93a3f!important;border-color:#d93a3f!important}
+html body.tv-paisagem .kc-selo{background:rgba(255,255,255,.2)!important;color:#fff!important;border-color:rgba(255,255,255,.3)!important}
+html body.tv-paisagem .kc-selo.ok{background:#1f9d5c!important;border-color:#1f9d5c!important}
+html body.tv-paisagem .kc-chat-t{color:#fff!important}
+html body.tv-paisagem .toolbar :is(button,.btn){color:#fff!important}
+html body.tv-paisagem .toolbar :is(button,.btn) svg{color:#fff!important}
+html body.tv-paisagem .hj-card-pe{width:fit-content!important;align-self:flex-start}
 
 </style>
 <script id="vidro-gestao-js">
@@ -29392,15 +29401,18 @@ html body.tv-paisagem .vd-c-txt:not(#vd-x){color:#fff!important}
     var v = t === 'vidro';
     document.body.classList.toggle('tv-paisagem', v);
     if (v) document.body.classList.remove('light-theme');
-    document.querySelectorAll('.vd-apar button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+    document.querySelectorAll('.vd-apar').forEach(function (b) {
+      b.classList.toggle('on', v);
+      b.title = v ? 'Aparência: Vidro — clique para voltar ao Padrão' : 'Aparência: Padrão — clique para usar o Vidro';
+    });
   }
   function aparSeletor() {
     var acoes = document.querySelector('.topbar .topbar-actions'); if (!acoes || acoes.querySelector('.vd-apar')) return;
-    var s = document.createElement('div'); s.className = 'vd-apar'; s.title = 'Aparência do sistema';
-    s.innerHTML = '<button type="button" data-t="padrao">Padrão</button><button type="button" data-t="vidro">Vidro</button>';
-    s.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      var t = b.getAttribute('data-t');
+    /* botão redondo (cabe no topo sem espremer o título): alterna Padrão ⇄ Vidro */
+    var s = document.createElement('button'); s.type = 'button'; s.className = 'vd-apar vd-topo-bt';
+    s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="16.5" cy="6.5" r="2"/></svg>';
+    s.addEventListener('click', function () {
+      var t = aparAtual() === 'vidro' ? 'padrao' : 'vidro';
       try { localStorage.setItem('nh_aparencia', t); } catch (x) {}
       if (t === 'vidro') { try { localStorage.setItem('nh_tema', 'escuro'); } catch (x) {} }
       aparAplicar(t);
