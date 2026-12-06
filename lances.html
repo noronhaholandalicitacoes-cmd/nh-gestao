@@ -196,7 +196,7 @@ body.light-theme .contagem .cx{background:rgba(255,255,255,.7)}
 .check li.am i{background:var(--y2);color:var(--y1)}
 .check li b{color:var(--t1);font-weight:700}
 
-.estrategias{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.estrategias{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .est{position:relative;text-align:left;padding:15px 15px 14px;border-radius:15px;border:1px solid var(--b1);background:var(--s2);color:var(--t1);cursor:pointer;transition:.18s}
 .est:hover{border-color:var(--b2);transform:translateY(-2px)}
 .est.on{border-color:var(--nh);background:linear-gradient(160deg,var(--nha),var(--s2) 70%);box-shadow:0 0 0 3px var(--nha),0 10px 30px rgba(0,0,0,.2)}
@@ -212,6 +212,19 @@ body.light-theme .contagem .cx{background:rgba(255,255,255,.7)}
 .campo .dica{font-size:11.5px;color:var(--t3);margin-top:5px;line-height:1.4}
 .campo .comp{display:flex;gap:6px}
 .campo .comp select{width:84px;flex:none}
+.finos{margin-top:16px;border:1px solid var(--b1);border-radius:14px;padding:0 14px;background:var(--s1)}
+.finos>summary{cursor:pointer;padding:12px 0;font-size:12.5px;font-weight:800;color:var(--t2);list-style:none}
+.finos>summary::-webkit-details-marker{display:none}
+.finos[open]>summary{border-bottom:1px solid var(--b1)}
+.finos .params{margin:14px 0}
+.finos .linha-sw{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t2);margin-top:4px;cursor:pointer}
+.finos .linha-sw .sw{display:inline-block;margin:0}
+.sim{border-top:1px dashed var(--b2);padding:14px 0}
+.sim h4{margin:0 0 10px;font-size:12px;font-weight:800;color:var(--t3);text-transform:uppercase}
+.sim .params{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:0 0 12px}
+.sim-res{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--b2);background:var(--s2);font-size:13.5px;line-height:1.5}
+.sim-res b.v{font-size:17px}
+.cartao h3 .lat{margin-left:auto;text-transform:none;letter-spacing:0}
 .modos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .modo{display:flex;gap:12px;align-items:center;padding:13px 14px;border-radius:14px;border:1px solid var(--b1);background:var(--s2);cursor:pointer;text-align:left;color:var(--t1)}
 .modo.on{border-color:var(--c1);background:linear-gradient(160deg,var(--c2),var(--s2) 70%);box-shadow:0 0 0 3px var(--c2)}
@@ -560,6 +573,7 @@ html body .seg button .n,html body .chips button .n{color:#fb923c}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.js"></script>
+<script src="nh-robo-motor.js?v=20261206"></script>
 <script>
 var firebaseConfig={apiKey:"AIzaSyBhcpJP9dRM0SEJsGfcNUXYb1rTMdEDw6M",authDomain:"nh-licitacoes.firebaseapp.com",projectId:"nh-licitacoes",storageBucket:"nh-licitacoes.firebasestorage.app",messagingSenderId:"1081646053691",appId:"1:1081646053691:web:a8abcb5792d026ade71f1e"};
 firebase.initializeApp(firebaseConfig);
@@ -570,7 +584,8 @@ var AND=[], EDITAIS={}, ITENS={}, CFG={}, SEL=null, FILTRO='proximas', EMP_F='',
 var ESTRATEGIAS=[
   ['primeiro','🏆','Brigar pelo 1º lugar','Cobre o melhor lance, passo mínimo, até o piso.'],
   ['posicao','🎯','Ficar numa posição','Mira uma colocação (ex.: 2º) sem queimar margem.'],
-  ['classificar','🛡️','Só se classificar','Fica até 10% do melhor para a fase fechada.']
+  ['top3','🥉','Top 3 (tirar o 4º)','Aberto-fechado: garante vaga entre os 3 que vão à fase fechada.'],
+  ['classificar','🛡️','Só se classificar','Fica até X% do 1º (padrão 10%) para ir à fase fechada.']
 ];
 var CORES_EMP=['#ff7a1a','#38bdf8','#22c55e','#a78bfa','#f43f5e','#facc15','#2dd4bf','#fb7185'];
 
@@ -863,7 +878,19 @@ function abrir(id){
       campoNum('cf-entrar','Entrar nos últimos (s)',cfg.entrarSeg||60,'Cada lance nos 2 min finais prorroga 2 min.')+
       campoSel('cf-fechada','Fase fechada',[['minimo','Dar o valor mínimo'],['margem','Mínimo + margem'],['manter','Manter o último lance']],cfg.fechada||'minimo','Lance único e sigiloso, até 5 min.')+
       campoNum('cf-margem','Margem sobre o mínimo (%)',cfg.margem!=null?cfg.margem:0,'Só para "Mínimo + margem".')+
-    '</div><input type="hidden" id="cf-modo" value="'+esc(cfg.modo||'sombra')+'">'+
+    '</div>'+
+    '<details class="finos"'+(SIM_ABERTO?' open':'')+' ontoggle="SIM_ABERTO=this.open"><summary>⚙ Ajustes finos e simulador</summary>'+
+    '<div class="params">'+
+      campoNum('cf-pct','Até quantos % do 1º',cfg.pctPrimeiro!=null?cfg.pctPrimeiro:10,'Só para "Só se classificar".')+
+      campoSel('cf-inicio','Começar na fase',[['aberta','Aberta (desde o início)'],['aleatoria','Aleatória'],['prorrogacao','Prorrogação']],cfg.inicio||'aberta','Antes disso o robô só observa.')+
+      campoSel('cf-fechquando','Lance da fase fechada',[['inicio','Logo que abrir'],['final','Perto do fim']],cfg.fechadaQuando||'inicio','"Perto do fim" usa os segundos ao lado.')+
+      campoNum('cf-fechseg','Segundos antes do fim',cfg.fechadaSeg!=null?cfg.fechadaSeg:30,'Só para "Perto do fim".')+
+      campoSel('cf-casas','Casas decimais',[['2','2 (centavos)'],['4','4 (preço unitário fino)']],String(cfg.casas||2),'Arredonda sempre para baixo, nunca abaixo do mínimo.')+
+      '<div class="campo"><label for="cf-limite">Sem chance de ganhar</label><div class="linha-sw"><span class="sw"><input type="checkbox" id="cf-limite" '+(cfg.limite?'checked':'')+'><span onclick="var c=document.getElementById(\'cf-limite\');c.checked=!c.checked"></span></span> Deixar o valor mínimo registrado</div><div class="dica">Se o 1º cair na habilitação, a empresa já está bem colocada.</div></div>'+
+    '</div>'+
+    simHtml(info)+
+    '</details>'+
+    '<input type="hidden" id="cf-modo" value="'+esc(cfg.modo||'sombra')+'">'+
     '<div class="modos">'+
       '<button type="button" class="modo'+((cfg.modo||'sombra')==='sombra'?' on':'')+'" data-v="sombra" onclick="escolherModo(this)"><span class="ico">👁️</span><div><b>Modo sombra</b><span>Acompanha a sala e calcula o lance — não envia nada.</span></div></button>'+
       '<button type="button" class="modo real'+(cfg.modo==='real'?' on':'')+'" data-v="real" disabled title="Liberado depois que o modo sombra acertar em disputas reais"><span class="ico">⚡</span><div><b>Modo real</b><span>Envia os lances. Liberado após validação no sombra.</span></div></button>'+
@@ -891,7 +918,7 @@ function abrir(id){
   }
   h+='</div>';
 
-  h+='<div class="cartao" style="margin-top:16px"><h3>Ao vivo <small>— o que o robô vê na sala</small></h3><div class="terminal" id="aovivo">'+
+  h+='<div class="cartao" style="margin-top:16px"><h3>Ao vivo <small>— o que o robô vê na sala</small><span class="lat" id="lat-chip">'+chipLat(cfg.compra)+'</span></h3><div class="terminal" id="aovivo">'+
     (cfg.armado?'<span class="cinza">['+esc(cfg.armadoEm||'')+']</span> robô armado por '+esc(cfg.armadoPor||'')+'<br>'+linhasLeitura(cfg.compra)+'<span class="cur"></span>':
       '<span class="cinza">$</span> robô desarmado para este processo. Configure e clique em <b style="color:#fff">⚡ Armar robô</b>. <span class="cur"></span>')+'</div>'+
     (cfg.armado&&cfg.compra?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(salaUrlDe(a,cfg)?'<a class="bt pri" target="_blank" rel="noopener" href="'+esc(salaUrlDe(a,cfg))+'">↗ Abrir a sala no '+esc(nomePortal(a))+'</a>':'')+
@@ -931,6 +958,47 @@ function atualizarSit(){
     var c=tr.querySelector('.sit');if(c)c.innerHTML=chipSit(est,v,eng);
     var d=tr.querySelector('.desconto');if(d)d.innerHTML=barraDesc(est,v);
   });
+}
+/* ── Simulador (06/12/2026): roda o MESMO motor que o modo sombra vai usar
+   (nh-robo-motor.js) com a configuração da tela, sem tocar na sala. ── */
+var SIM_ABERTO=false;
+function simHtml(info){
+  var itens=(info&&info.itens)||[];
+  var ops=itens.filter(function(i){return i.minimo>0;}).map(function(i){return [String(i.minimo),'Item '+i.n+' — mín. '+moeda(i.minimo)];});
+  return '<div class="sim"><h4>Simular uma rodada</h4><div class="params">'+
+    campoSel('sim-fase','Fase',[['aberta','Aberta'],['aleatoria','Aleatória'],['prorrogacao','Prorrogação'],['fechada','Fechada']],'aberta','')+
+    (ops.length?campoSel('sim-piso','Item',ops,ops[0][0],''):campoNum('sim-piso','Valor mínimo (R$)','',''))+
+    campoNum('sim-melhor','1º colocado (R$)','','')+
+    '<div class="campo"><label for="sim-outros">2º, 3º, 4º (R$)</label><input id="sim-outros" type="text" inputmode="decimal" placeholder="105,00; 110,00"><div class="dica">Separe por ;</div></div>'+
+    campoNum('sim-meu','Meu último lance (R$)','','Vazio = ainda não dei.')+
+    campoNum('sim-pos','Minha posição','','')+
+    campoNum('sim-rest','Faltam (s)',30,'')+
+    campoSel('sim-lat','Portal',[['800','Rápido (0,8 s)'],['3000','Lento (3 s)'],['6000','Muito lento (6 s)']],'800','')+
+    '</div><button type="button" class="bt" onclick="simular()">▶ O que o robô faria?</button><div id="sim-res"></div></div>';
+}
+function simular(){
+  if(!window.NHRoboMotor){toast('Motor do robô não carregou — recarregue a página','err');return;}
+  var c=lerForm(),g=function(id){var e=$(id);return e?e.value:'';};
+  var outros=String(g('sim-outros')).split(/[;|]/).map(numBR).filter(function(x){return x>0;});
+  var melhor=numBR(g('sim-melhor')),meu=numBR(g('sim-meu'));
+  var todos=outros.concat(melhor>0?[melhor]:[]);
+  var est={fase:g('sim-fase'),melhor:melhor>0&&meu>0?Math.min(melhor,meu):melhor,meu:meu,posicao:parseInt(g('sim-pos'),10)||0,outros:todos,restanteSeg:numBR(g('sim-rest')),latMs:Number(g('sim-lat'))};
+  var r=NHRoboMotor.decidir(est,c,numBR(g('sim-piso'))),s=NHRoboMotor.semaforo(est.latMs);
+  var ico={lance:'⚡',esperar:'⏳',nada:'✋',parar:'■'}[r.acao]||'•';
+  var tit={lance:'Daria lance de <b class="v">'+(r.valor!=null?r.valor.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:c.casas===4?4:2,maximumFractionDigits:c.casas===4?4:2}):'')+'</b>',esperar:'Esperaria',nada:'Não daria lance',parar:'Pararia'}[r.acao]||r.acao;
+  $('sim-res').innerHTML='<div class="sim-res">'+ico+' '+tit+'<br><span style="color:var(--t2)">'+esc(r.motivo)+'</span>'+
+    '<div style="font-size:12px;color:var(--t3);margin-top:6px">Portal '+s.texto+' → o robô antecipa '+NHRoboMotor.folgaLat(est.latMs)+' s. Modo sombra: nada é enviado.</div></div>';
+}
+/* ── Tempo de resposta do portal (medido pela extensão 1.4.2+) ── */
+function latDe(compra){
+  var L=compra&&LEIT[compra],sala=compra&&((EXT&&EXT.salas)||[]).find(function(x){return x.compra===compra;});
+  return (L&&L.lat)||(sala&&sala.lat)||0;
+}
+function chipLat(compra){
+  if(!window.NHRoboMotor||!compra)return '';
+  var l=latDe(compra);if(!l)return '';
+  var s=NHRoboMotor.semaforo(l),cl={verde:'ok',amarelo:'am',vermelho:'ruim'}[s.cor]||'';
+  return '<span class="tag '+cl+'" title="Tempo médio de resposta do portal nesta sala. Mais lento → o robô entra mais cedo ('+NHRoboMotor.folgaLat(l)+' s de folga).">● portal '+s.texto+'</span>';
 }
 function escolherEst(b){$('cf-estrategia').value=b.getAttribute('data-v');document.querySelectorAll('.est').forEach(function(x){x.classList.toggle('on',x===b);});}
 function escolherModo(b){if(b.disabled)return;$('cf-modo').value=b.getAttribute('data-v');document.querySelectorAll('.modo').forEach(function(x){x.classList.toggle('on',x===b);});}
@@ -1069,6 +1137,8 @@ function lerForm(){
     modalidade:a._modalidade||(info.edital&&info.edital._modalidade)||'',disputa:a._disputa||(info.edital&&info.edital._disputa)||'',
     estrategia:g('cf-estrategia'),posicaoAlvo:parseInt(g('cf-posicao'),10)||2,decTipo:g('cf-dectipo'),dec:numBR(g('cf-dec')),
     entrarSeg:parseInt(g('cf-entrar'),10)||60,fechada:g('cf-fechada'),margem:numBR(g('cf-margem')),modo:g('cf-modo'),
+    pctPrimeiro:numBR(g('cf-pct'))||10,inicio:g('cf-inicio')||'aberta',fechadaQuando:g('cf-fechquando')||'inicio',
+    fechadaSeg:parseInt(g('cf-fechseg'),10)||0,casas:g('cf-casas')==='4'?4:2,limite:!!($('cf-limite')&&$('cf-limite').checked),
     engenharia:engAtual(),
     pctMassa:numBR(g('pct-massa'))||null,
     itens:itens.map(function(i){var it=info.itens[i.idx]||{};return {idx:i.idx,n:it.n,desc:String(it.desc||'').slice(0,300),qtd:it.qtd,vunit:it.vunit,minimo:i.minimo,ativo:i.ativo};}),
@@ -1086,6 +1156,8 @@ function validar(c){
     else if(st==='acima')erros.push('Item '+i.n+': mínimo ACIMA do estimado — proposta acima do orçamento pode ser desclassificada (art. 59, III). Confira se não é o valor TOTAL em vez do unitário.');
     else if(st==='inexequivel')erros.push('Item '+i.n+': abaixo de 75% do estimado em obra/engenharia é INEXEQUÍVEL (art. 59, §4º). Ajuste o mínimo ou desmarque o item.');
   });
+  if(c.estrategia==='classificar'&&!(c.pctPrimeiro>0&&c.pctPrimeiro<=50))erros.push('Em "Só se classificar", use de 1% a 50% do 1º (o normal é 10%).');
+  if(c.fechadaQuando==='final'&&!(c.fechadaSeg>=5&&c.fechadaSeg<=240))erros.push('Lance da fase fechada "perto do fim": use de 5 a 240 segundos antes do fim (a fase dura até 5 min).');
   if(c.modo==='real')erros.push('O modo real ainda não está liberado: primeiro o robô precisa acertar em modo sombra.');
   return erros;
 }
@@ -1275,14 +1347,14 @@ function salasLidas(){return ((EXT&&EXT.salas)||[]).filter(function(x){return x.
 function hhmmss(t){return new Date(t).toLocaleTimeString('pt-BR');}
 function receberLeitura(d){
   var L=LEIT[d.compra]=LEIT[d.compra]||{linhas:[]};
-  L.ultima=Date.now();L.n=d.n;
+  L.ultima=Date.now();L.n=d.n;if(d.lat>0)L.lat=d.lat;
   var partes=[];
   if(d.json&&d.json.length)partes.push(d.json.length+' dado(s): '+d.json.slice(0,3).map(function(j){return j.url.split('?')[0].slice(-60);}).join(' · '));
   if(d.tela)partes.push('tela atualizada');
   L.linhas.push('<span class="cinza">['+hhmmss(L.ultima)+']</span> sala lida — '+esc(partes.join(' · ')||'sem novidade'));
   if(L.linhas.length>40)L.linhas.shift();
   var cfg=SEL&&CFG['a-'+SEL];
-  if(cfg&&cfg.compra===d.compra){var t=$('aovivo');if(t){t.innerHTML='<span class="cinza">['+esc(cfg.armadoEm||'')+']</span> robô armado por '+esc(cfg.armadoPor||'')+'<br>'+linhasLeitura(d.compra)+'<span class="cur"></span>';t.scrollTop=t.scrollHeight;}}
+  if(cfg&&cfg.compra===d.compra){var lc=$('lat-chip');if(lc)lc.innerHTML=chipLat(d.compra);var t=$('aovivo');if(t){t.innerHTML='<span class="cinza">['+esc(cfg.armadoEm||'')+']</span> robô armado por '+esc(cfg.armadoPor||'')+'<br>'+linhasLeitura(d.compra)+'<span class="cur"></span>';t.scrollTop=t.scrollHeight;}}
 }
 function linhasLeitura(compra){
   if(!EXT)return '<span style="color:#fbbf24">⚠ A extensão NH Monitor de Chat não está neste Chrome — clique em “Robô no Chrome”, no topo.</span><br>';
