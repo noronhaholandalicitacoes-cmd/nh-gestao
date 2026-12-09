@@ -10110,48 +10110,86 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
   }
   if (mqLat && mqLat.addEventListener) mqLat.addEventListener('change', lateral);
 
-  /* ── Aparência (09/12/2026): a mesma nos sistemas que o cliente vê ───
-     "Padrão" (preto fosco + laranja, o do Viabilidade) ou "Vidro", no
-     mesmo botão de montanha do Viabilidade e do Portal do Grupo. A chave
-     é a do Viabilidade (nh_aparencia, mesmo endereço): escolheu num, vale
-     no outro. Por dentro o Padrão continua sendo a classe tv-azul. */
+  /* ── Aparência (09/12/2026) ─────────────────────────────────────────
+     O mesmo menu nos sistemas que o cliente vê (botão de montanha).
+     Padrão = preto + laranja, a cor principal; Claro, Azul e Vidro
+     continuam como opção. Chaves do mesmo endereço do Viabilidade:
+     nh_aparencia (padrao | azul | vidro) e nh_tema (claro | escuro). */
   (function migrar() {
     var a = ler('nh_portal_aparencia', '');
     if (!a) return;
-    if (a === 'vidro' && ler('nh_aparencia', '') === '') gravar('nh_aparencia', 'vidro');
+    if (ler('nh_aparencia', '') === '') gravar('nh_aparencia', a === 'vidro' ? 'vidro' : 'azul');
     try { localStorage.removeItem('nh_portal_aparencia'); } catch (e) {}
   })();
+  var OPCOES = [
+    { id: 'padrao', nome: 'Padrão', dica: 'preto e laranja', am: 'linear-gradient(135deg,#232326 50%,#f97316 50%)' },
+    { id: 'claro', nome: 'Claro', dica: 'fundo claro', am: 'linear-gradient(135deg,#f4f4f5 50%,#f97316 50%)' },
+    { id: 'azul', nome: 'Azul', dica: 'azul elétrico', am: 'linear-gradient(135deg,#0a1640 50%,#3d6dff 50%)' },
+    { id: 'vidro', nome: 'Vidro', dica: 'cidade ao fundo', am: 'linear-gradient(135deg,#e0bba6,#5d5878)' }
+  ];
   var I_MONT = SV('<path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="16.5" cy="6.5" r="2"/>');
-  function temaAtual() { return ler('nh_aparencia', 'padrao') === 'vidro' ? 'vidro' : 'azul'; }
+  function temaAtual() {
+    var a = ler('nh_aparencia', 'padrao');
+    if (a === 'vidro') return 'vidro';
+    if (ler('nh_tema', 'escuro') === 'claro') return 'claro';
+    return a === 'azul' ? 'azul' : 'padrao';
+  }
   function aplicarTema(t) {
-    var v = t === 'vidro';
-    document.body.classList.toggle('tv-vidro', v);
-    document.body.classList.toggle('tv-azul', !v);
-    document.body.classList.remove('light-theme');
+    var cl = document.body.classList;
+    cl.toggle('tv-vidro', t === 'vidro'); cl.toggle('tv-azul', t === 'azul');
+    cl.toggle('tv-padrao', t === 'padrao'); cl.toggle('light-theme', t === 'claro');
+    var o = OPCOES.filter(function (x) { return x.id === t; })[0] || OPCOES[0];
     document.querySelectorAll('.nx-apar').forEach(function (b) {
-      b.classList.toggle('on', v);
-      b.setAttribute('aria-pressed', v ? 'true' : 'false');
-      b.title = v ? 'Aparência: Vidro — clique para voltar ao Padrão' : 'Aparência: Padrão — clique para usar o Vidro';
-      var s = b.querySelector('span'); if (s) s.textContent = v ? 'Aparência: Vidro' : 'Aparência: Padrão';
+      b.title = 'Aparência: ' + o.nome + ' — clique para trocar';
+      var s = b.querySelector('span'); if (s) s.textContent = 'Aparência: ' + o.nome;
     });
   }
+  function escolher(t) {
+    gravar('nh_aparencia', t === 'vidro' ? 'vidro' : t === 'azul' ? 'azul' : 'padrao');
+    gravar('nh_tema', t === 'claro' ? 'claro' : 'escuro');
+    aplicarTema(t); lateral();
+  }
+  function fecharMenu() { var m = document.querySelector('.nh-apar-menu'); if (m) m.remove(); }
+  function abrirMenu(bt) {
+    if (document.querySelector('.nh-apar-menu')) { fecharMenu(); return; }
+    var atual = temaAtual();
+    var m = document.createElement('div'); m.className = 'nh-apar-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="nh-apar-tit">Aparência</div>' + OPCOES.map(function (o) {
+      return '<button type="button" role="menuitemradio" aria-checked="' + (o.id === atual) + '" class="nh-apar-op' + (o.id === atual ? ' on' : '') +
+        '" data-t="' + o.id + '"><span class="nh-apar-am" style="background:' + o.am + '"></span><span>' + o.nome + '<br><small>' + o.dica + '</small></span></button>';
+    }).join('');
+    document.body.appendChild(m);
+    var r = bt.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    var topo = r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8;
+    m.style.top = Math.max(8, topo) + 'px';
+    m.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + 'px';
+    m.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var b = e.target.closest('[data-t]'); if (!b) return;
+      escolher(b.getAttribute('data-t')); fecharMenu();
+    });
+  }
+  document.addEventListener('click', fecharMenu);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMenu(); });
+  window.addEventListener('resize', fecharMenu);
   function seletorTema(top) {
     if (top.querySelector('.nx-apar')) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'nx-apar';
+    b.setAttribute('aria-haspopup', 'menu');
     b.innerHTML = I_MONT + '<span></span>';
-    b.addEventListener('click', function () {
-      var t = temaAtual() === 'vidro' ? 'azul' : 'vidro';
-      gravar('nh_aparencia', t === 'vidro' ? 'vidro' : 'padrao');
-      aplicarTema(t); lateral();
-    });
+    b.addEventListener('click', function (e) { e.stopPropagation(); abrirMenu(b); });
     var sair = top.querySelector('.topbar-logout');
     top.insertBefore(b, sair || null);
     aplicarTema(temaAtual());
   }
   aplicarTema(temaAtual());
-  /* se algum código antigo religar o tema claro, desfaz */
-  new MutationObserver(function () { if (document.body.classList.contains('light-theme')) document.body.classList.remove('light-theme'); })
-    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  /* código antigo (botão ◐ da tela de entrada) mexe no tema claro e grava
+     nh_tema: as classes sempre acompanham a escolha gravada */
+  new MutationObserver(function () {
+    var t = temaAtual(), cl = document.body.classList;
+    if (cl.contains('light-theme') !== (t === 'claro') || cl.contains('tv-vidro') !== (t === 'vidro') ||
+        cl.contains('tv-azul') !== (t === 'azul') || cl.contains('tv-padrao') !== (t === 'padrao')) aplicarTema(t);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   /* ── Cabeçalho das colunas da lista (05/12/2026) ─────────────────── */
   function cabecalho() {
@@ -10206,7 +10244,7 @@ html body.light-theme{
   --nx-bg:#f3f6fb; --nx-painel:#ffffff; --nx-painel2:#f8fafc; --nx-solido:#ffffff;
   --nx-linha:rgba(15,23,42,.08); --nx-linha2:rgba(15,23,42,.15); --nx-luz:rgba(255,255,255,0);
   --nx-t1:#0f172a; --nx-t2:#475569; --nx-t3:#94a3b8;
-  --nx-az:#2563eb; --nx-az2:#2563eb; --nx-azf:rgba(37,99,235,.08);
+  --nx-az:#ea580c; --nx-az2:#c2410c; --nx-azf:rgba(234,88,12,.08);
   --nx-vd:#0d9488; --nx-am:#b45309; --nx-vm:#dc2626; --nx-lj:#c2410c; --nx-cz:#64748b;
   --nx-sombra:0 10px 30px rgba(15,23,42,.08);
 }
@@ -10252,7 +10290,7 @@ html body #portal .pg-kpi{position:relative;text-align:left;border-radius:18px!i
   box-shadow:inset 0 1px 0 var(--nx-luz),var(--nx-sombra)!important;transition:border-color .2s,transform .2s!important}
 html body #portal .pg-kpi:hover{border-color:var(--nx-linha2)!important;transform:translateY(-2px)!important}
 html body:not(.light-theme) #portal .pg-kpi:first-child{background:linear-gradient(160deg,rgba(37,99,235,.42),rgba(14,165,233,.16) 70%)!important;border-color:rgba(96,165,250,.35)!important}
-html body.light-theme #portal .pg-kpi:first-child{background:linear-gradient(160deg,#2563eb,#0ea5e9)!important;border-color:transparent!important}
+html body.light-theme #portal .pg-kpi:first-child{background:linear-gradient(160deg,#f97316,#ea580c)!important;border-color:transparent!important}
 html body.light-theme #portal .pg-kpi:first-child *{color:#fff!important}
 html body #portal .pg-kpi .pg-ic{display:none!important}
 html body #portal .pg-kpi-lbl{font-size:13px!important;font-weight:500!important;color:var(--nx-t2)!important}
@@ -10417,7 +10455,7 @@ html body #portal .ccard-body{padding:18px 22px 26px!important}
 .nx-q-val{font:300 24px/1.15 'Geist',sans-serif!important;letter-spacing:-.02em;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-q-sub{font:400 12px 'Geist',sans-serif;color:var(--nx-t3);line-height:1.45}
 html body:not(.light-theme) .nx-q-destaque{background:linear-gradient(160deg,rgba(37,99,235,.42),rgba(14,165,233,.14) 75%);border-color:rgba(96,165,250,.35)}
-html body.light-theme .nx-q-destaque{background:linear-gradient(160deg,#2563eb,#0ea5e9);border-color:transparent}
+html body.light-theme .nx-q-destaque{background:linear-gradient(160deg,#f97316,#ea580c);border-color:transparent}
 html body.light-theme .nx-q-destaque *{color:#fff!important}
 .nx-barra{position:relative;height:6px;border-radius:999px;background:rgba(148,163,184,.14);margin:4px 0 2px}
 .nx-barra i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;min-width:4px}
@@ -10590,9 +10628,9 @@ html body #btn-tema-app{display:none!important}
    Pedido: os três sistemas que o cliente vê (Viabilidade, Portal do Grupo
    e Contratos) com a mesma cara. O padrão de todos é o do Viabilidade e o
    Vidro é a opção, no mesmo botão de montanha. Antes este bloco era o
-   "Azul elétrico"; a classe continua body.tv-azul para não mexer no resto.
+   "Azul elétrico"; a classe continua body.tv-padrao para não mexer no resto.
    O desenho (menu lateral, colunas, janela do contrato) não muda. */
-html body.tv-azul{
+html body.tv-padrao{
   --nx-bg:#0c0c0d; --nx-painel:rgba(22,22,24,.42); --nx-painel2:rgba(255,255,255,.06); --nx-solido:#161618;
   --nx-linha:rgba(255,255,255,.12); --nx-linha2:rgba(255,255,255,.18); --nx-luz:rgba(255,255,255,.30);
   --nx-t1:#f4f4f5; --nx-t2:#b4b4bb; --nx-t3:#85858e;
@@ -10602,61 +10640,106 @@ html body.tv-azul{
   --s2:rgba(255,255,255,.05);
 }
 /* fundo: o NH grande em relevo, o mesmo do Viabilidade */
-html body.tv-azul #portal::before{background:url('fundo-nh.svg?v=5') center/cover no-repeat,radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.55) 0,transparent 70%),radial-gradient(22% 24% at 72% 22%,rgba(249,115,22,.32) 0,transparent 70%),radial-gradient(26% 30% at 30% 62%,rgba(234,88,12,.30) 0,transparent 70%),radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.38) 0,transparent 70%),#0b0b0c!important}
+html body.tv-padrao #portal::before{background:url('fundo-nh.svg?v=6') center/cover no-repeat,#09090a!important}
 /* placas de vidro escuro (mesma receita das placas do Viabilidade) */
-html body.tv-azul #portal :is(.pg-card,.pg-kpi,.stat,.kpi-card,.kp-quadro,#contratos-area.contratos,.nx-quadro,.nx-bloco,.nx-atencao,.vd-resumo-linha,.nx-thead,.nx-rc){
+html body.tv-padrao #portal :is(.pg-card,.pg-kpi,.stat,.kpi-card,.kp-quadro,#contratos-area.contratos,.nx-quadro,.nx-bloco,.nx-atencao,.vd-resumo-linha,.nx-thead,.nx-rc){
   background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,.02) 60%,rgba(255,255,255,.06) 100%),rgba(22,22,24,.42)!important;
   border:1px solid rgba(255,255,255,.14)!important;border-radius:14px!important;
   -webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.35),0 18px 50px rgba(0,0,0,.45)!important}
-html body.tv-azul .nx-thead{border-radius:14px 14px 0 0!important;border-bottom:0!important}
-html body.tv-azul .nx-thead + #contratos-area.contratos{border-radius:0 0 14px 14px!important}
+html body.tv-padrao .nx-thead{border-radius:14px 14px 0 0!important;border-bottom:0!important}
+html body.tv-padrao .nx-thead + #contratos-area.contratos{border-radius:0 0 14px 14px!important}
 /* backdrop-filter num ancestral prende o position:fixed da janela do contrato */
-html body.tv-azul #portal #contratos-area.contratos:has(.vd-janela){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(22,22,24,.6)!important}
-html body.tv-azul #portal > .topbar{
+html body.tv-padrao #portal #contratos-area.contratos:has(.vd-janela){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(22,22,24,.6)!important}
+html body.tv-padrao #portal > .topbar{
   background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.03) 40%,rgba(255,255,255,.05) 100%),rgba(18,18,20,.55)!important;
   border:1px solid rgba(255,255,255,.12)!important;
   -webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 50px rgba(0,0,0,.4)!important}
 /* números em branco, fonte da casa */
-html body.tv-azul #portal :is(.pg-kpi-val,.nx-q-val,.nx-c-valor,.nx-c-venc,.vd-resumo-linha b,.stat-val,.kpi-num,.kp-it b,.pg-li-v,.exec-topo-resumo b,.exec-num){font-family:'Geist',system-ui,sans-serif!important;font-weight:500!important;font-variant-numeric:tabular-nums;color:var(--nx-t1)}
-html body.tv-azul #portal .pg-kpi-val{font-size:28px!important}
-html body.tv-azul #portal .nx-q-val{font-size:22px!important}
-html body.tv-azul #portal .nx-q-val.nx-longo{font-size:17px!important}
+html body.tv-padrao #portal :is(.pg-kpi-val,.nx-q-val,.nx-c-valor,.nx-c-venc,.vd-resumo-linha b,.stat-val,.kpi-num,.kp-it b,.pg-li-v,.exec-topo-resumo b,.exec-num){font-family:'Geist',system-ui,sans-serif!important;font-weight:500!important;font-variant-numeric:tabular-nums;color:var(--nx-t1)}
+html body.tv-padrao #portal .pg-kpi-val{font-size:28px!important}
+html body.tv-padrao #portal .nx-q-val{font-size:22px!important}
+html body.tv-padrao #portal .nx-q-val.nx-longo{font-size:17px!important}
 /* destaque: vidro com brilho laranja; o número segue branco */
-html body.tv-azul #portal .pg-kpi:first-child,html body.tv-azul .nx-q-destaque{background:radial-gradient(120% 90% at 0% 0%,rgba(249,115,22,.30),transparent 65%),linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),rgba(22,22,24,.5)!important;border-color:rgba(251,146,60,.45)!important}
+html body.tv-padrao #portal .pg-kpi:first-child,html body.tv-padrao .nx-q-destaque{background:radial-gradient(120% 90% at 0% 0%,rgba(249,115,22,.30),transparent 65%),linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),rgba(22,22,24,.5)!important;border-color:rgba(251,146,60,.45)!important}
 /* botões: laranja = ação */
-html body.tv-azul #portal :is(#bt-novo-contrato,.nx-bt,.exec-btn-novo,.save-btn){border-radius:999px!important}
-html body.tv-azul #portal #bt-novo-contrato,html body.tv-azul #portal .nx-bt-pri,html body.tv-azul #portal .exec-btn-novo{background:#f97316!important;color:#111!important;box-shadow:0 10px 28px rgba(249,115,22,.30)!important}
-html body.tv-azul #portal :is(#bt-novo-contrato,.nx-bt-pri,.exec-btn-novo):hover{background:#fb8a3c!important}
-html body.tv-azul #portal .nx-form{border-color:rgba(251,146,60,.3)!important}
+html body.tv-padrao #portal :is(#bt-novo-contrato,.nx-bt,.exec-btn-novo,.save-btn){border-radius:999px!important}
+html body.tv-padrao #portal #bt-novo-contrato,html body.tv-padrao #portal .nx-bt-pri,html body.tv-padrao #portal .exec-btn-novo{background:#f97316!important;color:#111!important;box-shadow:0 10px 28px rgba(249,115,22,.30)!important}
+html body.tv-padrao #portal :is(#bt-novo-contrato,.nx-bt-pri,.exec-btn-novo):hover{background:#fb8a3c!important}
+html body.tv-padrao #portal .nx-form{border-color:rgba(251,146,60,.3)!important}
 /* etiquetas em vidro neutro: a cor fica só no texto e no pontinho */
-html body.tv-azul #portal .badge{border-radius:999px!important;border:1px solid rgba(255,255,255,.10)!important;background:rgba(255,255,255,.06)!important}
-html body.tv-azul #portal .nx-sit-pilha .badge + .badge{background:none!important;border:0!important}
-html body.tv-azul .nx-barra i.nx-az{background:linear-gradient(90deg,#f97316,#fdba74)}
+html body.tv-padrao #portal .badge{border-radius:999px!important;border:1px solid rgba(255,255,255,.10)!important;background:rgba(255,255,255,.06)!important}
+html body.tv-padrao #portal .nx-sit-pilha .badge + .badge{background:none!important;border:0!important}
+html body.tv-padrao .nx-barra i.nx-az{background:linear-gradient(90deg,#f97316,#fdba74)}
 /* menu lateral */
+html body.tv-padrao #portal.nx-lateral > .topbar{border-radius:14px!important}
+html body.tv-padrao #portal.nx-lateral .tb-aba.on{background:rgba(255,255,255,.09)!important;color:#fff!important;box-shadow:inset 2px 0 0 #f97316!important}
+html body.tv-padrao #portal.nx-lateral .tb-aba.on svg{color:#f97316}
+html body.tv-padrao #portal.nx-lateral .tb-aba.on::before{display:none}
+
+/* ── AZUL ELÉTRICO (modelo "Orbit") ───────────────────────────────── */
+html body.tv-azul{
+  --nx-bg:#050b22; --nx-painel:rgba(15,30,90,.38); --nx-painel2:rgba(40,70,170,.26); --nx-solido:#0a1640;
+  --nx-linha:rgba(110,150,255,.18); --nx-linha2:rgba(110,150,255,.32); --nx-luz:rgba(160,190,255,.08);
+  --nx-t1:#e6edff; --nx-t2:#a9b8e8; --nx-t3:#7186c0;
+  --nx-az:#3d6dff; --nx-az2:#63a1ff; --nx-azf:rgba(80,120,255,.2);
+  --nx-vd:#7fe3b0; --nx-am:#ffd27a; --nx-vm:#ff8fa3; --nx-lj:#ffb27a; --nx-cz:#8ea0d6;
+  --nx-sombra:0 18px 40px rgba(0,0,20,.35);
+}
+html body.tv-azul #portal::before{background:radial-gradient(50% 50% at 30% 0%,#1d3f9e 0,transparent 70%),radial-gradient(40% 50% at 100% 100%,#0f2a7a 0,transparent 70%),#050b22!important}
+/* cantos menores e números em fonte de código */
+html body.tv-azul #portal :is(.pg-card,.pg-kpi,.stat,.kpi-card,.kp-quadro,#contratos-area.contratos,.nx-quadro,.nx-bloco,.nx-atencao,.vd-resumo-linha){border-radius:14px!important}
+html body.tv-azul .nx-thead{border-radius:14px 14px 0 0}
+html body.tv-azul #portal :is(.pg-kpi-val,.nx-q-val,.nx-c-valor,.nx-c-venc,.vd-resumo-linha b,.stat-val,.kpi-num,.kp-it b,.pg-li-v,.exec-topo-resumo b,.exec-num){font-family:'JetBrains Mono',ui-monospace,monospace!important;font-weight:500!important;letter-spacing:-.02em!important}
+html body.tv-azul #portal .pg-kpi-val{font-size:27px!important}
+html body.tv-azul #portal .nx-q-val{font-size:21px!important}
+html body.tv-azul #portal .nx-q-val.nx-longo{font-size:16px!important}
+html body.tv-azul #portal .pg-kpi:first-child,html body.tv-azul .nx-q-destaque{background:linear-gradient(160deg,rgba(70,110,255,.55),rgba(30,60,170,.35))!important;border-color:rgba(140,180,255,.5)!important}
+html body.tv-azul #portal :is(#bt-novo-contrato,.nx-bt,.exec-btn-novo,.save-btn){border-radius:9px!important}
+html body.tv-azul #portal #bt-novo-contrato,html body.tv-azul #portal .nx-bt-pri,html body.tv-azul #portal .exec-btn-novo{background:#3d6dff!important;box-shadow:0 0 22px rgba(61,109,255,.45)!important}
+html body.tv-azul #portal .badge{border-radius:6px!important;border:0!important;background:rgba(80,120,255,.18)!important}
+html body.tv-azul #portal .badge::before{display:none}
+html body.tv-azul #portal .badge.b-green{background:rgba(60,200,140,.15)!important}
+html body.tv-azul #portal .badge.b-red{background:rgba(255,110,140,.15)!important}
+html body.tv-azul #portal .badge.b-yellow{background:rgba(255,200,90,.14)!important}
+html body.tv-azul #portal .badge.b-orange{background:rgba(255,160,90,.15)!important}
+html body.tv-azul #portal .nx-sit-pilha .badge + .badge{background:none!important}
+html body.tv-azul .nx-barra i.nx-az{background:linear-gradient(90deg,#3d6dff,#4fd8ff)}
 html body.tv-azul #portal.nx-lateral > .topbar{border-radius:14px!important}
-html body.tv-azul #portal.nx-lateral .tb-aba.on{background:rgba(255,255,255,.09)!important;color:#fff!important;box-shadow:inset 2px 0 0 #f97316!important}
-html body.tv-azul #portal.nx-lateral .tb-aba.on svg{color:#f97316}
+html body.tv-azul #portal.nx-lateral .tb-aba.on{background:rgba(80,120,255,.22)!important;box-shadow:inset 2px 0 0 #63a1ff!important}
 html body.tv-azul #portal.nx-lateral .tb-aba.on::before{display:none}
 
-/* ── Botão de aparência: o mesmo do Viabilidade e do Portal do Grupo ── */
+/* ── Aparência: o mesmo menu nos sistemas que o cliente vê (09/12/2026) ──
+   Botão de montanha → lista das aparências. Padrão (preto + laranja) é a
+   cor principal; as outras continuam como opção. */
 .nx-apar{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;
   width:34px;height:34px;flex-shrink:0;border-radius:999px;background:var(--s2);border:1px solid var(--nx-linha);color:var(--nx-t2);transition:background .2s,color .2s}
 .nx-apar svg{width:16px;height:16px;flex-shrink:0}
 .nx-apar span{display:none;font:500 12.5px 'Geist',sans-serif}
-.nx-apar:hover{color:var(--nx-t1);background:rgba(255,255,255,.1)}
-.nx-apar.on{background:rgba(255,255,255,.92);color:#141414;border-color:transparent}
+.nx-apar:hover{color:var(--nx-t1);background:rgba(127,127,127,.12)}
 @media (min-width:1000px){
   html body #portal.nx-lateral > .topbar .nx-apar{width:100%;height:36px;justify-content:flex-start;padding:0 12px;border-radius:10px}
   html body #portal.nx-lateral > .topbar .nx-apar span{display:inline}
 }
+.nh-apar-menu{position:fixed;z-index:100000;min-width:220px;padding:6px;border-radius:14px;background:rgba(24,24,27,.97);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  font-family:'Geist',system-ui,sans-serif;animation:nhAparIn .16s ease-out}
+@keyframes nhAparIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.nh-apar-tit{font:600 11px 'Geist',sans-serif;color:#85858e;padding:7px 10px 5px;letter-spacing:.02em}
+.nh-apar-op{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;cursor:pointer;font:500 13px 'Geist',sans-serif;color:#e4e4e7}
+.nh-apar-op:hover{background:rgba(255,255,255,.07)}
+.nh-apar-op.on{background:rgba(249,115,22,.16);color:#fff}
+.nh-apar-op.on::after{content:"✓";margin-left:auto;color:#fb923c;font-weight:700}
+.nh-apar-op small{color:#85858e;font-size:11.5px;font-weight:400}
+.nh-apar-am{width:18px;height:18px;border-radius:50%;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 
 /* ── Tela de entrada: a mesma do Viabilidade (vale nas duas aparências) ── */
 .nh-acesso,#login-screen.nh-acesso,body.light-theme #login-screen.nh-acesso{background:transparent!important}
 .nh-acesso .ac-bg{display:none!important}
 .nh-acesso::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:url('fundo-nh.svg?v=5') center/cover no-repeat,radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.28),transparent 70%),radial-gradient(35% 35% at 92% 90%,rgba(249,115,22,.2),transparent 70%),#0b0b0c}
+  background:url('fundo-nh.svg?v=6') center/cover no-repeat,#09090a}
+body.light-theme .nh-acesso::before{background:radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.14),transparent 70%),#f2f1ef}
 .nh-acesso > *{position:relative;z-index:1}
 .nh-acesso,.nh-acesso *{font-family:'Geist',system-ui,-apple-system,sans-serif!important}
 .ac-anel{border:0!important;

@@ -1,62 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <!-- Fundo dos sistemas (09/12/2026): o NH gigante do Instagram da NH.
+       Letras em grafite escuro, aberturas pretas com profundidade e fios
+       finos de luz laranja nas bordas. Escuro de propósito: fica atrás do
+       conteúdo e não pode brigar com o texto. -->
   <defs>
-    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#36200f"/>
-      <stop offset=".5" stop-color="#25160b"/>
-      <stop offset="1" stop-color="#171009"/>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232326"/>
+      <stop offset=".55" stop-color="#1a1a1c"/>
+      <stop offset="1" stop-color="#131315"/>
     </linearGradient>
-    <linearGradient id="lado" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#120a05"/>
-      <stop offset="1" stop-color="#1c1008"/>
+    <linearGradient id="brilho" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".045"/>
+      <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".02"/>
     </linearGradient>
-    <linearGradient id="fio" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ff8a3d" stop-opacity="0"/>
-      <stop offset=".35" stop-color="#ff7a1a" stop-opacity=".95"/>
-      <stop offset=".75" stop-color="#f97316" stop-opacity=".6"/>
+    <linearGradient id="parede" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1c1c1f"/>
+      <stop offset="1" stop-color="#0a0a0b"/>
+    </linearGradient>
+    <linearGradient id="teto" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#18181a"/>
+      <stop offset="1" stop-color="#08080a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ladoDir" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#101012"/>
+      <stop offset="1" stop-color="#09090a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fioV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a1a" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#ff7a1a" stop-opacity=".85"/>
+      <stop offset=".8" stop-color="#f97316" stop-opacity=".45"/>
       <stop offset="1" stop-color="#f97316" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="fioH" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ff7a1a" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#ff7a1a" stop-opacity=".9"/>
+      <stop offset=".5" stop-color="#ff7a1a" stop-opacity=".7"/>
       <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
     </linearGradient>
-    <filter id="brilho" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="6" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    <radialGradient id="vinheta" cx=".5" cy=".5" r=".75">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".6"/>
+    </radialGradient>
+    <radialGradient id="quente" cx=".92" cy=".95" r=".35">
+      <stop offset="0" stop-color="#f97316" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="luz" x="-200%" y="-20%" width="500%" height="140%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="22"/>
+    <filter id="sombra" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="26"/>
     </filter>
   </defs>
 
-  <!-- sombra projetada das letras -->
-  <g opacity=".7" filter="url(#sombra)" transform="translate(30 36)">
-    <path d="M150 -40 h230 l300 640 v-640 h230 v1100 h-230 l-300 -640 v640 h-230 z" fill="#000"/>
-    <path d="M1000 -40 h230 v430 h170 v-430 h230 v1100 h-230 v-450 h-170 v450 h-230 z" fill="#000"/>
+  <rect width="1600" height="900" fill="#09090a"/>
+
+  <!-- sombra do bloco no fundo -->
+  <rect x="-200" y="-100" width="1610" height="1100" fill="#000" opacity=".7" filter="url(#sombra)" transform="translate(24 10)"/>
+
+  <!-- face das letras: ∩ (N) e H dividindo a haste do meio -->
+  <rect x="-200" y="-100" width="1580" height="1100" fill="url(#face)"/>
+  <rect x="-200" y="-100" width="1580" height="1100" fill="url(#brilho)"/>
+  <!-- lado direito do bloco (espessura) -->
+  <rect x="1380" y="-100" width="46" height="1100" fill="url(#ladoDir)"/>
+
+  <!-- abertura do N (de 200 para baixo) -->
+  <path d="M500 214 Q500 200 514 200 H643 Q657 200 657 214 V1000 H500 Z" fill="#070708"/>
+  <rect x="500" y="200" width="26" height="800" fill="url(#parede)"/>
+  <rect x="500" y="200" width="157" height="40" fill="url(#teto)"/>
+  <!-- abertura de cima do H -->
+  <rect x="940" y="-100" width="167" height="463" fill="#070708"/>
+  <rect x="940" y="-100" width="26" height="463" fill="url(#parede)"/>
+  <!-- abertura de baixo do H -->
+  <rect x="940" y="643" width="167" height="400" fill="#070708"/>
+  <rect x="940" y="643" width="26" height="400" fill="url(#parede)"/>
+  <rect x="940" y="643" width="167" height="40" fill="url(#teto)"/>
+
+  <!-- quinas que pegam luz -->
+  <g stroke="#ffffff" stroke-opacity=".07" stroke-width="1.5" fill="none">
+    <path d="M657 214 V1000"/>
+    <path d="M1107 -100 V363"/>
+    <path d="M1107 643 V1000"/>
+    <path d="M940 363 H1107"/>
+    <path d="M1380 -100 V1000" stroke-opacity=".05"/>
   </g>
 
-  <!-- N: espessura (lado) + face -->
-  <path d="M150 -40 h230 l300 640 v-640 h230 v1100 h-230 l-300 -640 v640 h-230 z" fill="url(#lado)" transform="translate(14 14)"/>
-  <path d="M150 -40 h230 l300 640 v-640 h230 v1100 h-230 l-300 -640 v640 h-230 z" fill="url(#face)" stroke="rgba(255,170,110,.12)" stroke-width="2"/>
-
-  <!-- H: espessura (lado) + face -->
-  <path d="M1000 -40 h230 v430 h170 v-430 h230 v1100 h-230 v-450 h-170 v450 h-230 z" fill="url(#lado)" transform="translate(14 14)"/>
-  <path d="M1000 -40 h230 v430 h170 v-430 h230 v1100 h-230 v-450 h-170 v450 h-230 z" fill="url(#face)" stroke="rgba(255,170,110,.12)" stroke-width="2"/>
-
-  <!-- fios de luz laranja nas quinas (onde o vidro vai desfocar) -->
-  <g filter="url(#brilho)" stroke-linecap="round" opacity=".75">
-    <line x1="380" y1="-40" x2="380" y2="380" stroke="url(#fio)" stroke-width="3"/>
-    <line x1="910" y1="120" x2="910" y2="1000" stroke="url(#fio)" stroke-width="3"/>
-    <line x1="680" y1="600" x2="420" y2="40" stroke="url(#fio)" stroke-width="2.5" opacity=".75"/>
-    <line x1="1230" y1="390" x2="1400" y2="390" stroke="url(#fioH)" stroke-width="3"/>
-    <line x1="1230" y1="610" x2="1400" y2="610" stroke="url(#fioH)" stroke-width="2.5" opacity=".7"/>
-    <line x1="1630" y1="60" x2="1630" y2="820" stroke="url(#fio)" stroke-width="3"/>
-    <line x1="1230" y1="650" x2="1230" y2="1000" stroke="url(#fio)" stroke-width="2.5" opacity=".8"/>
+  <!-- fios de luz laranja -->
+  <g filter="url(#luz)">
+    <rect x="499" y="230" width="2" height="460" fill="url(#fioV)"/>
+    <rect x="939" y="40" width="2" height="323" fill="url(#fioV)"/>
+    <rect x="950" y="642" width="150" height="2" fill="url(#fioH)" opacity=".7"/>
+    <rect x="1379" y="-40" width="2" height="520" fill="url(#fioV)" opacity=".55"/>
+    <rect x="215" y="120" width="2" height="360" fill="url(#fioV)" opacity=".28"/>
   </g>
 
-  <!-- brilho fino branco na quina de cima (luz vindo do alto) -->
-  <g opacity=".55">
-    <line x1="150" y1="0" x2="150" y2="300" stroke="#fff" stroke-width="1.2"/>
-    <line x1="1000" y1="0" x2="1000" y2="260" stroke="#fff" stroke-width="1.2"/>
-  </g>
+  <rect width="1600" height="900" fill="url(#quente)"/>
+  <rect width="1600" height="900" fill="url(#vinheta)"/>
 </svg>

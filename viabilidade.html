@@ -4277,7 +4277,7 @@ body.light-theme .btn-part,body.light-theme .btn-part:nth-child(1),body.light-th
    forma de licitar.” no cabeçalho e na tela de entrada. */
 body::after{
   content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:url('fundo-nh.svg?v=5') center/cover no-repeat;opacity:.9
+  background:url('fundo-nh.svg?v=6') center/cover no-repeat;opacity:1
 }
 body.light-theme::after{opacity:.08;filter:invert(1)}
 
@@ -4308,7 +4308,7 @@ body.light-theme .vd-frase,body.light-theme .vd-frase-hd{color:#141414}
 .nh-acesso,#login-screen.nh-acesso,body.light-theme #login-screen.nh-acesso{background:transparent!important}
 .nh-acesso .ac-bg{display:none!important}
 .nh-acesso::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:url('fundo-nh.svg?v=5') center/cover no-repeat,radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.28),transparent 70%),radial-gradient(35% 35% at 92% 90%,rgba(249,115,22,.2),transparent 70%),#0b0b0c}
+  background:url('fundo-nh.svg?v=6') center/cover no-repeat,#09090a}
 body.light-theme .nh-acesso::before{background:radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.14),transparent 70%),#f2f1ef}
 .nh-acesso > *{position:relative;z-index:1}
 .ac-form{
@@ -4787,46 +4787,96 @@ body.tv-paisagem .prazo-tag::before{background:#fff!important}
 
 /* 06/12: cidade NH ao fundo e placas mais foscas */
 body.tv-paisagem :is(.header,.stat,.card,.filtros-wrap){background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1)),rgba(60,50,70,.22)!important;-webkit-backdrop-filter:blur(38px) saturate(140%)!important;backdrop-filter:blur(38px) saturate(140%)!important}
+
+/* ── Menu de aparência (09/12/2026): o mesmo do Portal de Contratos e do Portal do Grupo ── */
+.header #btn-tema-app{display:none!important}
+.nh-apar-menu{position:fixed;z-index:100000;min-width:220px;padding:6px;border-radius:14px;background:rgba(24,24,27,.97);
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  font-family:'Geist',system-ui,sans-serif;animation:nhAparIn .16s ease-out}
+@keyframes nhAparIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.nh-apar-tit{font:600 11px 'Geist',sans-serif;color:#85858e;padding:7px 10px 5px;letter-spacing:.02em}
+.nh-apar-op{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:9px;cursor:pointer;font:500 13px 'Geist',sans-serif;color:#e4e4e7}
+.nh-apar-op:hover{background:rgba(255,255,255,.07)}
+.nh-apar-op.on{background:rgba(249,115,22,.16);color:#fff}
+.nh-apar-op.on::after{content:"✓";margin-left:auto;color:#fb923c;font-weight:700}
+.nh-apar-op small{color:#85858e;font-size:11.5px;font-weight:400}
+.nh-apar-am{width:18px;height:18px;border-radius:50%;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+
 </style>
 <script id="vidro-paisagem-js">
-/* Aparência: "Padrão" (preto fosco + laranja) ou "Vidro" (paisagem).
-   Botão da montanha no cabeçalho; a escolha fica neste aparelho. */
+/* Aparência (09/12/2026): o mesmo menu dos sistemas que o cliente vê.
+   Botão de montanha → Padrão (preto + laranja, a cor principal), Claro
+   ou Vidro (paisagem). O botão ◐ do cabeçalho virou a opção "Claro" do
+   menu. Chaves: nh_aparencia (padrao | vidro) e nh_tema (claro | escuro),
+   as mesmas do Portal de Contratos (mesmo endereço). */
 (function () {
-  function atual() { try { return localStorage.getItem('nh_aparencia') === 'vidro' ? 'vidro' : 'padrao'; } catch (e) { return 'padrao'; } }
+  var OPCOES = [
+    { id: 'padrao', nome: 'Padrão', dica: 'preto e laranja', am: 'linear-gradient(135deg,#232326 50%,#f97316 50%)' },
+    { id: 'claro', nome: 'Claro', dica: 'fundo claro', am: 'linear-gradient(135deg,#f4f4f5 50%,#f97316 50%)' },
+    { id: 'vidro', nome: 'Vidro', dica: 'cidade ao fundo', am: 'linear-gradient(135deg,#e0bba6,#5d5878)' }
+  ];
+  function ler(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function gravar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function atual() {
+    if (ler('nh_aparencia', 'padrao') === 'vidro') return 'vidro';
+    return ler('nh_tema', 'escuro') === 'claro' ? 'claro' : 'padrao';
+  }
   function aplicar(t) {
     var v = t === 'vidro';
     document.body.classList.toggle('tv-paisagem', v);
     if (v) document.body.classList.remove('light-theme');
+    var o = OPCOES.filter(function (x) { return x.id === t; })[0] || OPCOES[0];
     var b = document.getElementById('botao-aparencia');
-    if (b) {
-      b.classList.toggle('on', v);
-      b.title = v ? 'Aparência: Vidro — toque para voltar ao Padrão' : 'Aparência: Padrão — toque para usar o Vidro';
-      b.setAttribute('aria-pressed', v ? 'true' : 'false');
-    }
+    if (b) { b.classList.toggle('on', v); b.title = 'Aparência: ' + o.nome + ' — clique para trocar'; }
+  }
+  function escolher(t) {
+    gravar('nh_aparencia', t === 'vidro' ? 'vidro' : 'padrao');
+    /* o tema claro passa pela função de sempre do Viabilidade (cor da barra do celular etc.) */
+    if (typeof acAplicarTema === 'function') acAplicarTema(t === 'claro');
+    else { document.body.classList.toggle('light-theme', t === 'claro'); gravar('nh_tema', t === 'claro' ? 'claro' : 'escuro'); }
+    aplicar(t);
+  }
+  function fecharMenu() { var m = document.querySelector('.nh-apar-menu'); if (m) m.remove(); }
+  function abrirMenu(bt) {
+    if (document.querySelector('.nh-apar-menu')) { fecharMenu(); return; }
+    var at = atual();
+    var m = document.createElement('div'); m.className = 'nh-apar-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="nh-apar-tit">Aparência</div>' + OPCOES.map(function (o) {
+      return '<button type="button" role="menuitemradio" aria-checked="' + (o.id === at) + '" class="nh-apar-op' + (o.id === at ? ' on' : '') +
+        '" data-t="' + o.id + '"><span class="nh-apar-am" style="background:' + o.am + '"></span><span>' + o.nome + '<br><small>' + o.dica + '</small></span></button>';
+    }).join('');
+    document.body.appendChild(m);
+    var r = bt.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    var topo = r.bottom + 8 + h > innerHeight ? r.top - h - 8 : r.bottom + 8;
+    m.style.top = Math.max(8, topo) + 'px';
+    m.style.left = Math.min(Math.max(8, r.right - w), innerWidth - w - 8) + 'px';
+    m.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var b = e.target.closest('[data-t]'); if (!b) return;
+      escolher(b.getAttribute('data-t')); fecharMenu();
+    });
   }
   function botao() {
     if (document.getElementById('botao-aparencia')) return;
     var ref = document.getElementById('btn-tema-app'); if (!ref || !ref.parentNode) return;
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'hd-btn'; b.id = 'botao-aparencia';
+    b.type = 'button'; b.className = 'hd-btn'; b.id = 'botao-aparencia'; b.setAttribute('aria-haspopup', 'menu');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="16.5" cy="6.5" r="2"/></svg>';
-    b.addEventListener('click', function () {
-      var t = atual() === 'vidro' ? 'padrao' : 'vidro';
-      try { localStorage.setItem('nh_aparencia', t); if (t === 'vidro') localStorage.setItem('nh_tema', 'escuro'); } catch (e) {}
-      aplicar(t);
-    });
+    b.addEventListener('click', function (e) { e.stopPropagation(); abrirMenu(b); });
     ref.parentNode.insertBefore(b, ref);
     aplicar(atual());
   }
   function iniciar() {
     aplicar(atual()); botao();
+    document.addEventListener('click', fecharMenu);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMenu(); });
+    window.addEventListener('resize', fecharMenu);
     new MutationObserver(function () { botao(); }).observe(document.body, { childList: true, subtree: true });
-    /* pediu o tema claro com o Vidro ligado: volta para o Padrão (claro) */
+    /* pediu o tema claro (botão ◐ da tela de entrada) com o Vidro ligado: volta para o Claro */
     new MutationObserver(function () {
       var c = document.body.classList;
       if (!c.contains('tv-paisagem') || !c.contains('light-theme')) return;
-      var claro = false; try { claro = localStorage.getItem('nh_tema') === 'claro'; } catch (e) {}
-      if (claro) { try { localStorage.setItem('nh_aparencia', 'padrao'); } catch (e) {} aplicar('padrao'); c.add('light-theme'); }
+      if (ler('nh_tema', 'escuro') === 'claro') { gravar('nh_aparencia', 'padrao'); aplicar('claro'); c.add('light-theme'); }
       else c.remove('light-theme');
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
