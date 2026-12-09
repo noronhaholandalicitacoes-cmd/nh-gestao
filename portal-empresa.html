@@ -10110,27 +10110,42 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
   }
   if (mqLat && mqLat.addEventListener) mqLat.addEventListener('change', lateral);
 
-  /* ── Aparência: o cliente escolhe Azul ou Vidro (05/12/2026) ─────────
-     Fica no navegador de cada pessoa. O antigo "Tema claro/escuro" sai:
-     os dois visuais novos são escuros. */
-  var TEMAS = { azul: 'Azul', vidro: 'Vidro' };
-  function temaAtual() { var t = ler('nh_portal_aparencia', 'azul'); return TEMAS[t] ? t : 'azul'; }
+  /* ── Aparência (09/12/2026): a mesma nos sistemas que o cliente vê ───
+     "Padrão" (preto fosco + laranja, o do Viabilidade) ou "Vidro", no
+     mesmo botão de montanha do Viabilidade e do Portal do Grupo. A chave
+     é a do Viabilidade (nh_aparencia, mesmo endereço): escolheu num, vale
+     no outro. Por dentro o Padrão continua sendo a classe tv-azul. */
+  (function migrar() {
+    var a = ler('nh_portal_aparencia', '');
+    if (!a) return;
+    if (a === 'vidro' && ler('nh_aparencia', '') === '') gravar('nh_aparencia', 'vidro');
+    try { localStorage.removeItem('nh_portal_aparencia'); } catch (e) {}
+  })();
+  var I_MONT = SV('<path d="M3 19l6-8 4 5 3-4 5 7z"/><circle cx="16.5" cy="6.5" r="2"/>');
+  function temaAtual() { return ler('nh_aparencia', 'padrao') === 'vidro' ? 'vidro' : 'azul'; }
   function aplicarTema(t) {
-    document.body.classList.toggle('tv-vidro', t === 'vidro');
-    document.body.classList.toggle('tv-azul', t !== 'vidro');
+    var v = t === 'vidro';
+    document.body.classList.toggle('tv-vidro', v);
+    document.body.classList.toggle('tv-azul', !v);
     document.body.classList.remove('light-theme');
-    document.querySelectorAll('.nx-tema button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+    document.querySelectorAll('.nx-apar').forEach(function (b) {
+      b.classList.toggle('on', v);
+      b.setAttribute('aria-pressed', v ? 'true' : 'false');
+      b.title = v ? 'Aparência: Vidro — clique para voltar ao Padrão' : 'Aparência: Padrão — clique para usar o Vidro';
+      var s = b.querySelector('span'); if (s) s.textContent = v ? 'Aparência: Vidro' : 'Aparência: Padrão';
+    });
   }
   function seletorTema(top) {
-    if (top.querySelector('.nx-tema')) return;
-    var box = document.createElement('div'); box.className = 'nx-tema'; box.title = 'Aparência do Portal';
-    box.innerHTML = '<span>Aparência</span>' + Object.keys(TEMAS).map(function (k) { return '<button type="button" data-t="' + k + '">' + TEMAS[k] + '</button>'; }).join('');
-    box.addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-t]'); if (!b) return;
-      gravar('nh_portal_aparencia', b.getAttribute('data-t')); aplicarTema(b.getAttribute('data-t')); lateral();
+    if (top.querySelector('.nx-apar')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'nx-apar';
+    b.innerHTML = I_MONT + '<span></span>';
+    b.addEventListener('click', function () {
+      var t = temaAtual() === 'vidro' ? 'azul' : 'vidro';
+      gravar('nh_aparencia', t === 'vidro' ? 'vidro' : 'padrao');
+      aplicarTema(t); lateral();
     });
     var sair = top.querySelector('.topbar-logout');
-    top.insertBefore(box, sair || null);
+    top.insertBefore(b, sair || null);
     aplicarTema(temaAtual());
   }
   aplicarTema(temaAtual());
@@ -10177,7 +10192,7 @@ body:not(.light-theme) .pg-bloco:hover{box-shadow:0 12px 30px rgba(0,0,0,.5),0 0
    Regras: fundo azul-marinho; destaque azul (ação) e verde-água (bom);
    cor só no pontinho/etiqueta; números finos em branco; laranja só na
    marca NH. Embutido no portal-empresa.html por aplicar-vidro-oficial.js. */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 html body{
   --nx-bg:#060a13; --nx-painel:rgba(15,23,42,.62); --nx-painel2:rgba(30,41,59,.45); --nx-solido:#0b1222;
@@ -10204,7 +10219,7 @@ html body:not(.light-theme){
   background:var(--nx-bg)!important;
 }
 html body.light-theme{--nh:var(--nx-az);--nha:var(--nx-azf);background:var(--nx-bg)!important}
-html body #portal *:not(svg):not(path):not(code):not(.nx-mono){font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+html body #portal *:not(svg):not(path):not(code):not(.nx-mono){font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif!important}
 html body #portal *:not(input):not(textarea){text-transform:none!important;letter-spacing:normal}
 html body:not(.light-theme) #portal::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(55% 45% at 18% -8%,rgba(37,99,235,.26),transparent 62%),
@@ -10222,12 +10237,12 @@ html body #portal :is(.stat-glow,.pg-kpi-fio){display:none!important}
 
 /* ── Títulos de tela (como "Dashboard / Plan, schedule…") ──────────── */
 html body #portal .pd-bv{background:none!important;border:0!important;box-shadow:none!important;padding:4px 2px 18px!important;margin:0!important}
-html body #portal .pd-tit{font-family:'Outfit',sans-serif!important;font-weight:500!important;font-size:30px!important;letter-spacing:-.02em!important;color:var(--nx-t1)!important}
+html body #portal .pd-tit{font-family:'Geist',sans-serif!important;font-weight:500!important;font-size:30px!important;letter-spacing:-.02em!important;color:var(--nx-t1)!important}
 html body #portal .pd-nome{color:var(--nx-t1)!important;background:none!important;-webkit-text-fill-color:currentColor!important}
 html body #portal .pd-olho{font-size:12.5px!important;color:var(--nx-t3)!important;font-weight:500!important}
 html body #portal .pd-dot{background:var(--nx-vd)!important;box-shadow:0 0 0 3px rgba(45,212,191,.15)!important}
 html body #portal .pd-sub{color:var(--nx-t2)!important;font-size:13.5px!important}
-html body #portal .section-title{font-family:'Outfit',sans-serif!important;font-weight:500!important;font-size:22px!important;letter-spacing:-.01em}
+html body #portal .section-title{font-family:'Geist',sans-serif!important;font-weight:500!important;font-size:22px!important;letter-spacing:-.01em}
 html body #portal .section-title::before{display:none!important}
 
 /* ── Indicadores no desenho dos modelos ────────────────────────────── */
@@ -10241,18 +10256,18 @@ html body.light-theme #portal .pg-kpi:first-child{background:linear-gradient(160
 html body.light-theme #portal .pg-kpi:first-child *{color:#fff!important}
 html body #portal .pg-kpi .pg-ic{display:none!important}
 html body #portal .pg-kpi-lbl{font-size:13px!important;font-weight:500!important;color:var(--nx-t2)!important}
-html body #portal .pg-kpi-val{font-family:'Outfit',sans-serif!important;font-weight:300!important;font-size:30px!important;letter-spacing:-.02em!important;color:var(--nx-t1)!important;margin-top:10px!important}
+html body #portal .pg-kpi-val{font-family:'Geist',sans-serif!important;font-weight:300!important;font-size:30px!important;letter-spacing:-.02em!important;color:var(--nx-t1)!important;margin-top:10px!important}
 html body #portal .pg-kpi-sub{font-size:12px!important;color:var(--nx-t3)!important}
 html body #portal .pg-kpi::after{content:"↗";position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;
-  font:500 14px/1 'Inter',sans-serif;color:var(--nx-t2);border:1px solid var(--nx-linha2);background:transparent}
+  font:500 14px/1 'Geist',sans-serif;color:var(--nx-t2);border:1px solid var(--nx-linha2);background:transparent}
 html body #portal .pg-kpi:first-child::after{background:#fff;color:#0b1222;border-color:#fff}
 html body #portal .pg-kpi.on{border-color:var(--nx-az2)!important;box-shadow:0 0 0 1px var(--nx-az2),var(--nx-sombra)!important}
 
 /* Cartões do painel: título limpo, números finos */
 html body #portal .pg-card{padding:20px 22px!important}
-html body #portal :is(.pg-tit,.pg-card-tit,.pg-titulo) :is(h3,b,strong,.t){font-family:'Outfit',sans-serif!important;font-weight:500!important}
+html body #portal :is(.pg-tit,.pg-card-tit,.pg-titulo) :is(h3,b,strong,.t){font-family:'Geist',sans-serif!important;font-weight:500!important}
 html body #portal .pg-card .pg-ic{background:var(--s2)!important;border:1px solid var(--nx-linha)!important;color:var(--nx-t2)!important}
-html body #portal :is(.pg-bloco-val,.pg-li-v,.pg-barra-num b,.stat-val,.kp-it b){font-family:'Outfit',sans-serif!important;font-weight:400!important;color:var(--nx-t1)!important}
+html body #portal :is(.pg-bloco-val,.pg-li-v,.pg-barra-num b,.stat-val,.kp-it b){font-family:'Geist',sans-serif!important;font-weight:400!important;color:var(--nx-t1)!important}
 html body #portal .pg-bloco{background:var(--s2)!important;border:1px solid var(--nx-linha)!important;border-radius:14px!important}
 html body #portal .pg-bloco-fundo{background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 30%,transparent),transparent)!important;opacity:.7}
 html body #portal .pg-li{border-color:var(--nx-linha)!important}
@@ -10261,7 +10276,7 @@ html body #portal .pg-barra{background:var(--s2)!important}
 /* Resumo da aba Contratos (indicadores + pontos de atenção) */
 html body #portal :is(.stat,.kpi-card) :is(.stat-lbl,.kpi-lbl,[class*="lbl"]){color:var(--nx-t2)!important;font-weight:500!important;font-size:12.5px!important}
 html body #portal :is(.stat,.kpi-card) :is(.stat-sub,.kpi-sub){color:var(--nx-t3)!important;font-size:12px!important}
-html body #portal :is(.stat,.kpi-card) :is(.stat-val,.kpi-num,[class*="val"]){color:var(--nx-t1)!important;font-family:'Outfit',sans-serif!important;font-weight:300!important;font-size:26px!important}
+html body #portal :is(.stat,.kpi-card) :is(.stat-val,.kpi-num,[class*="val"]){color:var(--nx-t1)!important;font-family:'Geist',sans-serif!important;font-weight:300!important;font-size:26px!important}
 html body #portal .kp-tit{color:var(--nx-t2)!important;font-weight:500!important}
 html body #portal .kp-it b{font-size:20px!important}
 
@@ -10299,12 +10314,12 @@ html body #portal .ccard-body{border-top:1px solid var(--nx-linha)!important}
 
 /* Menu ⋯ com Imprimir / Editar / Excluir */
 .vd-mais{position:relative;display:inline-flex;flex-shrink:0}
-.vd-mais-bt{width:30px;height:30px;border-radius:999px;border:1px solid var(--nx-linha2);background:transparent;color:var(--nx-t2);cursor:pointer;font:700 15px/1 'Inter',sans-serif;display:inline-grid;place-items:center}
+.vd-mais-bt{width:30px;height:30px;border-radius:999px;border:1px solid var(--nx-linha2);background:transparent;color:var(--nx-t2);cursor:pointer;font:700 15px/1 'Geist',sans-serif;display:inline-grid;place-items:center}
 .vd-mais-bt:hover{background:var(--s2);color:var(--nx-t1)}
 .vd-mais-menu{display:none;position:absolute;right:0;top:36px;z-index:60;min-width:200px;padding:6px;border-radius:14px;flex-direction:column;gap:2px;
   background:var(--nx-solido);border:1px solid var(--nx-linha2);box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .vd-mais.on .vd-mais-menu{display:flex}
-html body .vd-mais-menu > button{all:unset;display:flex!important;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--nx-t1)!important;font:500 13px 'Inter',sans-serif!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important}
+html body .vd-mais-menu > button{all:unset;display:flex!important;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;color:var(--nx-t1)!important;font:500 13px 'Geist',sans-serif!important;width:auto!important;height:auto!important;background:transparent!important;border:0!important}
 html body .vd-mais-menu > button:hover{background:var(--s2)!important}
 html body .vd-mais-menu > button[title^="Excluir"]{color:var(--nx-vm)!important}
 
@@ -10350,16 +10365,16 @@ html body #portal #portal-total-val{color:var(--nx-t1)!important}
 
 /* ── Painel "Ver números da carteira" e resumo numa linha ──────────── */
 .vd-pn-mais{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:6px 0 16px;padding:11px;border-radius:14px;cursor:pointer;
-  border:1px dashed var(--nx-linha2);background:transparent;color:var(--nx-t2);font:500 13.5px 'Inter',sans-serif;transition:background-color .2s}
+  border:1px dashed var(--nx-linha2);background:transparent;color:var(--nx-t2);font:500 13.5px 'Geist',sans-serif;transition:background-color .2s}
 .vd-pn-mais:hover{background:var(--s2);color:var(--nx-t1)}
 .vd-pn-mais svg{width:16px;height:16px;transition:transform .3s}
 .vd-pn-mais.aberto svg{transform:rotate(180deg)}
 .vd-pn-oculto{display:none!important}
 .vd-resumo-linha{display:flex;align-items:center;gap:8px 26px;flex-wrap:wrap;padding:14px 20px;margin:0 0 16px;border-radius:16px;cursor:pointer;
   background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));border:1px solid var(--nx-linha);box-shadow:inset 0 1px 0 var(--nx-luz);
-  font:500 13px 'Inter',sans-serif;color:var(--nx-t2)}
+  font:500 13px 'Geist',sans-serif;color:var(--nx-t2)}
 .vd-resumo-linha span{display:inline-flex;flex-direction:column;gap:2px}
-.vd-resumo-linha b{color:var(--nx-t1);font:300 20px 'Outfit',sans-serif;letter-spacing:-.01em}
+.vd-resumo-linha b{color:var(--nx-t1);font:300 20px 'Geist',sans-serif;letter-spacing:-.01em}
 .vd-resumo-linha .vd-rl-acao{margin-left:auto;flex-direction:row;align-items:center;gap:6px;color:var(--nx-az2);font-weight:600}
 .vd-resumo-linha .vd-rl-acao svg{width:15px;height:15px;transition:transform .3s}
 .vd-resumo-linha.aberto .vd-rl-acao svg{transform:rotate(180deg)}
@@ -10372,13 +10387,13 @@ html body .ccard.vd-janela:not(#vd-x){position:fixed!important;z-index:880!impor
   box-shadow:0 40px 120px rgba(0,0,0,.6)!important;animation:nxGaveta .34s cubic-bezier(.22,1,.36,1) both}
 @keyframes nxGaveta{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 html body .ccard.vd-janela > .ccard-header{position:sticky;top:0;z-index:5;background:var(--nx-solido)!important;border-bottom:1px solid var(--nx-linha);padding:18px 22px!important;border-radius:22px 22px 0 0}
-html body .ccard.vd-janela .ccard-titulo{font-family:'Outfit',sans-serif!important;font-size:19px!important;font-weight:500!important}
+html body .ccard.vd-janela .ccard-titulo{font-family:'Geist',sans-serif!important;font-size:19px!important;font-weight:500!important}
 html body .ccard.vd-janela .ccard-resumo{white-space:normal;padding-left:16px}
 html body .ccard.vd-janela > .ccard-body{border-top:0!important;padding:6px 22px 24px!important}
 .vd-jp-fundo{position:fixed;inset:0;z-index:870;background:rgba(2,6,15,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:vdFadeP .3s both}
 html body.light-theme .vd-jp-fundo{background:rgba(15,23,42,.25)}
 @keyframes vdFadeP{from{opacity:0}}
-.vd-jp-lugar{height:56px;border-bottom:1px solid var(--nx-linha);background:var(--nx-azf);display:flex;align-items:center;justify-content:center;color:var(--nx-az2);font:500 13px 'Inter',sans-serif;cursor:pointer}
+.vd-jp-lugar{height:56px;border-bottom:1px solid var(--nx-linha);background:var(--nx-azf);display:flex;align-items:center;justify-content:center;color:var(--nx-az2);font:500 13px 'Geist',sans-serif;cursor:pointer}
 .vd-jp-x,.vd-jp-nav{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:999px;border:1px solid var(--nx-linha2);cursor:pointer;margin-left:4px;background:transparent;color:var(--nx-t1);flex-shrink:0}
 .vd-jp-x:hover,.vd-jp-nav:hover{background:var(--s2)}
 .vd-jp-x svg,.vd-jp-nav svg{width:15px;height:15px}
@@ -10398,9 +10413,9 @@ html body #portal .ccard-body{padding:18px 22px 26px!important}
 .nx-quadros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .nx-quadro{position:relative;display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:16px;min-width:0;
   background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));border:1px solid var(--nx-linha);box-shadow:inset 0 1px 0 var(--nx-luz)}
-.nx-q-rot{font:500 12.5px 'Inter',sans-serif;color:var(--nx-t2)}
-.nx-q-val{font:300 24px/1.15 'Outfit',sans-serif!important;letter-spacing:-.02em;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nx-q-sub{font:400 12px 'Inter',sans-serif;color:var(--nx-t3);line-height:1.45}
+.nx-q-rot{font:500 12.5px 'Geist',sans-serif;color:var(--nx-t2)}
+.nx-q-val{font:300 24px/1.15 'Geist',sans-serif!important;letter-spacing:-.02em;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-q-sub{font:400 12px 'Geist',sans-serif;color:var(--nx-t3);line-height:1.45}
 html body:not(.light-theme) .nx-q-destaque{background:linear-gradient(160deg,rgba(37,99,235,.42),rgba(14,165,233,.14) 75%);border-color:rgba(96,165,250,.35)}
 html body.light-theme .nx-q-destaque{background:linear-gradient(160deg,#2563eb,#0ea5e9);border-color:transparent}
 html body.light-theme .nx-q-destaque *{color:#fff!important}
@@ -10411,11 +10426,11 @@ html body.light-theme .nx-q-destaque *{color:#fff!important}
 .nx-tx-vm{color:var(--nx-vm)}
 /* Pede atenção (como "Why it happened / If nothing changes") */
 .nx-atencao{margin-top:12px;padding:14px 18px;border-radius:16px;border:1px solid var(--nx-linha);background:var(--s2)}
-.nx-atencao-tit{font:600 12px 'Inter',sans-serif;color:var(--nx-t3);margin-bottom:8px}
+.nx-atencao-tit{font:600 12px 'Geist',sans-serif;color:var(--nx-t3);margin-bottom:8px}
 .nx-atencao ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 22px}
 .nx-atencao li{display:flex;gap:10px;align-items:flex-start}
-.nx-atencao li b{display:block;font:600 13.5px 'Inter',sans-serif;color:var(--nx-t1)}
-.nx-atencao li span{display:block;font:400 12.5px/1.5 'Inter',sans-serif;color:var(--nx-t2)}
+.nx-atencao li b{display:block;font:600 13.5px 'Geist',sans-serif;color:var(--nx-t1)}
+.nx-atencao li span{display:block;font:400 12.5px/1.5 'Geist',sans-serif;color:var(--nx-t2)}
 .nx-pt{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;box-shadow:0 0 0 3px rgba(148,163,184,.12)}
 
 /* Abas como controle segmentado (como "Text message | Phone call") */
@@ -10423,42 +10438,42 @@ html body #portal .exec-abas{display:flex!important;flex-wrap:nowrap!important;g
   background:var(--s2)!important;border:1px solid var(--nx-linha)!important;overflow-x:auto;scrollbar-width:none}
 html body #portal .exec-abas::-webkit-scrollbar{display:none}
 html body #portal .exec-aba{flex:1 0 auto;display:inline-flex!important;align-items:center;justify-content:center;gap:7px;padding:8px 14px!important;border-radius:10px!important;border:0!important;
-  background:transparent!important;color:var(--nx-t2)!important;font:500 13px 'Inter',sans-serif!important;cursor:pointer;white-space:nowrap;box-shadow:none!important}
+  background:transparent!important;color:var(--nx-t2)!important;font:500 13px 'Geist',sans-serif!important;cursor:pointer;white-space:nowrap;box-shadow:none!important}
 html body #portal .exec-aba::after{display:none!important}
 html body #portal .exec-aba:hover{color:var(--nx-t1)!important}
 html body #portal .exec-aba.on{background:var(--nx-solido)!important;color:var(--nx-t1)!important;box-shadow:0 1px 0 var(--nx-luz),0 4px 14px rgba(0,0,0,.25)!important}
-html body #portal .exec-aba-selo{min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-grid;place-items:center;font:600 11px 'Inter',sans-serif;background:var(--nx-azf)!important;color:var(--nx-az2)!important}
+html body #portal .exec-aba-selo{min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-grid;place-items:center;font:600 11px 'Geist',sans-serif;background:var(--nx-azf)!important;color:var(--nx-az2)!important}
 
 /* Visão geral: duas colunas, lista de dados, objeto */
 .nx-grade2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
 .nx-bloco{padding:18px 20px;border-radius:16px;border:1px solid var(--nx-linha);background:linear-gradient(180deg,var(--nx-painel2),var(--nx-painel));margin-bottom:14px;min-width:0}
 .nx-grade2 .nx-bloco{margin-bottom:0}
-.nx-bloco h4{margin:0 0 10px;font:500 15px 'Outfit',sans-serif!important;color:var(--nx-t1)}
+.nx-bloco h4{margin:0 0 10px;font:500 15px 'Geist',sans-serif!important;color:var(--nx-t1)}
 .nx-bloco .nx-h4-2{margin-top:18px}
 .nx-dados{display:flex;flex-direction:column}
 .nx-dado{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-bottom:1px solid var(--nx-linha)}
 .nx-dado:last-child{border-bottom:0}
-.nx-dado span{font:400 13px 'Inter',sans-serif;color:var(--nx-t3);flex-shrink:0}
+.nx-dado span{font:400 13px 'Geist',sans-serif;color:var(--nx-t3);flex-shrink:0}
 .nx-dado span em{font-style:normal;font-size:11.5px;color:var(--nx-az2);margin-left:4px}
-.nx-dado b{font:500 13.5px 'Inter',sans-serif;color:var(--nx-t1);text-align:right;min-width:0;overflow-wrap:anywhere}
-.nx-texto{margin:0;font:400 13.5px/1.7 'Inter',sans-serif;color:var(--nx-t2);white-space:pre-line}
+.nx-dado b{font:500 13.5px 'Geist',sans-serif;color:var(--nx-t1);text-align:right;min-width:0;overflow-wrap:anywhere}
+.nx-texto{margin:0;font:400 13.5px/1.7 'Geist',sans-serif;color:var(--nx-t2);white-space:pre-line}
 .nx-mudo{color:var(--nx-t3)}
 /* Recomposições */
 .nx-rcs{display:flex;flex-direction:column;gap:8px}
 .nx-rc{border:1px solid var(--nx-linha);border-radius:12px;overflow:hidden}
 .nx-rc-cab{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer}
 .nx-rc-cab:hover{background:var(--s2)}
-.nx-rc-n{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--nx-azf);color:var(--nx-az2);font:600 12px 'Inter',sans-serif;flex-shrink:0}
-.nx-rc-t{flex:1;min-width:0;font:500 13.5px 'Inter',sans-serif;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-rc-n{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--nx-azf);color:var(--nx-az2);font:600 12px 'Geist',sans-serif;flex-shrink:0}
+.nx-rc-t{flex:1;min-width:0;font:500 13.5px 'Geist',sans-serif;color:var(--nx-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-rc-t small{margin-left:8px;font-size:12px;color:var(--nx-lj)}
-.nx-rc-v{font:400 12.5px 'Inter',sans-serif;color:var(--nx-t3);white-space:nowrap}
+.nx-rc-v{font:400 12.5px 'Geist',sans-serif;color:var(--nx-t3);white-space:nowrap}
 .nx-rc-v b{color:var(--nx-t1);font-weight:500}
 .nx-rc-s{width:16px;height:16px;color:var(--nx-t3);transition:transform .25s;flex-shrink:0}
 .nx-rc-cab.on .nx-rc-s{transform:rotate(180deg)}
 .nx-rc-corpo{padding:4px 16px 10px 50px;border-top:1px solid var(--nx-linha)}
 /* Ações e botões */
 .nx-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
-.nx-bt{display:inline-flex!important;align-items:center;gap:8px;padding:10px 18px!important;border-radius:999px!important;font:600 13.5px 'Inter',sans-serif!important;cursor:pointer;text-decoration:none!important;
+.nx-bt{display:inline-flex!important;align-items:center;gap:8px;padding:10px 18px!important;border-radius:999px!important;font:600 13.5px 'Geist',sans-serif!important;cursor:pointer;text-decoration:none!important;
   transition:filter .15s,background-color .15s;border:1px solid transparent!important;width:auto!important}
 .nx-bt svg{width:16px;height:16px}
 .nx-bt-pri{background:linear-gradient(180deg,#4f8dfd,#2563eb)!important;color:#fff!important;box-shadow:0 6px 18px rgba(37,99,235,.3)!important}
@@ -10466,20 +10481,20 @@ html body #portal .exec-aba-selo{min-width:18px;height:18px;padding:0 5px;border
 .nx-bt-pri.nx-alterado{background:linear-gradient(180deg,#34d399,#0d9488)!important;box-shadow:0 6px 18px rgba(13,148,136,.3)!important}
 .nx-bt-sec{background:transparent!important;color:var(--nx-t1)!important;border-color:var(--nx-linha2)!important}
 .nx-bt-sec:hover{background:var(--s2)!important}
-.nx-trava{display:inline-flex;align-items:center;gap:8px;font:400 12.5px 'Inter',sans-serif;color:var(--nx-t3)}
+.nx-trava{display:inline-flex;align-items:center;gap:8px;font:400 12.5px 'Geist',sans-serif;color:var(--nx-t3)}
 .nx-trava svg{width:15px;height:15px;flex-shrink:0}
-.nx-ultima{margin-left:auto;font:400 12px 'Inter',sans-serif;color:var(--nx-t3)}
+.nx-ultima{margin-left:auto;font:400 12px 'Geist',sans-serif;color:var(--nx-t3)}
 /* Formulário de edição (só NH) */
 html body #portal .nx-form{margin-top:16px!important;padding:20px!important;border-radius:16px!important;border:1px solid rgba(96,165,250,.3)!important;background:var(--nx-azf)!important}
 html body #portal .nx-form[hidden]{display:none!important}
 .nx-form-cab{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
-.nx-form-cab h4{margin:0;font:500 16px 'Outfit',sans-serif!important;color:var(--nx-t1)}
-.nx-form-cab span{font:400 12px 'Inter',sans-serif;color:var(--nx-t3)}
+.nx-form-cab h4{margin:0;font:500 16px 'Geist',sans-serif!important;color:var(--nx-t1)}
+.nx-form-cab span{font:400 12px 'Geist',sans-serif;color:var(--nx-t3)}
 html body #portal .nx-form .edit-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px 14px!important;margin-bottom:12px!important}
 html body #portal .nx-form .edit-field{margin-bottom:12px}
-html body #portal .nx-form .edit-field label{display:block;margin-bottom:6px;font:500 12.5px 'Inter',sans-serif!important;color:var(--nx-t2)!important;text-transform:none!important;letter-spacing:0!important}
+html body #portal .nx-form .edit-field label{display:block;margin-bottom:6px;font:500 12.5px 'Geist',sans-serif!important;color:var(--nx-t2)!important;text-transform:none!important;letter-spacing:0!important}
 html body #portal :is(.nx-form,.exec-painel) :is(select,input[type=text],input[type=date],input[type=number],textarea){width:100%;box-sizing:border-box;padding:10px 12px!important;border-radius:11px!important;
-  background:var(--nx-solido)!important;border:1px solid var(--nx-linha2)!important;color:var(--nx-t1)!important;font:400 13.5px 'Inter',sans-serif!important;outline:none}
+  background:var(--nx-solido)!important;border:1px solid var(--nx-linha2)!important;color:var(--nx-t1)!important;font:400 13.5px 'Geist',sans-serif!important;outline:none}
 html body #portal :is(.nx-form,.exec-painel) :is(select,input,textarea):focus{border-color:var(--nx-az2)!important;box-shadow:0 0 0 3px var(--nx-azf)!important}
 html body #portal .nx-form textarea{min-height:84px;resize:vertical}
 html body #portal .nx-form .edit-hint{margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--s2);border:1px solid var(--nx-linha);color:var(--nx-t2);font-size:12.5px}
@@ -10488,18 +10503,18 @@ html body #portal .nx-form .edit-hint{margin-bottom:12px;padding:10px 12px;borde
 
 /* Outras abas (Faturamento, Notificações, Atestados, Recomposição, Cobrança, Histórico) */
 html body #portal .exec-topo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:0!important;background:none!important;border:0!important}
-html body #portal .exec-btn-novo{background:linear-gradient(180deg,#4f8dfd,#2563eb)!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:9px 16px!important;font:600 13px 'Inter',sans-serif!important;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.28)}
-html body #portal .exec-topo-resumo{display:flex;gap:22px;flex-wrap:wrap;margin-left:auto;font:400 12.5px 'Inter',sans-serif;color:var(--nx-t3)}
-html body #portal .exec-topo-resumo b{display:block;font:300 18px 'Outfit',sans-serif!important;color:var(--nx-t1)}
+html body #portal .exec-btn-novo{background:linear-gradient(180deg,#4f8dfd,#2563eb)!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:9px 16px!important;font:600 13px 'Geist',sans-serif!important;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.28)}
+html body #portal .exec-topo-resumo{display:flex;gap:22px;flex-wrap:wrap;margin-left:auto;font:400 12.5px 'Geist',sans-serif;color:var(--nx-t3)}
+html body #portal .exec-topo-resumo b{display:block;font:300 18px 'Geist',sans-serif!important;color:var(--nx-t1)}
 html body #portal .exec-tabela-wrap{border:1px solid var(--nx-linha);border-radius:14px;overflow:auto}
-html body #portal .exec-tabela{width:100%;border-collapse:collapse;font:400 13px 'Inter',sans-serif}
-html body #portal .exec-tabela th{text-align:left;padding:10px 12px;font:500 12px 'Inter',sans-serif!important;color:var(--nx-t3)!important;background:var(--s2)!important;border-bottom:1px solid var(--nx-linha)!important;text-transform:none!important;letter-spacing:0!important}
+html body #portal .exec-tabela{width:100%;border-collapse:collapse;font:400 13px 'Geist',sans-serif}
+html body #portal .exec-tabela th{text-align:left;padding:10px 12px;font:500 12px 'Geist',sans-serif!important;color:var(--nx-t3)!important;background:var(--s2)!important;border-bottom:1px solid var(--nx-linha)!important;text-transform:none!important;letter-spacing:0!important}
 html body #portal .exec-tabela td{padding:11px 12px;border-bottom:1px solid var(--nx-linha)!important;color:var(--nx-t1)}
 html body #portal .exec-tabela tr:last-child td{border-bottom:0!important}
 html body #portal .exec-tabela tbody tr:hover td{background:rgba(148,163,184,.05)}
-html body #portal .exec-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font:500 11.5px 'Inter',sans-serif;background:var(--s2)!important;border:1px solid var(--nx-linha)}
+html body #portal .exec-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font:500 11.5px 'Geist',sans-serif;background:var(--s2)!important;border:1px solid var(--nx-linha)}
 html body #portal .exec-acoes button,html body #portal .exec-acoes a{background:transparent!important;border:1px solid var(--nx-linha)!important;border-radius:8px!important;padding:4px 7px!important;cursor:pointer}
-html body #portal .exec-vazio{padding:34px 20px;text-align:center;border:1px dashed var(--nx-linha2);border-radius:16px;color:var(--nx-t2);font:400 13.5px/1.6 'Inter',sans-serif;background:transparent!important}
+html body #portal .exec-vazio{padding:34px 20px;text-align:center;border:1px dashed var(--nx-linha2);border-radius:16px;color:var(--nx-t2);font:400 13.5px/1.6 'Geist',sans-serif;background:transparent!important}
 @media (max-width:860px){
   .nx-quadros{grid-template-columns:1fr 1fr}
   .nx-grade2{grid-template-columns:1fr}
@@ -10514,18 +10529,18 @@ html body #portal .nx-linha .ccard-titulo{display:block!important;white-space:no
 html body #portal .nx-linha .ccard-titulo::before{display:none!important}
 html body #portal .nx-linha .ccard-resumo{display:block!important;padding-left:0!important;margin-top:3px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important;color:var(--nx-t3)!important}
 html body #portal .nx-c-emp{min-width:0;overflow:hidden}
-.nx-emp{display:inline-flex;align-items:center;gap:7px;max-width:100%;font:500 12.5px 'Inter',sans-serif;color:var(--nx-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nx-emp{display:inline-flex;align-items:center;gap:7px;max-width:100%;font:500 12.5px 'Geist',sans-serif;color:var(--nx-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nx-emp::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--ec);flex-shrink:0}
 html body #portal .nx-c-valor{font:500 13.5px 'JetBrains Mono',ui-monospace,monospace!important;color:var(--nx-t1);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-html body #portal .nx-c-venc{display:flex;flex-direction:column;gap:2px;font:500 13px 'Inter',sans-serif;color:var(--nx-t1);white-space:nowrap;font-variant-numeric:tabular-nums}
-html body #portal .nx-c-venc small{font:400 12px 'Inter',sans-serif;color:var(--nx-t3)}
+html body #portal .nx-c-venc{display:flex;flex-direction:column;gap:2px;font:500 13px 'Geist',sans-serif;color:var(--nx-t1);white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #portal .nx-c-venc small{font:400 12px 'Geist',sans-serif;color:var(--nx-t3)}
 html body #portal .nx-c-venc small.nx-tx-vm{color:var(--nx-vm)} html body #portal .nx-c-venc small.nx-tx-am{color:var(--nx-am)}
 html body #portal .nx-c-sit{display:flex!important;justify-content:flex-end;flex-wrap:nowrap!important;gap:6px!important;min-width:0}
 html body #portal .nx-c-sit .badge{white-space:nowrap}
 .nx-tx-am{color:var(--nx-am)}
 /* cabeçalho das colunas */
 .nx-thead{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px 150px 250px;gap:16px;padding:11px 20px;border:1px solid var(--nx-linha);border-bottom:0;border-radius:18px 18px 0 0;
-  background:var(--s2);font:500 12px 'Inter',sans-serif;color:var(--nx-t3)}
+  background:var(--s2);font:500 12px 'Geist',sans-serif;color:var(--nx-t3)}
 .nx-thead.nx-1emp{grid-template-columns:minmax(0,1fr) 0 140px 160px 250px}
 .nx-thead > span:nth-child(3){text-align:right} .nx-thead > span:last-child{text-align:right;padding-right:62px}
 .nx-thead + #contratos-area.contratos{border-top-left-radius:0!important;border-top-right-radius:0!important}
@@ -10533,7 +10548,7 @@ html body #portal .nx-c-sit .badge{white-space:nowrap}
 /* no painel lateral o cabeçalho volta a ser título + etiquetas */
 html body #portal .ccard.vd-janela .nx-linha{grid-template-columns:minmax(0,1fr) auto auto!important;padding:18px 22px!important}
 html body #portal .ccard.vd-janela :is(.nx-c-valor,.nx-c-venc){display:none!important}
-html body #portal .ccard.vd-janela .nx-linha .ccard-titulo{white-space:normal;font-family:'Outfit',sans-serif!important;font-size:19px!important;font-weight:500!important}
+html body #portal .ccard.vd-janela .nx-linha .ccard-titulo{white-space:normal;font-family:'Geist',sans-serif!important;font-size:19px!important;font-weight:500!important}
 html body #portal .ccard.vd-janela .nx-linha .ccard-resumo{white-space:normal}
 /* ícone do "Prazos da lei" no menu */
 html body #portal .abas-bar .gc-bt-prazos svg{width:17px!important;height:17px!important;flex-shrink:0;opacity:.85}
@@ -10571,44 +10586,99 @@ html body #portal .exec-topo-resumo b{color:var(--nx-t1)!important}
    tem como o cliente escolher?". body.tv-azul | body.tv-vidro.
    ══════════════════════════════════════════════════════════════════════ */
 html body #btn-tema-app{display:none!important}
-.nx-tema{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--s2);border:1px solid var(--nx-linha)}
-.nx-tema span{font:500 11px 'Inter',sans-serif;color:var(--nx-t3);padding:0 6px 0 5px}
-.nx-tema button{all:unset;cursor:pointer;padding:5px 10px;border-radius:7px;font:500 12px 'Inter',sans-serif;color:var(--nx-t2)}
-.nx-tema button:hover{color:var(--nx-t1)}
-.nx-tema button.on{background:var(--nx-az);color:#fff}
-@media (min-width:1000px){ html body #portal.nx-lateral > .topbar .nx-tema{width:100%;justify-content:space-between} html body #portal.nx-lateral > .topbar .nx-tema button{flex:1;text-align:center} }
-
-/* ── AZUL ELÉTRICO (modelo "Orbit") ───────────────────────────────── */
+/* ── PADRÃO NH (09/12/2026): preto fosco + laranja, igual ao Viabilidade ──
+   Pedido: os três sistemas que o cliente vê (Viabilidade, Portal do Grupo
+   e Contratos) com a mesma cara. O padrão de todos é o do Viabilidade e o
+   Vidro é a opção, no mesmo botão de montanha. Antes este bloco era o
+   "Azul elétrico"; a classe continua body.tv-azul para não mexer no resto.
+   O desenho (menu lateral, colunas, janela do contrato) não muda. */
 html body.tv-azul{
-  --nx-bg:#050b22; --nx-painel:rgba(15,30,90,.38); --nx-painel2:rgba(40,70,170,.26); --nx-solido:#0a1640;
-  --nx-linha:rgba(110,150,255,.18); --nx-linha2:rgba(110,150,255,.32); --nx-luz:rgba(160,190,255,.08);
-  --nx-t1:#e6edff; --nx-t2:#a9b8e8; --nx-t3:#7186c0;
-  --nx-az:#3d6dff; --nx-az2:#63a1ff; --nx-azf:rgba(80,120,255,.2);
-  --nx-vd:#7fe3b0; --nx-am:#ffd27a; --nx-vm:#ff8fa3; --nx-lj:#ffb27a; --nx-cz:#8ea0d6;
-  --nx-sombra:0 18px 40px rgba(0,0,20,.35);
+  --nx-bg:#0c0c0d; --nx-painel:rgba(22,22,24,.42); --nx-painel2:rgba(255,255,255,.06); --nx-solido:#161618;
+  --nx-linha:rgba(255,255,255,.12); --nx-linha2:rgba(255,255,255,.18); --nx-luz:rgba(255,255,255,.30);
+  --nx-t1:#f4f4f5; --nx-t2:#b4b4bb; --nx-t3:#85858e;
+  --nx-az:#f97316; --nx-az2:#fb923c; --nx-azf:rgba(249,115,22,.14);
+  --nx-vd:#4ade80; --nx-am:#fbbf24; --nx-vm:#f87171; --nx-lj:#fb923c; --nx-cz:#a1a1aa;
+  --nx-sombra:0 18px 50px rgba(0,0,0,.45);
+  --s2:rgba(255,255,255,.05);
 }
-html body.tv-azul #portal::before{background:radial-gradient(50% 50% at 30% 0%,#1d3f9e 0,transparent 70%),radial-gradient(40% 50% at 100% 100%,#0f2a7a 0,transparent 70%),#050b22!important}
-/* cantos menores e números em fonte de código */
-html body.tv-azul #portal :is(.pg-card,.pg-kpi,.stat,.kpi-card,.kp-quadro,#contratos-area.contratos,.nx-quadro,.nx-bloco,.nx-atencao,.vd-resumo-linha){border-radius:14px!important}
-html body.tv-azul .nx-thead{border-radius:14px 14px 0 0}
-html body.tv-azul #portal :is(.pg-kpi-val,.nx-q-val,.nx-c-valor,.nx-c-venc,.vd-resumo-linha b,.stat-val,.kpi-num,.kp-it b,.pg-li-v,.exec-topo-resumo b,.exec-num){font-family:'JetBrains Mono',ui-monospace,monospace!important;font-weight:500!important;letter-spacing:-.02em!important}
-html body.tv-azul #portal .pg-kpi-val{font-size:27px!important}
-html body.tv-azul #portal .nx-q-val{font-size:21px!important}
-html body.tv-azul #portal .nx-q-val.nx-longo{font-size:16px!important}
-html body.tv-azul #portal .pg-kpi:first-child,html body.tv-azul .nx-q-destaque{background:linear-gradient(160deg,rgba(70,110,255,.55),rgba(30,60,170,.35))!important;border-color:rgba(140,180,255,.5)!important}
-html body.tv-azul #portal :is(#bt-novo-contrato,.nx-bt,.exec-btn-novo,.save-btn){border-radius:9px!important}
-html body.tv-azul #portal #bt-novo-contrato,html body.tv-azul #portal .nx-bt-pri,html body.tv-azul #portal .exec-btn-novo{background:#3d6dff!important;box-shadow:0 0 22px rgba(61,109,255,.45)!important}
-html body.tv-azul #portal .badge{border-radius:6px!important;border:0!important;background:rgba(80,120,255,.18)!important}
-html body.tv-azul #portal .badge::before{display:none}
-html body.tv-azul #portal .badge.b-green{background:rgba(60,200,140,.15)!important}
-html body.tv-azul #portal .badge.b-red{background:rgba(255,110,140,.15)!important}
-html body.tv-azul #portal .badge.b-yellow{background:rgba(255,200,90,.14)!important}
-html body.tv-azul #portal .badge.b-orange{background:rgba(255,160,90,.15)!important}
-html body.tv-azul #portal .nx-sit-pilha .badge + .badge{background:none!important}
-html body.tv-azul .nx-barra i.nx-az{background:linear-gradient(90deg,#3d6dff,#4fd8ff)}
+/* fundo: o NH grande em relevo, o mesmo do Viabilidade */
+html body.tv-azul #portal::before{background:url('fundo-nh.svg?v=5') center/cover no-repeat,radial-gradient(28% 26% at 8% 6%,rgba(255,120,30,.55) 0,transparent 70%),radial-gradient(22% 24% at 72% 22%,rgba(249,115,22,.32) 0,transparent 70%),radial-gradient(26% 30% at 30% 62%,rgba(234,88,12,.30) 0,transparent 70%),radial-gradient(30% 28% at 96% 88%,rgba(251,146,60,.38) 0,transparent 70%),#0b0b0c!important}
+/* placas de vidro escuro (mesma receita das placas do Viabilidade) */
+html body.tv-azul #portal :is(.pg-card,.pg-kpi,.stat,.kpi-card,.kp-quadro,#contratos-area.contratos,.nx-quadro,.nx-bloco,.nx-atencao,.vd-resumo-linha,.nx-thead,.nx-rc){
+  background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,.02) 60%,rgba(255,255,255,.06) 100%),rgba(22,22,24,.42)!important;
+  border:1px solid rgba(255,255,255,.14)!important;border-radius:14px!important;
+  -webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.35),0 18px 50px rgba(0,0,0,.45)!important}
+html body.tv-azul .nx-thead{border-radius:14px 14px 0 0!important;border-bottom:0!important}
+html body.tv-azul .nx-thead + #contratos-area.contratos{border-radius:0 0 14px 14px!important}
+/* backdrop-filter num ancestral prende o position:fixed da janela do contrato */
+html body.tv-azul #portal #contratos-area.contratos:has(.vd-janela){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(22,22,24,.6)!important}
+html body.tv-azul #portal > .topbar{
+  background:linear-gradient(135deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.03) 40%,rgba(255,255,255,.05) 100%),rgba(18,18,20,.55)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 50px rgba(0,0,0,.4)!important}
+/* números em branco, fonte da casa */
+html body.tv-azul #portal :is(.pg-kpi-val,.nx-q-val,.nx-c-valor,.nx-c-venc,.vd-resumo-linha b,.stat-val,.kpi-num,.kp-it b,.pg-li-v,.exec-topo-resumo b,.exec-num){font-family:'Geist',system-ui,sans-serif!important;font-weight:500!important;font-variant-numeric:tabular-nums;color:var(--nx-t1)}
+html body.tv-azul #portal .pg-kpi-val{font-size:28px!important}
+html body.tv-azul #portal .nx-q-val{font-size:22px!important}
+html body.tv-azul #portal .nx-q-val.nx-longo{font-size:17px!important}
+/* destaque: vidro com brilho laranja; o número segue branco */
+html body.tv-azul #portal .pg-kpi:first-child,html body.tv-azul .nx-q-destaque{background:radial-gradient(120% 90% at 0% 0%,rgba(249,115,22,.30),transparent 65%),linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),rgba(22,22,24,.5)!important;border-color:rgba(251,146,60,.45)!important}
+/* botões: laranja = ação */
+html body.tv-azul #portal :is(#bt-novo-contrato,.nx-bt,.exec-btn-novo,.save-btn){border-radius:999px!important}
+html body.tv-azul #portal #bt-novo-contrato,html body.tv-azul #portal .nx-bt-pri,html body.tv-azul #portal .exec-btn-novo{background:#f97316!important;color:#111!important;box-shadow:0 10px 28px rgba(249,115,22,.30)!important}
+html body.tv-azul #portal :is(#bt-novo-contrato,.nx-bt-pri,.exec-btn-novo):hover{background:#fb8a3c!important}
+html body.tv-azul #portal .nx-form{border-color:rgba(251,146,60,.3)!important}
+/* etiquetas em vidro neutro: a cor fica só no texto e no pontinho */
+html body.tv-azul #portal .badge{border-radius:999px!important;border:1px solid rgba(255,255,255,.10)!important;background:rgba(255,255,255,.06)!important}
+html body.tv-azul #portal .nx-sit-pilha .badge + .badge{background:none!important;border:0!important}
+html body.tv-azul .nx-barra i.nx-az{background:linear-gradient(90deg,#f97316,#fdba74)}
+/* menu lateral */
 html body.tv-azul #portal.nx-lateral > .topbar{border-radius:14px!important}
-html body.tv-azul #portal.nx-lateral .tb-aba.on{background:rgba(80,120,255,.22)!important;box-shadow:inset 2px 0 0 #63a1ff!important}
+html body.tv-azul #portal.nx-lateral .tb-aba.on{background:rgba(255,255,255,.09)!important;color:#fff!important;box-shadow:inset 2px 0 0 #f97316!important}
+html body.tv-azul #portal.nx-lateral .tb-aba.on svg{color:#f97316}
 html body.tv-azul #portal.nx-lateral .tb-aba.on::before{display:none}
+
+/* ── Botão de aparência: o mesmo do Viabilidade e do Portal do Grupo ── */
+.nx-apar{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  width:34px;height:34px;flex-shrink:0;border-radius:999px;background:var(--s2);border:1px solid var(--nx-linha);color:var(--nx-t2);transition:background .2s,color .2s}
+.nx-apar svg{width:16px;height:16px;flex-shrink:0}
+.nx-apar span{display:none;font:500 12.5px 'Geist',sans-serif}
+.nx-apar:hover{color:var(--nx-t1);background:rgba(255,255,255,.1)}
+.nx-apar.on{background:rgba(255,255,255,.92);color:#141414;border-color:transparent}
+@media (min-width:1000px){
+  html body #portal.nx-lateral > .topbar .nx-apar{width:100%;height:36px;justify-content:flex-start;padding:0 12px;border-radius:10px}
+  html body #portal.nx-lateral > .topbar .nx-apar span{display:inline}
+}
+
+/* ── Tela de entrada: a mesma do Viabilidade (vale nas duas aparências) ── */
+.nh-acesso,#login-screen.nh-acesso,body.light-theme #login-screen.nh-acesso{background:transparent!important}
+.nh-acesso .ac-bg{display:none!important}
+.nh-acesso::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url('fundo-nh.svg?v=5') center/cover no-repeat,radial-gradient(40% 40% at 10% 10%,rgba(249,115,22,.28),transparent 70%),radial-gradient(35% 35% at 92% 90%,rgba(249,115,22,.2),transparent 70%),#0b0b0c}
+.nh-acesso > *{position:relative;z-index:1}
+.nh-acesso,.nh-acesso *{font-family:'Geist',system-ui,-apple-system,sans-serif!important}
+.ac-anel{border:0!important;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px))}
+.ac-a1{background:conic-gradient(from 0deg,transparent 0 55%,rgba(249,115,22,.15) 70%,#f97316 96%,#ffd3b0 100%)!important}
+.ac-a2{background:conic-gradient(from 180deg,transparent 0 62%,rgba(255,255,255,.08) 75%,rgba(255,255,255,.85) 100%)!important}
+.ac-a3{background:conic-gradient(from 90deg,transparent 0 70%,rgba(249,115,22,.10) 80%,rgba(251,146,60,.7) 100%)!important}
+.ac-form{
+  background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,.02) 60%,rgba(255,255,255,.06) 100%),rgba(22,22,24,.42)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid rgba(255,255,255,.14)!important;border-radius:28px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(0,0,0,.35),0 24px 60px rgba(0,0,0,.5)!important}
+.ac-campo label{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;font-weight:500!important}
+.ac-campo input{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;color:#f4f4f5!important;border-radius:14px!important}
+.ac-campo input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #1a1a1c inset!important;-webkit-text-fill-color:#f4f4f5!important}
+.ac-btn{background:#f97316!important;color:#111!important;border-radius:999px!important;font-weight:600!important;box-shadow:0 10px 28px rgba(249,115,22,.35)!important}
+.ac-btn:hover{background:#fb8a3c!important}
+.ac-tit .grad{background:none!important;-webkit-text-fill-color:#f97316!important;color:#f97316!important}
+.ac-badge{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.12)!important;text-transform:none!important;letter-spacing:0!important}
+.ac-hero .ac-tit,.ac-hero .ac-sub{text-shadow:0 2px 24px rgba(0,0,0,.9),0 1px 3px rgba(0,0,0,.8)}
+.ac-hero .ac-sub{color:#ececef!important}
 
 /* ── VIDRO SOBRE PAISAGEM (modelo da sala com janela) ─────────────── */
 html body.tv-vidro{
@@ -10656,7 +10726,7 @@ html body.tv-vidro #portal #sel-ordem option{color:#111}
   html body.tv-vidro #portal.nx-topo-vidro .abas-bar{position:absolute!important;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:4px;padding:6px!important;border-radius:999px;border:1px solid rgba(255,255,255,.3)!important;
     background:rgba(255,255,255,.16)!important;-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 34px rgba(20,10,30,.2);overflow:visible}
   html body.tv-vidro #portal.nx-topo-vidro .tb-aba,html body.tv-vidro #portal.nx-topo-vidro .abas-bar .gc-bt-prazos{display:inline-flex!important;align-items:center;gap:7px;padding:8px 16px!important;border-radius:999px!important;border:0!important;
-    font:500 13px 'Inter',sans-serif!important;color:rgba(255,255,255,.88)!important;background:transparent!important;margin:0!important;position:relative;left:0!important;box-shadow:none!important}
+    font:500 13px 'Geist',sans-serif!important;color:rgba(255,255,255,.88)!important;background:transparent!important;margin:0!important;position:relative;left:0!important;box-shadow:none!important}
   html body.tv-vidro #portal.nx-topo-vidro .tb-aba.on{background:rgba(255,255,255,.92)!important;color:#1f1a24!important}
   html body.tv-vidro #portal.nx-topo-vidro .tb-aba::after{display:none!important}
   html body.tv-vidro #portal.nx-topo-vidro :is(.tb-aba,.gc-bt-prazos) svg{width:15px;height:15px}
