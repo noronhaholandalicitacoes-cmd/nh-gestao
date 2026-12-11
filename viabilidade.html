@@ -301,6 +301,60 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(1200px
 .status-pill.s-pend{background:rgba(234,179,8,.12);color:#fbbf24;border:1px solid rgba(234,179,8,.5)}
 .status-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
 .status-pill.s-pend .dot{animation:pulse 1.6s ease-in-out infinite}
+/* Mensagem nova da NH (11/12/2026): aura que pulsa em volta do card,
+   selo no topo e o botão Mensagens no cabeçalho. */
+.card.msg-nh{position:relative;border-color:rgba(249,115,22,.7)!important}
+.card .vmsg-aura{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:0;
+  box-shadow:inset 0 0 0 1px rgba(249,115,22,.65);animation:vmsgPulsa 1.6s ease-in-out infinite}
+/* Por dentro: o card tem overflow:hidden e cortaria um brilho por fora. */
+@keyframes vmsgPulsa{0%,100%{box-shadow:inset 0 0 0 1px rgba(249,115,22,.5),inset 0 0 0 0 rgba(249,115,22,0)}
+  50%{box-shadow:inset 0 0 0 2px rgba(249,115,22,1),inset 0 0 34px 0 rgba(249,115,22,.32)}}
+.vmsg-selo{display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;font-family:inherit;
+  background:#f97316;color:#fff;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;
+  box-shadow:0 2px 12px rgba(249,115,22,.45);animation:vmsgSelo 1.6s ease-in-out infinite}
+@keyframes vmsgSelo{0%,100%{opacity:1}50%{opacity:.72}}
+.vmsg-ponto{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+@media (prefers-reduced-motion:reduce){.card .vmsg-aura,.vmsg-selo{animation:none}}
+.hd-btn.vmsg-bt{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 12px;position:relative}
+.vmsg-bt .vmsg-bt-ic{display:inline-flex}.vmsg-bt .vd-ico{width:16px;height:16px}
+.vmsg-bt-txt{font-size:12.5px;font-weight:600}
+.vmsg-bt-n{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f97316;color:#fff;
+  font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.hd-btn.vmsg-bt.tem{border-color:rgba(249,115,22,.7);color:#fb923c;animation:vmsgSelo 1.6s ease-in-out infinite}
+@media (max-width:600px){.vmsg-bt-txt{display:none}.hd-btn.vmsg-bt{padding:0 9px}}
+/* O vidro fixa os botões do topo em 34x34: este tem nome e contador. */
+html body .vd-acoes .hd-btn.vmsg-bt,html body .header .hd-btn.vmsg-bt{width:auto!important;min-width:0!important;padding:0 11px!important;gap:6px!important;font-size:12.5px!important;white-space:nowrap}
+@media (max-width:600px){html body .vd-acoes .hd-btn.vmsg-bt,html body .header .hd-btn.vmsg-bt{padding:0 8px!important}}
+.vmsg-fundo{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);display:flex;justify-content:flex-end}
+.vmsg-caixa{width:min(460px,100%);height:100%;overflow-y:auto;background:#121214;border-left:1px solid rgba(255,255,255,.1);
+  padding:18px 16px 30px;color:var(--txt,#f4f4f5);box-shadow:-20px 0 50px rgba(0,0,0,.5);animation:vmsgEntra .22s ease}
+@keyframes vmsgEntra{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+.vmsg-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.vmsg-cab b{display:block;font-size:17px}.vmsg-cab span{font-size:12px;color:var(--txt3,#a1a1aa)}
+.vmsg-x{border:1px solid rgba(255,255,255,.12);background:transparent;color:inherit;width:32px;height:32px;border-radius:9px;cursor:pointer}
+.vmsg-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.vmsg-kpi{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}
+.vmsg-kpi b{display:block;font-size:22px;line-height:1.1}.vmsg-kpi span{font-size:11.5px;color:var(--txt3,#a1a1aa)}
+.vmsg-kpi.nova{border-color:rgba(249,115,22,.5)}.vmsg-kpi.nova b{color:#fb923c}
+.vmsg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.vmsg-chip{border:1px solid rgba(255,255,255,.12);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.vmsg-chip b{margin-left:4px;color:#fb923c}.vmsg-chip.on{background:#f97316;border-color:#f97316;color:#fff}.vmsg-chip.on b{color:#fff}
+.vmsg-lista{display:flex;flex-direction:column;gap:8px}
+.vmsg-it{display:block;width:100%;text-align:left;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);
+  border-radius:12px;padding:11px 12px;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.vmsg-it:hover{border-color:rgba(249,115,22,.55);background:rgba(249,115,22,.06)}
+.vmsg-it.nova{border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.08)}
+.vmsg-it-l1{display:flex;align-items:center;gap:8px;margin-bottom:6px}.vmsg-it-l1 i{margin-left:auto;font-style:normal;font-size:11px;color:var(--txt3,#a1a1aa)}
+.vmsg-st{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:var(--txt3,#a1a1aa)}
+.vmsg-st.nova{background:#f97316;border-color:#f97316;color:#fff}.vmsg-st.esp{border-color:rgba(234,179,8,.5);color:#fbbf24}
+.vmsg-it-tit{font-size:13px;font-weight:700;margin-bottom:4px}
+.vmsg-it-txt{font-size:12.5px;color:var(--txt2,#d4d4d8);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.vmsg-vazio{font-size:13px;color:var(--txt3,#a1a1aa);padding:24px 6px;text-align:center}
+body.light-theme .vmsg-caixa{background:#fff;color:#18181b;border-left-color:rgba(0,0,0,.08)}
+body.light-theme .vmsg-kpi,body.light-theme .vmsg-it{background:#fafafa;border-color:rgba(0,0,0,.09)}
+body.light-theme .vmsg-chip,body.light-theme .vmsg-x{border-color:rgba(0,0,0,.14)}
+body.light-theme .vmsg-it-txt{color:#3f3f46}
+body.light-theme .vmsg-it.nova{background:#fff7ed;border-color:#fb923c}
 .status-pill.s-pend.s-passou{background:rgba(148,148,158,.1);color:var(--txt3);border-color:var(--line)}
 .vc-fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:2px 18px 14px 22px}
 .vc-fato{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 13px;min-width:0}
@@ -1036,6 +1090,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
   <div class="vd-frase-hd">Uma nova forma de <em>licitar.</em></div>
   <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
     <div class="badge-pend" id="badge-pend">...</div>
+    <button class="hd-btn vmsg-bt" id="btn-msgs" onclick="vMsgPainel()" title="Mensagens com a NH" style="display:none"><span class="vmsg-bt-ic"></span><span class="vmsg-bt-txt">Mensagens</span><i class="vmsg-bt-n" id="vmsg-n"></i></button>
     <button class="hd-btn" id="btn-sino" onclick="ativarNotificacoes()" title="Ativar notificações no celular" style="display:none">🔕</button>
     <button class="hd-btn" id="btn-tema-app" onclick="acTrocarTema()" title="Alternar tema">◐</button>
     <span class="nh-quem" id="nh-quem"><span class="nh-quem-av"></span><span class="nh-quem-nm"></span></span>
@@ -1866,9 +1921,23 @@ async function carregar(){
        usados lá embaixo, depois que as cores e os cadastros chegaram
        (o filtro por empresa precisa deles). */
     var _nomesQ=(SESSAO&&SESSAO.empresasNomes)||[];
-    var _pEditais=(!SESSAO||SESSAO.todas||!_nomesQ.length)
-      ? db.collection('editais').orderBy('_id','desc').get()
-      : db.collection('editais').where('empresa','in',_nomesQ.slice(0,30)).get();
+    /* 11/12/2026: ouvinte em vez de leitura única. A primeira resposta é
+       a mesma leitura de antes; as seguintes trazem só o que mudou e
+       atualizam a CONVERSA dos cards (mensagem da NH chega na hora). */
+    var _qEd=(!SESSAO||SESSAO.todas||!_nomesQ.length)
+      ? db.collection('editais').orderBy('_id','desc')
+      : db.collection('editais').where('empresa','in',_nomesQ.slice(0,30));
+    var _pEditais=new Promise(function(ok,falha){
+      var primeira=true;
+      if(window._vEdParar){try{window._vEdParar();}catch(_e){}}
+      window._vEdParar=_qEd.onSnapshot(function(s){
+        if(primeira){primeira=false;ok(s);return;}
+        try{vMsgAoVivo(s);}catch(e){console.warn('[Viabilidade] conversa ao vivo:',e.message);}
+      },function(e){
+        if(primeira){primeira=false;falha(e);return;}
+        console.warn('[Viabilidade] ouvinte dos editais:',e.code||'',e.message);
+      });
+    });
     _pEditais.catch(function(){});
     await Promise.all([carregarCoresEmpresas(), carregarRespsCad(), carregarAnalisesViab(), carregarItensEdital(), arqOuvir()]);
     /* Falhou? A pessoa fica sabendo. Silêncio aqui já custou duas
@@ -1935,13 +2004,16 @@ async function carregar(){
       TODOS.push({id:doc.id,_id:d._id,arr:d._arr,prio:String(d.prioridade||''),
         /* A conversa com a NH (03/10/2026) — também campo de primeiro
            nível, pelo mesmo motivo. */
-        conversa:Array.isArray(d.conversa)?d.conversa:[]});
+        conversa:Array.isArray(d.conversa)?d.conversa:[],
+        /* Quando o CLIENTE abriu a conversa pela última vez (11/12/2026). */
+        visto:Number(d.conversaVistaEm)||0});
     });
     TODOS.sort(function(a,b){return b._id-a._id;});
     _canon=null;
     if(!TODOS.length){ vExplicarVazio(_desc); return; }
     buildFiltrosEmpresas();
     buildFiltrosResp();
+    vMsgContador();
     /* Os anos saem dos editais carregados. */
     vPopularPeriodos();
     setFiltroStatus(FILTRO_STATUS);
@@ -2351,6 +2423,9 @@ function vFiltrar(semStatus){
     var resp=String(d.arr[9]||'').toUpperCase().trim();
     var emp=String(d.arr[2]||'').trim();
     var st=semStatus?'todos':FILTRO_STATUS;
+    /* Em Pendentes (o que pede ação) entra também o card com mensagem
+       nova da NH, mesmo já decidido (11/12/2026). */
+    if(st==='pendente'&&vMsgNaoLida(d)) st='todos';
     if(st==='pendente' && (part!=='' && !isAnalise(part))) return false;
     if(st==='pendente' && isAnalise(part)) return false;
     if(st==='analise' && !isAnalise(part)) return false;
@@ -2613,6 +2688,9 @@ function ordenarPorPrazo(lista){
        "este importa mais", e uma marcação que não muda a ordem não
        serve para nada. Dentro de cada faixa o prazo continua mandando,
        então nada urgente se perde — só desce alguns cartões. */
+    /* Mensagem nova da NH (sem abrir, sessão ainda por vir) vem antes de tudo. */
+    var ma=vMsgNaoLida(a)?0:1,mb=vMsgNaoLida(b)?0:1;
+    if(ma!==mb) return ma-mb;
     var pa=_PRIO_PESO[a.prio||''],pb=_PRIO_PESO[b.prio||''];
     if(pa!==pb) return pa-pb;
     var da=dataSessao(a.arr),db_=dataSessao(b.arr);
@@ -2737,13 +2815,16 @@ function renderCard(d){
      Clicar no topo ou nos números abre o resto. O que ficou aberto é
      lembrado neste aparelho (VC_ABERTOS). */
   var aberto=!!VC_ABERTOS[id];
-  return '<div class="card '+cardCls+(aberto?'':' recolhido')+'" id="card-'+id+'">'+
+  var _msgNova=vMsgNaoLida(d);
+  return '<div class="card '+cardCls+(aberto?'':' recolhido')+(_msgNova?' msg-nh':'')+'" id="card-'+id+'">'+
+    (_msgNova?'<span class="vmsg-aura" aria-hidden="true"></span>':'')+
     '<div class="card-head" role="button" tabindex="0" aria-expanded="'+aberto+'" onclick="vcAlternar(\''+id+'\')" onkeydown="if(event.key===\'Enter\')vcAlternar(\''+id+'\')">'+
       '<div class="vc-topo">'+
         /* Empresa em selo CHEIO na cor dela (04/10/2026): era um selo
            claro, pequeno, e quem cuida de várias empresas se perdia. */
         '<span class="card-emp" style="--ec:'+empCor+'">'+esc(emp)+'</span>'+
         tagPrazo+
+        (_msgNova?vMsgSeloHtml(id):'')+
         pill+
         '<span class="vc-seta" aria-hidden="true">▾</span>'+
       '</div>'+
@@ -2819,6 +2900,8 @@ function vcAlternar(id){
   var c=document.getElementById('card-'+id);if(!c)return;
   c.classList.toggle('recolhido',!VC_ABERTOS[id]);
   var h=c.querySelector('.card-head');if(h)h.setAttribute('aria-expanded',VC_ABERTOS[id]?'true':'false');
+  if(VC_ABERTOS[id]){var _d=TODOS.find(function(x){return x.id===id;});
+    if(_d&&vMsgNaoLida(_d)&&!_pergAberta[id])pergAlternar(id);}
 }
 
 /* ═══ DECISÃO QUE GRAVA NA HORA — 03/10/2026 ═══════════════════════════
@@ -2997,6 +3080,164 @@ async function selecionarVoto(id, valor){
   }
 }
 
+/* ═══ MENSAGEM DA NH EM DESTAQUE + PAINEL DE MENSAGENS — 11/12/2026 ══════
+   Pedido: "toda vez que o cliente receber uma mensagem nossa o card tem
+   que ficar piscando e em destaque até ele abrir ou passar o prazo de
+   disputa" + "um dashboard de mensagens".
+   · Nova = a última mensagem/arquivo da NH é mais recente que a última
+     vez que a conversa foi aberta (conversaVistaEm no edital, gravado
+     pelo CLIENTE — quem é da NH abrindo não conta — ou, neste aparelho,
+     o carimbo local de sempre).
+   · Some ao abrir o card/conversa ou quando a sessão começa.
+   · O card nova sobe para o topo, pisca (aura laranja) e ganha o selo
+     "Nova mensagem da NH". O botão Mensagens no topo abre o painel. */
+function vMsgUltimaNh(d){
+  var t=0;
+  (d.conversa||[]).forEach(function(m){ if(m&&m.de==='nh'&&(m.em||0)>t) t=m.em||0; });
+  (ARQUIVOS[d.id]||[]).forEach(function(f){ if(f&&f.de==='nh'&&(f.em||0)>t) t=f.em||0; });
+  return t;
+}
+function vMsgUltimaCli(d){
+  var t=0;
+  (d.conversa||[]).forEach(function(m){ if(m&&m.de!=='nh'&&(m.em||0)>t) t=m.em||0; });
+  (ARQUIVOS[d.id]||[]).forEach(function(f){ if(f&&f.de!=='nh'&&(f.em||0)>t) t=f.em||0; });
+  return t;
+}
+function vMsgNaoLida(d){
+  if(!d||!d.id) return false;
+  var u=vMsgUltimaNh(d);
+  return u>Math.max(d.visto||0,_pergVistoEm(d.id)) && !_sessaoJaPassou(d.arr);
+}
+function vMsgSeloHtml(id){
+  return '<button type="button" class="vmsg-selo" onclick="event.stopPropagation();vMsgAbrir(\''+id+'\')" title="Abrir a mensagem">'+
+    '<span class="vmsg-ponto"></span>Nova mensagem da NH</button>';
+}
+async function vMsgMarcarLida(id){
+  var agora=Date.now();
+  try{ localStorage.setItem('nh_perg_visto_'+id, String(agora)); }catch(_e){}
+  var d=TODOS.find(function(x){ return x.id===id; });
+  if(d&&!(SESSAO&&SESSAO.todas)&&vMsgUltimaNh(d)>(d.visto||0)){
+    d.visto=agora;
+    /* Só o cliente grava: a equipe da NH abrindo não "lê" por ele. */
+    try{ await db.collection('editais').doc(id).set({conversaVistaEm:agora},{merge:true}); }catch(_e){}
+  }
+  vMsgPintarCard(id);
+}
+/* Liga/desliga o destaque de um card sem redesenhar a lista. */
+function vMsgPintarCard(id){
+  var c=document.getElementById('card-'+id), d=TODOS.find(function(x){ return x.id===id; });
+  if(c&&d){
+    var nova=vMsgNaoLida(d);
+    c.classList.toggle('msg-nh',nova);
+    var aura=c.querySelector(':scope > .vmsg-aura'), selo=c.querySelector('.vmsg-selo');
+    if(nova&&!aura){ aura=document.createElement('span'); aura.className='vmsg-aura'; aura.setAttribute('aria-hidden','true'); c.insertBefore(aura,c.firstChild); }
+    if(!nova&&aura) aura.remove();
+    if(nova&&!selo){ var pl=c.querySelector('.vc-topo .status-pill'); if(pl) pl.insertAdjacentHTML('beforebegin',vMsgSeloHtml(id)); }
+    if(!nova&&selo) selo.remove();
+  }
+  vMsgContador();
+}
+function vMsgContador(){
+  var bt=document.getElementById('btn-msgs'); if(!bt) return;
+  var ic=bt.querySelector('.vmsg-bt-ic'); if(ic&&!ic.firstChild) ic.innerHTML=vdIco('chat');
+  var n=TODOS.filter(vMsgNaoLida).length, el=document.getElementById('vmsg-n');
+  bt.style.display=TODOS.length?'':'none';
+  bt.classList.toggle('tem',n>0);
+  if(el){ el.textContent=n||''; el.style.display=n?'':'none'; }
+  if(document.getElementById('vmsg-painel')) vMsgPainelPintar();
+}
+/* Mudanças que chegam pelo ouvinte: só a conversa (o resto da tela
+   continua como está, para não atrapalhar quem está decidindo). */
+function vMsgAoVivo(s){
+  var novas=[];
+  s.docChanges().forEach(function(ch){
+    if(ch.type!=='modified') return;
+    var d=TODOS.find(function(x){ return x.id===ch.doc.id; }); if(!d) return;
+    var x=ch.doc.data()||{};
+    var antes=vMsgUltimaNh(d);
+    d.conversa=Array.isArray(x.conversa)?x.conversa:[];
+    d.visto=Math.max(d.visto||0,Number(x.conversaVistaEm)||0);
+    if(vMsgUltimaNh(d)>antes&&vMsgNaoLida(d)) novas.push(d);
+    if(_pergAberta[d.id]){ _pergRepintar(d.id); if(vMsgNaoLida(d)) vMsgMarcarLida(d.id); }
+    vMsgPintarCard(d.id);
+  });
+  if(novas.length){
+    toast('💬 Nova mensagem da NH: '+String(novas[0].arr[3]||'').slice(0,60),'ok');
+    /* Sobe para o topo: redesenha a lista só se ninguém está escrevendo. */
+    var ae=document.activeElement;
+    if(!(ae&&/^(TEXTAREA|INPUT)$/.test(ae.tagName))) renderizar();
+  }
+}
+/* Do selo ou do painel: mostra só aquele processo, aberto, com a conversa. */
+function vMsgAbrir(id){
+  vMsgPainelFechar();
+  if(!VC_ABERTOS[id]){ VC_ABERTOS[id]=true; try{localStorage.setItem('vb_cards_abertos',JSON.stringify(VC_ABERTOS));}catch(e){} }
+  var c=document.getElementById('card-'+id);
+  if(!c||!getFiltrados().some(function(x){ return x.id===id; })) vFocar(id);
+  else c.classList.remove('recolhido');
+  if(!_pergAberta[id]) pergAlternar(id); else vMsgMarcarLida(id);
+  setTimeout(function(){
+    var p=document.getElementById('perg-'+id)||document.getElementById('card-'+id);
+    if(p) p.scrollIntoView({behavior:'smooth',block:'center'});
+  },250);
+}
+
+/* ── Painel de mensagens ── */
+var VMSG_FILTRO='todas';
+function vMsgPainel(){
+  if(document.getElementById('vmsg-painel')){ vMsgPainelFechar(); return; }
+  var m=document.createElement('div'); m.id='vmsg-painel'; m.className='vmsg-fundo';
+  m.onclick=function(e){ if(e.target===m) vMsgPainelFechar(); };
+  m.innerHTML='<div class="vmsg-caixa" role="dialog" aria-label="Mensagens com a NH"></div>';
+  document.body.appendChild(m);
+  document.addEventListener('keydown',_vMsgEsc);
+  vMsgPainelPintar();
+}
+function _vMsgEsc(e){ if(e.key==='Escape') vMsgPainelFechar(); }
+function vMsgPainelFechar(){
+  var m=document.getElementById('vmsg-painel'); if(m) m.remove();
+  document.removeEventListener('keydown',_vMsgEsc);
+}
+function vMsgFiltro(f){ VMSG_FILTRO=f; vMsgPainelPintar(); }
+function vMsgPainelPintar(){
+  var cx=document.querySelector('#vmsg-painel .vmsg-caixa'); if(!cx) return;
+  var conv=TODOS.map(function(d){
+    var msgs=(d.conversa||[]).filter(function(m){ return m&&String(m.texto||'').trim(); });
+    var arqs=ARQUIVOS[d.id]||[];
+    if(!msgs.length&&!arqs.length) return null;
+    var ult=msgs.map(function(m){ return {em:m.em||0,de:m.de,quem:m.nome,txt:m.texto}; })
+      .concat(arqs.map(function(f){ return {em:f.em||0,de:f.de,quem:f.autor,txt:'📎 '+(f.nome||'arquivo')}; }))
+      .sort(function(a,b){ return b.em-a.em; })[0];
+    var nova=vMsgNaoLida(d), esperaNh=!nova&&vMsgUltimaCli(d)>vMsgUltimaNh(d);
+    return {d:d,ult:ult,nova:nova,esperaNh:esperaNh,total:msgs.length+arqs.length};
+  }).filter(Boolean);
+  var nNova=conv.filter(function(x){ return x.nova; }).length, nEsp=conv.filter(function(x){ return x.esperaNh; }).length;
+  var lista=conv.filter(function(x){ return VMSG_FILTRO==='novas'?x.nova:VMSG_FILTRO==='espera'?x.esperaNh:true; })
+    .sort(function(a,b){ return (b.nova-a.nova)||((b.ult.em||0)-(a.ult.em||0)); });
+  var chip=function(f,rot,n){ return '<button type="button" class="vmsg-chip'+(VMSG_FILTRO===f?' on':'')+'" onclick="vMsgFiltro(\''+f+'\')">'+rot+(n!==undefined?' <b>'+n+'</b>':'')+'</button>'; };
+  cx.innerHTML=
+    '<div class="vmsg-cab"><div><b>Mensagens com a NH</b><span>'+conv.length+(conv.length===1?' processo com conversa':' processos com conversa')+'</span></div>'+
+      '<button type="button" class="vmsg-x" onclick="vMsgPainelFechar()" title="Fechar">✕</button></div>'+
+    '<div class="vmsg-kpis">'+
+      '<div class="vmsg-kpi nova"><b>'+nNova+'</b><span>novas da NH</span></div>'+
+      '<div class="vmsg-kpi"><b>'+nEsp+'</b><span>aguardando a NH</span></div>'+
+      '<div class="vmsg-kpi"><b>'+conv.length+'</b><span>conversas</span></div>'+
+    '</div>'+
+    '<div class="vmsg-chips">'+chip('todas','Todas')+chip('novas','Novas da NH',nNova)+chip('espera','Aguardando a NH',nEsp)+'</div>'+
+    '<div class="vmsg-lista">'+(lista.length?lista.map(function(x){
+      var d=x.d, emp=String(d.arr[2]||'').trim(), u=x.ult;
+      var st=x.nova?'<em class="vmsg-st nova">Nova da NH</em>':x.esperaNh?'<em class="vmsg-st esp">Aguardando a NH</em>':'<em class="vmsg-st">Em dia</em>';
+      var quem=u.de==='nh'?((u.quem?u.quem+' · ':'')+'NH'):(u.quem||'Você');
+      return '<button type="button" class="vmsg-it'+(x.nova?' nova':'')+'" onclick="vMsgAbrir(\''+d.id+'\')">'+
+        '<div class="vmsg-it-l1"><span class="card-emp" style="--ec:'+(EMP_CORES[emp]||'#f97316')+'">'+esc(emp)+'</span>'+st+
+          '<i>'+(u.em>1e11?_fmtQuando(u.em):'')+'</i></div>'+
+        '<div class="vmsg-it-tit">'+esc(String(d.arr[3]||'Processo'))+'</div>'+
+        '<div class="vmsg-it-txt"><b>'+esc(quem)+':</b> '+esc(String(u.txt||'').slice(0,160))+'</div>'+
+      '</button>';
+    }).join(''):'<div class="vmsg-vazio">'+(VMSG_FILTRO==='novas'?'Nenhuma mensagem nova da NH. Tudo lido.':VMSG_FILTRO==='espera'?'Nada esperando resposta da NH.':'Nenhuma conversa ainda. Para falar com a NH, abra um processo e use "Conversa com a NH".')+'</div>')+
+    '</div>';
+}
+
 /* ═══ DÚVIDA PARA A NH — 03/10/2026 ═════════════════════════════════════
    Em vez de mensagem solta no WhatsApp, a pergunta fica no próprio
    processo. Vai para o campo `conversa` do edital (lista de mensagens
@@ -3112,6 +3353,7 @@ function pergTirarAnexo(id){ delete _pergAnexo[id]; _pergRepintar(id); }
 
 async function pergAlternar(id){
   _pergAberta[id] = !_pergAberta[id];
+  if(_pergAberta[id]) vMsgMarcarLida(id);
   if(_pergAberta[id]){
     /* Abre com a conversa atualizada: a resposta da NH pode ter chegado
        depois que a página carregou. */
@@ -3407,7 +3649,7 @@ function arqOuvir(){
 
 /* Os arquivos agora moram dentro da "Conversa com a NH" (04/10/2026):
    repintar é repintar a conversa, sem perder o que está sendo escrito. */
-function _arqPintar(id){ _pergRepintar(id); }
+function _arqPintar(id){ _pergRepintar(id); vMsgPintarCard(id); }
 
 /* Escolher arquivo NÃO envia na hora: ele vira anexo da caixa de
    mensagem, a pessoa confere e clica "Enviar para a NH" — o mesmo
