@@ -1313,9 +1313,49 @@ function roboTecla(k){roboAcao({acao:'tecla',tecla:k});}
   img.addEventListener('click',function(ev){var r=img.getBoundingClientRect();roboAcao({acao:'clique',x:Math.round((ev.clientX-r.left)*1280/r.width),y:Math.round((ev.clientY-r.top)*800/r.height)});});
   img.addEventListener('wheel',function(ev){ev.preventDefault();roboAcao({acao:'rolar',dy:Math.round(ev.deltaY)});},{passive:false});
 })();
+/* ═══ CÓPIA DAS LEITURAS NESTE PC — 11/12/2026 ═══════════════════════
+   A extensão guarda as leituras na memória da sessão do Chrome: no máximo
+   400 por sala, e tudo some se o Chrome fechar. Numa disputa longa o
+   começo se perdia. Com a Central aberta, a cada 45 s a cópia vai para o
+   IndexedDB deste computador (sem nuvem, sem banco) e o "Diagnóstico"
+   junta o guardado com o que ainda está na extensão. */
+var _diagDb=null;
+function _diagAbrir(){
+  if(_diagDb)return _diagDb;
+  _diagDb=new Promise(function(ok,falha){
+    var r=indexedDB.open('nh_robo_diag',1);
+    r.onupgradeneeded=function(){r.result.createObjectStore('salas');};
+    r.onsuccess=function(){ok(r.result);};r.onerror=function(){falha(r.error);};
+  });
+  return _diagDb;
+}
+function _diagLer(compra){return _diagAbrir().then(function(db){return new Promise(function(ok){var q=db.transaction('salas').objectStore('salas').get(compra);q.onsuccess=function(){ok(q.result||null);};q.onerror=function(){ok(null);};});}).catch(function(){return null;});}
+function _diagGravar(compra,v){return _diagAbrir().then(function(db){return new Promise(function(ok){var t=db.transaction('salas','readwrite');t.objectStore('salas').put(v,compra);t.oncomplete=function(){ok(true);};t.onerror=function(){ok(false);};});}).catch(function(){return false;});}
+function _diagChave(i){return (i.em||0)+'|'+(i.tipo||'')+'|'+(i.url||'')+'|'+String(i.corpo||'').length;}
+function _diagJuntar(velho,novo){
+  var vistos={},l=[];
+  (velho||[]).concat(novo||[]).forEach(function(i){var k=_diagChave(i);if(!vistos[k]){vistos[k]=1;l.push(i);}});
+  l.sort(function(x,y){return (x.em||0)-(y.em||0);});
+  return l.length>6000?l.slice(l.length-6000):l;
+}
+async function _diagCopiar(){
+  if(!EXT||!EXT.salas||!EXT.salas.length)return;
+  for(var i=0;i<EXT.salas.length;i++){
+    var s=EXT.salas[i];if(!s||!s.compra||!s.n)continue;
+    try{
+      var d=await extPedir('diagnostico',{compra:s.compra});
+      if(!d.capturas||!d.capturas.length)continue;
+      var g=await _diagLer(s.compra)||{};
+      await _diagGravar(s.compra,{compra:s.compra,titulo:s.titulo||g.titulo||'',versao:d.versao,sala:d.sala,atualizado:Date.now(),capturas:_diagJuntar(g.capturas,d.capturas)});
+    }catch(_e){}
+  }
+}
+setInterval(_diagCopiar,45000);
 /* Diagnóstico da sala (o que o robô viu) — para a NH mapear a leitura. */
 async function baixarDiagnostico(compra){
-  try{var d=await extPedir('diagnostico',{compra:compra});
+  try{var d={};try{d=await extPedir('diagnostico',{compra:compra});}catch(_e){d={compra:compra};}
+    var g=await _diagLer(compra);
+    if(g&&g.capturas&&g.capturas.length){d.capturas=_diagJuntar(g.capturas,d.capturas);d.copiaDestePC=g.capturas.length;if(!d.sala)d.sala=g.sala;}
     if(!d.capturas||!d.capturas.length){toast('A extensão ainda não leu nada desta sala. Abra a sala no seu Chrome, logado.','err');return;}
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='diagnostico-'+compra+'.json';a.click();
   }catch(e){toast(e.message,'err');}
