@@ -2318,6 +2318,12 @@ async function definirPrioridade(id, novo, ev){
 
 function getFiltrados(){
   var _foco=vFocoLista();if(_foco)return _foco;
+  return vFiltrar(false);
+}
+/* semStatus=true: os mesmos filtros, menos o de status — é a base dos
+   números dos cartões do topo (11/12/2026: antes eles contavam TODOS os
+   processos e não mudavam ao escolher empresa, responsável ou período). */
+function vFiltrar(semStatus){
   return TODOS.filter(function(d){
     if(!vNoPeriodo(d.arr)) return false;
     if(FILTRO_PRIO!=='todas' && (d.prio||'')!==FILTRO_PRIO) return false;
@@ -2325,11 +2331,12 @@ function getFiltrados(){
     var part=String(d.arr[10]||'').toUpperCase().trim();
     var resp=String(d.arr[9]||'').toUpperCase().trim();
     var emp=String(d.arr[2]||'').trim();
-    if(FILTRO_STATUS==='pendente' && (part!=='' && !isAnalise(part))) return false;
-    if(FILTRO_STATUS==='pendente' && isAnalise(part)) return false;
-    if(FILTRO_STATUS==='analise' && !isAnalise(part)) return false;
-    if(FILTRO_STATUS==='sim' && !isSim(part)) return false;
-    if(FILTRO_STATUS==='nao' && !isNao(part)) return false;
+    var st=semStatus?'todos':FILTRO_STATUS;
+    if(st==='pendente' && (part!=='' && !isAnalise(part))) return false;
+    if(st==='pendente' && isAnalise(part)) return false;
+    if(st==='analise' && !isAnalise(part)) return false;
+    if(st==='sim' && !isSim(part)) return false;
+    if(st==='nao' && !isNao(part)) return false;
     /* Antes era indexOf no campo inteiro: com "ANTUNES & NORONHA"
        gravado numa linha só, filtrar por um trazia o edital do outro
        junto. Agora o campo é quebrado em pessoas e a comparação é
@@ -2344,11 +2351,12 @@ function getFiltrados(){
 }
 
 function atualizarStats(){
-  var pend=TODOS.filter(function(d){var p=String(d.arr[10]||'').trim();return !p;}).length;
-  var ana=TODOS.filter(function(d){return isAnalise(d.arr[10]);}).length;
-  var sim=TODOS.filter(function(d){return isSim(d.arr[10]);}).length;
-  var nao=TODOS.filter(function(d){return isNao(d.arr[10]);}).length;
-  document.getElementById('st-total').textContent=TODOS.length;
+  var B=vFiltrar(true);
+  var pend=B.filter(function(d){var p=String(d.arr[10]||'').trim();return !p;}).length;
+  var ana=B.filter(function(d){return isAnalise(d.arr[10]);}).length;
+  var sim=B.filter(function(d){return isSim(d.arr[10]);}).length;
+  var nao=B.filter(function(d){return isNao(d.arr[10]);}).length;
+  document.getElementById('st-total').textContent=B.length;
   document.getElementById('st-pend').textContent=pend;
   document.getElementById('st-ana').textContent=ana;
   document.getElementById('st-sim').textContent=sim;
