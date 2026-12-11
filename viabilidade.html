@@ -301,6 +301,7 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(1200px
 .status-pill.s-pend{background:rgba(234,179,8,.12);color:#fbbf24;border:1px solid rgba(234,179,8,.5)}
 .status-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
 .status-pill.s-pend .dot{animation:pulse 1.6s ease-in-out infinite}
+.status-pill.s-pend.s-passou{background:rgba(148,148,158,.1);color:var(--txt3);border-color:var(--line)}
 .vc-fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:2px 18px 14px 22px}
 .vc-fato{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 13px;min-width:0}
 .vc-fato span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);margin-bottom:5px}
@@ -2580,6 +2581,17 @@ function dataSessao(arr){
   return isNaN(dt.getTime())?null:dt;
 }
 
+/* A sessão já começou? Dia anterior a hoje, ou hoje com a hora (do título)
+   já passada. Sem hora conhecida, "hoje" ainda conta como a tempo.
+   (11/12/2026: a sessão das 09h seguia no topo como "Sessão HOJE" e
+   "Aguardando sua decisão" às 10h.) */
+function _sessaoJaPassou(arr){
+  var dt=dataSessao(arr);if(!dt)return false;
+  var dias=diasAteSessao(arr);
+  if(dias<0)return true;
+  return dias===0&&!!(dt.getHours()||dt.getMinutes())&&dt.getTime()<Date.now();
+}
+
 /* Dias inteiros até a sessão: 0 = hoje, negativo = já passou. */
 function diasAteSessao(arr){
   var dt=dataSessao(arr);
@@ -2604,8 +2616,8 @@ function ordenarPorPrazo(lista){
     var pa=_PRIO_PESO[a.prio||''],pb=_PRIO_PESO[b.prio||''];
     if(pa!==pb) return pa-pb;
     var da=dataSessao(a.arr),db_=dataSessao(b.arr);
-    var ga=da?(diasAteSessao(a.arr)<0?2:0):1;
-    var gb=db_?(diasAteSessao(b.arr)<0?2:0):1;
+    var ga=da?(_sessaoJaPassou(a.arr)?2:0):1;
+    var gb=db_?(_sessaoJaPassou(b.arr)?2:0):1;
     if(ga!==gb)return ga-gb;
     if(1===ga)return b._id-a._id;              /* sem data: mais novo antes */
     if(2===ga)return db_-da;                    /* vencidos: o mais recente antes */
@@ -2665,7 +2677,7 @@ function renderCard(d){
 
   var tagResp=tagResponsavel(arr[9]);
 
-  var pill=_pillHtml(part);
+  var pill=_pillHtml(part,_sessaoJaPassou(arr));
 
   var temPart = part!=='';
   /* ⚠️ ESCREVER DEIXOU DE SER PROIBIDO — 30/08/2026.
@@ -2690,6 +2702,7 @@ function renderCard(d){
     var hr=(dtS.getHours()||dtS.getMinutes())?(' às '+('0'+dtS.getHours()).slice(-2)+'h'+(dtS.getMinutes()?('0'+dtS.getMinutes()).slice(-2):'')):'';
     var cls,txt;
     if(dias<0){cls='pz-fim';txt='Encerrado há '+Math.abs(dias)+(Math.abs(dias)===1?' dia':' dias');}
+    else if(0===dias&&_sessaoJaPassou(arr)){cls='pz-fim';txt='Sessão hoje'+hr+' · já começou';}
     else if(0===dias){cls='pz-hoje';txt='Sessão HOJE'+hr;}
     else if(1===dias){cls='pz-hoje';txt='Sessão AMANHÃ'+hr;}
     else if(dias<=3){cls='pz-urg';txt='Faltam '+dias+' dias';}
@@ -2823,10 +2836,12 @@ var _justTimer = {};
 
 /* Selo de status do cartão. "Pendente" era cinza e pequeno — e é
    justamente o que pede ação. Agora diz o que falta, em âmbar. */
-function _pillHtml(part){
+function _pillHtml(part,passou){
   if(isSim(part)) return '<span class="status-pill s-sim">✓ Vou participar</span>';
   if(isNao(part)) return '<span class="status-pill s-nao">✕ Não vou participar</span>';
   if(isAnalise(part)) return '<span class="status-pill s-analise"><span class="dot"></span>Em análise</span>';
+  /* Sem decisão e com a sessão já passada: não pede mais ação. */
+  if(passou) return '<span class="status-pill s-pend s-passou">Sem decisão · sessão já passou</span>';
   return '<span class="status-pill s-pend"><span class="dot"></span>Aguardando sua decisão</span>';
 }
 
@@ -2947,7 +2962,8 @@ function _pintarVoto(id, valor){
   if(bts[0]){ var _r = bts[0].querySelector('.bp-rot'); if(_r) _r.textContent = isSim(valor) ? 'Vou participar' : 'Participar'; else bts[0].textContent = isSim(valor) ? 'Vou participar' : 'Participar'; }
 
   var pill = card.querySelector('.status-pill');
-  if(pill) pill.outerHTML = _pillHtml(valor);
+  var _dPill = TODOS.filter(function(x){ return x.id === id; })[0];
+  if(pill) pill.outerHTML = _pillHtml(valor, _dPill ? _sessaoJaPassou(_dPill.arr) : false);
   /* Mantém a prioridade (prio-alta/media) na classe do cartão. */
   var prio = (card.className.match(/\bprio-\w+/) || [''])[0];
   card.className = 'card ' + (isSim(valor) ? 'sim' : isNao(valor) ? 'nao' : isAnalise(valor) ? 'analise' : '') + (prio ? ' ' + prio : '');
