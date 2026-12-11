@@ -2004,9 +2004,12 @@ function buildFiltrosResp(){
   if(lista.length<2){FILTRO_RESP='todos';document.getElementById('linha-resp').style.display='none';return;}
   document.getElementById('linha-resp').style.display='';
   document.querySelector('.filtros-wrap').classList.add('tem-filtro');
+  if(FILTRO_RESP!=='todos'&&lista.indexOf(FILTRO_RESP)<0)FILTRO_RESP='todos';
+  _botaoTodos(wrap,'Todos',setFiltroResp,FILTRO_RESP);
   lista.forEach(function(nome){
     var btn=document.createElement('button');
-    btn.className='f-btn';
+    btn.className='f-btn'+(nome===FILTRO_RESP?' on':'');
+    btn.setAttribute('data-v',nome);
     btn.innerHTML='<span class="pt" style="--rc:'+corResp(nome).cor+'"></span>'+esc(nome);
     btn.onclick=function(){setFiltroResp(nome,btn);};
     wrap.appendChild(btn);
@@ -2022,9 +2025,12 @@ function buildFiltrosEmpresas(){
   if(chaves.length<2){FILTRO_EMP='todos';document.getElementById('linha-emp').style.display='none';return;}
   document.getElementById('linha-emp').style.display='';
   document.querySelector('.filtros-wrap').classList.add('tem-filtro');
+  if(FILTRO_EMP!=='todos'&&chaves.indexOf(FILTRO_EMP)<0)FILTRO_EMP='todos';
+  _botaoTodos(wrap,'Todas',setFiltroEmp,FILTRO_EMP);
   chaves.forEach(function(emp){
     var btn=document.createElement('button');
-    btn.className='f-btn';
+    btn.className='f-btn'+(emp===FILTRO_EMP?' on':'');
+    btn.setAttribute('data-v',emp);
     btn.textContent=emp;
     btn.setAttribute('data-emp',emp);
     btn.onclick=function(){setFiltroEmp(emp,btn);};
@@ -2050,17 +2056,29 @@ document.addEventListener('DOMContentLoaded',function(){
     });
   });
 });
+/* 11/12/2026: clicar de novo no que já está marcado volta para "todos" —
+   é o que o "×" do filtro compacto faz (não há botão "Todas" aqui). */
+function _marcarFiltro(sel,atual){
+  document.querySelectorAll(sel+' .f-btn').forEach(function(b){b.classList.toggle('on',(b.getAttribute('data-v')||'todos')===atual);});
+}
 function setFiltroResp(f,btn){
-  FILTRO_RESP=f;
-  document.querySelectorAll('#filtros-resp .f-btn').forEach(function(b){b.classList.remove('on');});
-  btn.classList.add('on');
+  FILTRO_RESP=(f!=='todos'&&FILTRO_RESP===f)?'todos':f;
+  _marcarFiltro('#filtros-resp',FILTRO_RESP);
   renderizar();
 }
 function setFiltroEmp(f,btn){
-  FILTRO_EMP=f;
-  document.querySelectorAll('#filtros-emp .f-btn').forEach(function(b){b.classList.remove('on');});
-  btn.classList.add('on');
+  FILTRO_EMP=(f!=='todos'&&FILTRO_EMP===f)?'todos':f;
+  _marcarFiltro('#filtros-emp',FILTRO_EMP);
   renderizar();
+}
+/* O botão "Todos/Todas" do HTML sumia quando os botões eram montados
+   (innerHTML=''), e o "×" do filtro compacto ficava sem ter o que clicar. */
+function _botaoTodos(wrap,rot,fn,atual){
+  var t=document.createElement('button');
+  t.className='f-btn'+(atual==='todos'?' on':'');
+  t.textContent=rot;
+  t.onclick=function(){fn('todos',t);};
+  wrap.appendChild(t);
 }
 
 /* ── Filtro por período ───────────────────────────────────────────
