@@ -2420,6 +2420,9 @@ function vFiltrar(semStatus){
     var resp=String(d.arr[9]||'').toUpperCase().trim();
     var emp=String(d.arr[2]||'').trim();
     var st=semStatus?'todos':FILTRO_STATUS;
+    /* Em Pendentes (o que pede ação) entra também o card com mensagem
+       nova da NH, mesmo já decidido (11/12/2026). */
+    if(st==='pendente'&&vMsgNaoLida(d)) st='todos';
     if(st==='pendente' && (part!=='' && !isAnalise(part))) return false;
     if(st==='pendente' && isAnalise(part)) return false;
     if(st==='analise' && !isAnalise(part)) return false;
