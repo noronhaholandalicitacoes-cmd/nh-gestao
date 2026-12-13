@@ -2645,7 +2645,27 @@ function _viabCompletaHtml(an){
       '<div class="vc-dados">'+lc+'</div>'+
       ((k.riscos||[]).length ? '<div class="vc-texto">'+k.riscos.map(function(r){ return '<span class="vc-li">• '+esc(r)+'</span>'; }).join('')+'</div>' : '');
   }
-  return '<div class="vc-dados">'+linhas.map(function(l){return '<span>'+l+'</span>';}).join('')+'</div>'+contrato+
+  /* DO TERMO DE REFERÊNCIA (13/12/2026): o que a NH tirou do edital/TR
+     para o sócio decidir se participa e montar o preço. */
+  var t = an.tr, trHtml = '';
+  if(t && typeof t === 'object'){
+    var trLista = function(tit, l){
+      l = (l || []).filter(function(o){ return o && o.nome; });
+      return l.length ? '<b class="vc-h">'+tit+'</b>'+l.map(function(o){
+        return '<span class="vc-li">• <strong>'+esc(o.nome)+'</strong>'+(o.detalhe?' — '+esc(o.detalhe):'')+(o.pag?' <i style="opacity:.6">(pág. '+esc(o.pag)+')</i>':'')+'</span>';
+      }).join('') : '';
+    };
+    var perg = (t.perguntas || []).filter(Boolean);
+    trHtml = '<div class="vc-h" style="display:block;margin:12px 0 6px">📄 Do termo de referência — para decidir e precificar'+(t.data?' <span style="font-weight:400;opacity:.6">('+esc(t.data)+')</span>':'')+'</div>'+
+      '<div class="vc-texto">'+(t.resumo ? esc(t.resumo) : '')+
+        trLista('O que entra no preço', t.custos)+
+        trLista('O que a empresa precisa ter ou fazer', t.operacao)+
+        trLista('Execução, prazos e pagamento', t.execucao)+
+        (t.exequibilidade ? '<b class="vc-h">Como o órgão julga o preço</b>'+esc(t.exequibilidade) : '')+
+        (perg.length ? '<b class="vc-h">Antes de decidir, responda</b>'+perg.map(function(p){ return '<span class="vc-li">• '+esc(p)+'</span>'; }).join('') : '')+
+      '</div>';
+  }
+  return '<div class="vc-dados">'+linhas.map(function(l){return '<span>'+l+'</span>';}).join('')+'</div>'+contrato+trHtml+
     (an.relatorio ? '<div class="vc-texto">'+_viabFmt(an.relatorio)+'</div>'
                   : '<div class="vc-texto">'+(an.motivo?esc(an.motivo)+'<br><br>':'')+
                     '<i>A análise detalhada aparece aqui a partir da próxima análise feita pela NH.</i></div>');
