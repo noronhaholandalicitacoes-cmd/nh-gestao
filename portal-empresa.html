@@ -2649,6 +2649,65 @@ var _portalApp=(firebase.apps||[]).filter(function(a){return a.name==='nh-portal
     P.update = function(d){ if(arguments.length === 1) return _upd.call(this, marca(this, d)); return _upd.apply(this, arguments); };
   }catch(e){ console.warn('[carimbo]', e && e.message); }
 })();
+/* ═══ AVISO QUANDO O BANCO RECUSA — 13/12/2026 (auditoria, item 11) ═══
+   Quase todo o código trata falha de leitura em silêncio, para uma ficha
+   ruim não derrubar a tela. O efeito colateral era a "tela vazia sem
+   erro" de 19/08 e 26/11 (cota estourada = 429, permissão = 403): parecia
+   que não havia dados. Agora toda leitura/gravação que o banco recusa por
+   LIMITE DE USO ou FALTA DE CONEXÃO mostra um aviso discreto (uma vez por
+   tipo, por sessão). "Sem permissão" só aparece para o dono — para
+   cliente e equipe restrita ela pode ser esperada. O erro continua
+   chegando ao código como antes. */
+(function(){
+  try{
+    var F = firebase.firestore;
+    if(F.__nhAvisoBanco) return; F.__nhAvisoBanco = true;
+    var vistos = {};
+    function ehDono(){
+      try{
+        var u = firebase.auth().currentUser;
+        return !!(u && /^(noronhaholandalicitacoes|noronhaholanda)@gmail\.com$/i.test(u.email || ''));
+      }catch(_e){ return false; }
+    }
+    function avisar(e){
+      try{
+        var c = e && e.code || '';
+        var txt = c === 'resource-exhausted' ? 'O banco de dados atingiu o limite de uso agora. Algumas informações podem não aparecer — tente de novo em alguns minutos.'
+          : c === 'unavailable' ? 'Sem conexão com o banco de dados. Confira a internet: as informações da tela podem estar incompletas.'
+          : (c === 'permission-denied' && ehDono()) ? 'O banco recusou uma leitura por permissão (' + String(e.message || '').slice(0, 80) + '). Alguma tela pode estar incompleta.'
+          : '';
+        if(c) console.warn('[banco]', c, e && e.message);
+        if(!txt || vistos[c]) return;
+        vistos[c] = 1;
+        var b = document.createElement('div');
+        b.setAttribute('role', 'alert');
+        b.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:380px;background:#1c1917;color:#fafaf9;' +
+          'border:1px solid #f97316;border-radius:12px;padding:11px 36px 11px 14px;font:13px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;' +
+          'box-shadow:0 10px 30px rgba(0,0,0,.4)';
+        b.textContent = '⚠ ' + txt;
+        var x = document.createElement('button');
+        x.textContent = '×'; x.title = 'Fechar';
+        x.style.cssText = 'position:absolute;right:6px;top:4px;background:none;border:0;color:#a8a29e;font-size:18px;cursor:pointer';
+        x.onclick = function(){ b.remove(); };
+        b.appendChild(x);
+        (document.body || document.documentElement).appendChild(b);
+        setTimeout(function(){ if(b.parentNode) b.remove(); }, 20000);
+      }catch(_e){}
+    }
+    function embrulhar(P, nome){
+      var orig = P && P[nome]; if(typeof orig !== 'function') return;
+      P[nome] = function(){
+        var r = orig.apply(this, arguments);
+        if(r && typeof r.then === 'function') r.then(null, avisar);
+        return r;
+      };
+    }
+    embrulhar(F.Query && F.Query.prototype, 'get');
+    embrulhar(F.DocumentReference && F.DocumentReference.prototype, 'get');
+    embrulhar(F.DocumentReference && F.DocumentReference.prototype, 'set');
+    embrulhar(F.DocumentReference && F.DocumentReference.prototype, 'update');
+  }catch(e){ console.warn('[aviso-banco]', e && e.message); }
+})();
 
 const db = _portalApp.firestore();db.settings({experimentalAutoDetectLongPolling:true,merge:true});
 
