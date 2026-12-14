@@ -573,7 +573,7 @@ html body .seg button .n,html body .chips button .n{color:#fb923c}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.js"></script>
-<script src="nh-robo-motor.js?v=20261206"></script>
+<script src="nh-robo-motor.js?v=20261214"></script>
 <script>
 var firebaseConfig={apiKey:"AIzaSyBhcpJP9dRM0SEJsGfcNUXYb1rTMdEDw6M",authDomain:"nh-licitacoes.firebaseapp.com",projectId:"nh-licitacoes",storageBucket:"nh-licitacoes.firebasestorage.app",messagingSenderId:"1081646053691",appId:"1:1081646053691:web:a8abcb5792d026ade71f1e"};
 firebase.initializeApp(firebaseConfig);
@@ -1409,10 +1409,68 @@ function receberLeitura(d){
   var partes=[];
   if(d.json&&d.json.length)partes.push(d.json.length+' dado(s): '+d.json.slice(0,3).map(function(j){return j.url.split('?')[0].slice(-60);}).join(' · '));
   if(d.tela)partes.push('tela atualizada');
-  L.linhas.push('<span class="cinza">['+hhmmss(L.ultima)+']</span> sala lida — '+esc(partes.join(' · ')||'sem novidade'));
-  if(L.linhas.length>40)L.linhas.shift();
+  if(!(L.sombraEm>Date.now()-30000)){
+    L.linhas.push('<span class="cinza">['+hhmmss(L.ultima)+']</span> sala lida — '+esc(partes.join(' · ')||'sem novidade'));
+    if(L.linhas.length>40)L.linhas.shift();
+  }
+  var temSala=d.tela||(d.json||[]).some(function(j){return /comprasnet-disputa/.test(j.url||'');});
+  if(temSala)sombraAgendar(d.compra);
   var cfg=SEL&&CFG['a-'+SEL];
   if(cfg&&cfg.compra===d.compra){var lc=$('lat-chip');if(lc)lc.innerHTML=chipLat(d.compra);var t=$('aovivo');if(t){t.innerHTML='<span class="cinza">['+esc(cfg.armadoEm||'')+']</span> robô armado por '+esc(cfg.armadoPor||'')+'<br>'+linhasLeitura(d.compra)+'<span class="cur"></span>';t.scrollTop=t.scrollHeight;}}
+}
+/* ═══ MODO SOMBRA COM A SALA DE VERDADE — 14/12/2026 ═══════════════════
+   A cada leitura da sala, a Central pega as respostas que a extensão
+   copiou, o leitor (NHRoboMotor.lerSala) monta o estado de cada item e o
+   MESMO motor do simulador diz o que o robô faria. Nada é enviado: é a
+   prova de que o robô entende a sala antes de ele poder dar lance. */
+var _sombraFila={};
+function sombraAgendar(compra){
+  var f=_sombraFila[compra]=_sombraFila[compra]||{};
+  if(f.rodando){f.denovo=true;return;}
+  var falta=3000-(Date.now()-(f.ultima||0));
+  clearTimeout(f.t);f.t=setTimeout(function(){sombraRodar(compra);},Math.max(0,falta));
+}
+function andDaCompra(compra){return AND.find(function(a){var c=CFG['a-'+a[0]]||{};return c.compra===compra;});}
+function _passoDe(ref,dec,tipo){dec=Number(dec);if(!(dec>0)||!(ref>0))return 0;return tipo==='valor'?dec:ref*dec/100;}
+function mmss(s){if(!(s>=0))return '—';s=Math.round(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');}
+async function sombraRodar(compra){
+  var f=_sombraFila[compra];f.rodando=true;f.ultima=Date.now();
+  try{
+    if(!window.NHRoboMotor||!NHRoboMotor.lerSala)return;
+    var a=andDaCompra(compra),cfg=a&&CFG['a-'+a[0]];
+    if(!cfg||!cfg.armado)return;
+    var d=await extPedir('diagnostico',{compra:compra});
+    var s=NHRoboMotor.lerSala(d.capturas||[],Date.now());
+    if(!s.n)return;
+    var L=LEIT[compra]=LEIT[compra]||{linhas:[]};
+    L.sombraEm=Date.now();L.sombra=s;
+    var meus=(cfg.itens||[]).filter(function(i){return i.ativo!==false;});
+    Object.keys(s.itens).forEach(function(n){
+      var it=s.itens[n];
+      var mi=meus.find(function(i){return String(i.n)===String(n);})||(meus.length===1&&Object.keys(s.itens).length===1?meus[0]:null);
+      var piso=mi?Number(mi.minimo)||0:0;
+      /* O intervalo nunca fica abaixo do que o portal exige. */
+      var ref=it.melhor>0?it.melhor:(it.meu||0),cm=Object.assign({},cfg);
+      var pPortal=_passoDe(ref,it.intervalo,it.intervaloTipo),pCfg=_passoDe(ref,cfg.dec,cfg.decTipo);
+      if(pPortal>pCfg){cm.dec=it.intervalo;cm.decTipo=it.intervaloTipo;}
+      if(!mi)return;
+      var r=NHRoboMotor.decidir(Object.assign({},it,{latMs:latDe(compra)}),cm,piso);
+      var chave=[it.fase,it.melhor,it.meu,it.posicaoTexto,r.acao,r.valor].join('|');
+      L.chaves=L.chaves||{};
+      var tempoMudou=it.fase==='aberta'&&it.restanteSeg<=120;
+      if(L.chaves[n]===chave&&!tempoMudou)return;
+      if(L.chaves[n]===chave&&tempoMudou&&Date.now()-(L.tempoLinha||0)<10000)return;
+      L.chaves[n]=chave;L.tempoLinha=Date.now();
+      var ico={lance:'<b style="color:#fb923c">⚡ daria lance de '+moeda(r.valor)+'</b>',esperar:'<span style="color:#93c5fd">⏳ esperaria</span>',nada:'<span style="color:#fbbf24">✋ não daria lance</span>',parar:'<span style="color:#94a3b8">■ parou</span>'}[r.acao]||r.acao;
+      var info='Item '+esc(n)+' · '+esc(it.nomeFase||'?')+(it.fase==='aberta'&&it.restanteSeg>=0?' · faltam '+mmss(it.restanteSeg):'')+
+        ' · 1º '+(it.melhor>0?moeda(it.melhor):'—')+' · meu '+(it.meu>0?moeda(it.meu):'—')+(it.posicaoTexto?' ('+esc(it.posicaoTexto)+')':'');
+      L.linhas.push('<span class="cinza">['+hhmmss(Date.now())+']</span> '+info+'<br>&nbsp;&nbsp;→ sombra: '+ico+' <span class="cinza">— '+esc(r.motivo)+'</span>');
+      if(L.linhas.length>40)L.linhas.shift();
+    });
+    var sel=SEL&&CFG['a-'+SEL];
+    if(sel&&sel.compra===compra){var t=$('aovivo');if(t){t.innerHTML='<span class="cinza">['+esc(sel.armadoEm||'')+']</span> robô armado por '+esc(sel.armadoPor||'')+'<br>'+linhasLeitura(compra)+'<span class="cur"></span>';t.scrollTop=t.scrollHeight;}}
+  }catch(_e){}
+  finally{f.rodando=false;if(f.denovo){f.denovo=false;sombraAgendar(compra);}}
 }
 function linhasLeitura(compra){
   if(!EXT)return '<span style="color:#fbbf24">⚠ A extensão NH Monitor de Chat não está neste Chrome — clique em “Robô no Chrome”, no topo.</span><br>';
