@@ -831,6 +831,11 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
   border:1px solid rgba(249,115,22,.22);border-radius:9px;padding:10px 13px;
   margin-bottom:14px;line-height:1.55}
 .itens-rolo{overflow-x:auto;border:1px solid var(--b1);border-radius:10px}
+.it-desc-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:12.5px;color:var(--t2)}
+.it-desc-bar b{color:var(--t1)}
+.it-desc-bar input{width:70px;background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:6px 9px;color:var(--t1);font-size:13px;font-weight:700;text-align:right}
+.it-desc-bar button{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.4);color:#fdba74;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.it-desc-bar small{color:var(--t3);font-size:11.5px}
 .itens-tab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:660px}
 .itens-tab th{background:var(--s2);color:var(--t3);font-size:10px;font-weight:800;
   text-transform:uppercase;letter-spacing:.05em;padding:9px 10px;text-align:left;
@@ -3957,7 +3962,7 @@ function itensAbrir(id){
   var d = ITENS_EDITAL[id];
   var itens = (d && d.itens) || [];
   if(!itens.length) return;
-  _itensAberto = id;
+  _itensAberto = id; _itDescAplicado = null;
 
   var proc = TODOS.find(function(x){ return x.id === id; }) || {arr:[]};
   var resp = (d && d.resposta) || {};
@@ -4013,6 +4018,16 @@ function itensAbrir(id){
           + '✎ A NH registrou valores neste processo em '+esc(resp.nhAtualizadoEm)
           + '. Confira e ajuste se precisar.</div>'
         : '')
+    /* Desconto em % (14/12/2026): o cliente diz "aceito até 10% abaixo
+       do estimado" e o sistema preenche o mínimo de cada item. Depois
+       dá para ajustar item a item. */
+    + (itens.some(function(it){ return _vNum(it.vunit) > 0; })
+        ? '<div class="it-desc-bar"><b>Desconto sobre o estimado</b>'
+          + '<input type="text" inputmode="decimal" id="it-pct" placeholder="0" value="'+(resp.desconto ? String(resp.desconto).replace('.', ',') : '')+'"'
+          + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();itensAplicarDesconto();}"> %'
+          + '<button type="button" onclick="itensAplicarDesconto()">Calcular valores mínimos</button>'
+          + '<small>preenche todos os itens com estimado; depois ajuste o que quiser</small></div>'
+        : '')
     + '<div class="itens-rolo"><table class="itens-tab">'
     +   '<thead><tr><th>#</th><th>Descrição</th><th>Un.</th><th class="it-num">Qtd</th>'
     +   '<th class="it-num">Estimado</th>'
@@ -4027,6 +4042,36 @@ function itensAbrir(id){
   document.getElementById('it-est').textContent = _vBRL(estTotal);
   document.getElementById('mo-itens').style.display = 'flex';
   itensRecalcular();
+}
+
+/* Mínimo = estimado × (1 − desconto), arredondado PARA CIMA no centavo:
+   o mínimo nunca fica abaixo do que o cliente autorizou. */
+var _itDescAplicado = null;
+function itensAplicarDesconto(){
+  var id = _itensAberto; if(!id) return;
+  var d = ITENS_EDITAL[id]; var itens = (d && d.itens) || [];
+  var el = document.getElementById('it-pct');
+  var p = el ? _vNum(el.value) : 0;
+  if(!(p >= 0 && p < 100) || !el || !String(el.value).trim()){ toast('Informe o desconto em %, de 0 a 99', 'err'); return; }
+  var ja = 0;
+  itens.forEach(function(it, ix){
+    var inp = document.querySelector('#it-corpo input.it-valor[data-ix="'+ix+'"]');
+    if(inp && _vNum(inp.value) > 0 && _vNum(it.vunit) > 0) ja++;
+  });
+  if(ja && !confirm('Isso troca os '+ja+' valor(es) já preenchido(s) pelo cálculo de '+String(p).replace('.', ',')+'% de desconto. Continuar?')) return;
+  var n = 0;
+  itens.forEach(function(it, ix){
+    var est = _vNum(it.vunit);
+    var inp = document.querySelector('#it-corpo input.it-valor[data-ix="'+ix+'"]');
+    if(!inp || !(est > 0)) return;
+    var v = Math.ceil(Math.round(est * (100 - p) * 100) / 100 - 1e-9) / 100;
+    inp.value = _vBRL(v).replace('R$ ', '').replace('R$\u00a0', '');
+    n++;
+  });
+  _itDescAplicado = p;
+  _itensSujos[id] = true;
+  itensRecalcular();
+  toast(n+' item(ns) calculado(s) com '+String(p).replace('.', ',')+'% de desconto — confira e clique em Enviar', 'ok');
 }
 
 function _itRotuloNatureza(n){
@@ -4092,7 +4137,7 @@ function itensColetar(id){
     if(Object.keys(linha).length) extras[String(ix)] = linha;
   });
   var lk = document.getElementById('it-link');
-  return {valores: valores, extras: extras, link: lk ? String(lk.value || '').trim() : ''};
+  return {valores: valores, extras: extras, link: lk ? String(lk.value || '').trim() : '', desconto: _itDescAplicado};
 }
 
 async function itensSalvar(){
@@ -4116,6 +4161,8 @@ async function itensSalvar(){
     valores: dados.valores,
     extras: dados.extras,
     link: dados.link,
+    /* % de desconto usado no cálculo, quando houve (só registro). */
+    desconto: dados.desconto != null ? dados.desconto : (antes.desconto != null ? antes.desconto : null),
     atualizadoEm: new Date().toLocaleString('pt-BR'),
     atualizadoPor: (auth.currentUser && auth.currentUser.email) || '',
     /* O carimbo da NH sobrevive ao envio do cliente. São dois registros
