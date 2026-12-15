@@ -409,7 +409,7 @@ body.light-theme .vc-obj-cab,body.light-theme .vc-obj-mais{color:#2563eb}
 .perg-msg-cab i{font-style:normal;color:var(--txt3);margin-left:auto}
 .perg-msg-t{font-size:14.5px;line-height:1.55;color:var(--txt);white-space:pre-wrap;word-break:break-word}
 .perg-vazio{margin:0 0 10px;font-size:13.5px;color:var(--txt3)}
-.perg-in{min-height:70px}
+.perg-in{min-height:96px;max-height:60vh}
 .perg-enviar{margin-top:8px;font-family:Outfit,sans-serif;font-size:14px;font-weight:800;cursor:pointer;
   padding:10px 18px;border-radius:10px;border:none;color:#000;background:linear-gradient(135deg,var(--nh2),#ea580c)}
 .perg-enviar:disabled{opacity:.6;cursor:progress}
@@ -836,6 +836,10 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
 .it-desc-bar input{width:70px;background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:6px 9px;color:var(--t1);font-size:13px;font-weight:700;text-align:right}
 .it-desc-bar button{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.4);color:#fdba74;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .it-desc-bar small{color:var(--t3);font-size:11.5px}
+.it-mk{text-align:center!important}
+.it-mk label{display:inline-grid;place-items:center;width:44px;height:36px;cursor:pointer}
+.itens-tab .it-mk input.it-marca{flex:none;width:22px;height:22px;min-width:22px;max-width:22px;padding:0;margin:0;accent-color:#f97316;cursor:pointer}
+.itens-tab tr.it-on td{background:rgba(249,115,22,.09);color:var(--t1)}
 .itens-tab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:660px}
 .itens-tab th{background:var(--s2);color:var(--t3);font-size:10px;font-weight:800;
   text-transform:uppercase;letter-spacing:.05em;padding:9px 10px;text-align:left;
@@ -933,6 +937,10 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
   .itens-tab .it-in input{flex:0 0 148px;width:148px;max-width:148px;
     font-size:14px;padding:9px 11px}
   .itens-tab .it-tot{font-size:13px;font-weight:800;color:var(--t1)}
+  .itens-tab tr.it-on{background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.5)}
+  .itens-tab tr.it-on td{background:transparent}
+  .itens-tab td.it-mk{width:100%;box-sizing:border-box}
+  .it-mk label{justify-items:end}
 }
 
 /* "Manter-me conectado" — 27/08/2026. Caixa de marcar do login. Fica
@@ -1189,7 +1197,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
   <div class="it-modal">
     <div class="it-head">
       <div class="it-head-txt">
-        <div class="it-olho">Preços mínimos por item</div>
+        <div class="it-olho" id="it-olho">Preços mínimos por item</div>
         <h3 id="it-titulo">Processo</h3>
         <div class="it-sub" id="it-sub"></div>
       </div>
@@ -1200,9 +1208,9 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
 
     <div class="it-foot">
       <div class="it-somas">
-        <div><span>Estimado do edital</span><b id="it-est">—</b></div>
-        <div><span>Sua proposta</span><b id="it-soma" class="it-soma">—</b></div>
-        <div><span>Diferença</span><b id="it-dif" class="it-dif">—</b></div>
+        <div><span id="it-lb-est">Estimado do edital</span><b id="it-est">—</b></div>
+        <div><span id="it-lb-soma">Sua proposta</span><b id="it-soma" class="it-soma">—</b></div>
+        <div><span id="it-lb-dif">Diferença</span><b id="it-dif" class="it-dif">—</b></div>
       </div>
       <div class="it-btns">
         <button type="button" class="it-bt it-voltar" onclick="itensFechar()">← Voltar</button>
@@ -2066,6 +2074,8 @@ async function carregar(){
          o array é o mesmo schema do Sistema NH, e esticá-lo aqui
          obrigaria a mexer nos dois lados a cada mudança. */
       TODOS.push({id:doc.id,_id:d._id,arr:d._arr,prio:String(d.prioridade||''),
+        /* Para reconhecer credenciamento (15/12/2026). */
+        modalidade:String(d.modalidade||''),disputa:String(d.disputa||''),
         /* A conversa com a NH (03/10/2026) — também campo de primeiro
            nível, pelo mesmo motivo. */
         conversa:Array.isArray(d.conversa)?d.conversa:[],
@@ -3051,10 +3061,39 @@ function _prazoRespostaHtml(arr, part){
     ' dias úteis antes da sessão para preparar proposta e documentos.">' + txt + '</div>';
 }
 
+/* ═══ CREDENCIAMENTO — 15/12/2026 ════════════════════════════════════
+   Pedido: "tem credenciamento que você não disputa lance, então o
+   cliente não precisa colocar valor mínimo, talvez marcar apenas os
+   itens que ele queira participar".
+   Lei 14.133/2021, art. 79, parágrafo único, III: no credenciamento
+   quem define o valor é o edital. Não há lance; a empresa adere (ou
+   não) a cada item pelo preço publicado. E o credenciamento não obriga
+   o órgão a contratar — a quantidade é estimativa.
+   Mesma conta no Gestão (_ehAdesao) e no servidor (ehAdesao). A NH pode
+   trocar o modo no Gestão (campo modo do itens_edital), para o edital
+   de credenciamento que pede proposta de preço ou desconto. */
+function _ehAdesao(modo, modalidade, disputa, titulo, objeto){
+  if(modo === 'adesao') return true;
+  if(modo === 'preco') return false;
+  var n = function(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim(); };
+  var m = n(modalidade), o = n(objeto);
+  if(/ABERTO|FECHADO|LANCE/.test(n(disputa))) return false;
+  if(m) return /CREDENCIAMENTO/.test(m) || (/INEXIG/.test(m) && /^\W*CREDENCIAMENTO/.test(o));
+  return /CREDENCIAMENTO/.test(n(titulo)) || /^\W*CREDENCIAMENTO/.test(o);
+}
+function _itAdesao(id){
+  var d = ITENS_EDITAL[id] || {}, p = TODOS.find(function(x){ return x.id === id; }) || {}, a = p.arr || [];
+  return _ehAdesao(d.modo, p.modalidade, p.disputa, a[3], a[4]);
+}
+
 function _planilhaVazia(id){
   var d = ITENS_EDITAL[id];
   var itens = (d && Array.isArray(d.itens)) ? d.itens : [];
   if(!itens.length) return false;
+  if(_itAdesao(id)){
+    var mk = (d.resposta && d.resposta.marcados) || {};
+    return !Object.keys(mk).some(function(k){ return mk[k]; });
+  }
   var val = (d.resposta && d.resposta.valores) || {};
   return !Object.keys(val).some(function(k){ return _vNum(val[k]) > 0; });
 }
@@ -3076,8 +3115,8 @@ function _votoStatusHtml(id, part){
   if(!String(part||'').trim()) return '<span class="vs-pend">Escolha uma opção — a decisão é salva na hora.</span>';
   var quem = '';
   var aviso = (isSim(part) && _planilhaVazia(id))
-    ? '<div class="vs-alerta"><span class="vs-alerta-t">⚠ Você marcou <b>Participar</b>, mas os preços mínimos por item ainda não foram preenchidos — a NH precisa deles para montar a proposta.</span>' +
-      '<button type="button" onclick="itensAbrir(\'' + id + '\')">📋 Preencher agora</button></div>'
+    ? '<div class="vs-alerta"><span class="vs-alerta-t">⚠ Você marcou <b>Participar</b>, ' + (_itAdesao(id) ? 'mas ainda não marcou os itens do credenciamento — a NH precisa deles para montar o pedido.' : 'mas os preços mínimos por item ainda não foram preenchidos — a NH precisa deles para montar a proposta.') + '</span>' +
+      '<button type="button" onclick="itensAbrir(\'' + id + '\')">📋 ' + (_itAdesao(id) ? 'Marcar agora' : 'Preencher agora') + '</button></div>'
     : '';
   return '<span class="vs-ok">✓ Decisão salva: <b>' + esc(_rotuloVoto(part)) + '</b>' + quem + '</span>' +
     '<button type="button" class="vs-voltar" onclick="voltarParaPendente(\'' + id + '\')">↩ Mudei de ideia — voltar para pendente</button>' +
@@ -3434,6 +3473,15 @@ function _perguntaHtml(id){
 }
 
 /* Repinta sem perder o que a pessoa estava escrevendo. */
+/* A caixa cresce com o texto, até 60% da tela — 15/12/2026. */
+function _pergCrescer(ta){
+  if(!ta) return;
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight + 2, Math.round(window.innerHeight * .6)) + 'px';
+}
+document.addEventListener('input', function(e){
+  if(e.target && e.target.classList && e.target.classList.contains('perg-in')) _pergCrescer(e.target);
+});
 function _pergRepintar(id){
   var el = document.getElementById('perg-' + id);
   if(!el) return;
@@ -3441,7 +3489,7 @@ function _pergRepintar(id){
   var txt = ta ? ta.value : '', foco = ta && document.activeElement === ta;
   el.innerHTML = _perguntaHtml(id);
   var nt = document.getElementById('perg-in-' + id);
-  if(nt && txt){ nt.value = txt; if(foco) nt.focus(); }
+  if(nt && txt){ nt.value = txt; _pergCrescer(nt); if(foco) nt.focus(); }
 }
 
 function pergTirarAnexo(id){ delete _pergAnexo[id]; _pergRepintar(id); }
@@ -3914,6 +3962,14 @@ function renderItens(id){
   }
 
   var resp = (d && d.resposta) || {};
+  if(_itAdesao(id)){
+    var mk = resp.marcados || {}, q = itens.filter(function(_i, ix){ return mk[String(ix)]; }).length;
+    return '<button type="button" class="itens-bt'+(q ? ' feito' : '')+'" onclick="itensAbrir(\''+esc(id)+'\')">'+
+      '<span class="itens-bt-ic">'+vdIco('check')+'</span>'+
+      '<span class="itens-bt-txt"><b>Itens do credenciamento</b>'+
+        '<i>'+(q ? q+' de '+itens.length+(q===1?' item marcado':' itens marcados') : itens.length+(itens.length===1?' item':' itens')+' — marque os que você quer')+'</i></span>'+
+      '<span class="itens-bt-seta">›</span></button>';
+  }
   var val  = resp.valores || {};
   /* Conta só valor de verdade (> 0): chave com campo vazio não é item
      precificado, e contava como "preenchido". */
@@ -3969,6 +4025,7 @@ function itensAbrir(id){
   var val  = resp.valores || {};
   var ext  = resp.extras || {};
   var cols = _itColunas(d);
+  var ades = _itAdesao(id), mk = resp.marcados || {};
 
   var linhas = itens.map(function(it, ix){
     var qtd = _vNum(it.qtd) || 0;
@@ -3978,21 +4035,25 @@ function itensAbrir(id){
     /* `data-lbl` é o que permite a tabela virar cartão no celular sem
        um segundo HTML: o CSS usa o rótulo como conteúdo antes da
        célula quando não há cabeçalho na tela. */
-    return '<tr>'+
+    return '<tr'+(ades ? ' id="itlin-'+ix+'"' : '')+'>'+
       '<td class="it-n">'+(it.n || (ix+1))+'</td>'+
       '<td class="it-desc" title="'+esc(it.desc||'')+'">'+esc(it.desc||'')+'</td>'+
       '<td class="it-un" data-lbl="Unidade">'+esc(it.unid||'un')+'</td>'+
       '<td class="it-num" data-lbl="Quantidade">'+(qtd ? qtd.toLocaleString('pt-BR') : '—')+'</td>'+
-      '<td class="it-num it-est" data-lbl="Estimado">'+(est ? _vBRL(est) : '—')+'</td>'+
+      '<td class="it-num it-est" data-lbl="'+(ades ? 'Preço do edital' : 'Estimado')+'">'+(est ? _vBRL(est) : '—')+'</td>'+
       cols.map(function(x){
         return '<td class="it-in" data-lbl="'+esc(x.rot)+'"><input type="text" '+
           'data-ix="'+ix+'" data-col="'+esc(x.id)+'" class="it-extra" '+
           'placeholder="—" value="'+esc(ex[x.id]||'')+'"></td>';
       }).join('')+
-      '<td class="it-in" data-lbl="Meu valor mín."><input type="text" inputmode="decimal" class="it-valor" data-ix="'+ix+'" '+
+      (ades
+      ? '<td class="it-num it-tot" data-lbl="Total">'+(est && qtd ? _vBRL(est*qtd) : '—')+'</td>'+
+        '<td class="it-in it-mk" data-lbl="Quero participar"><label><input type="checkbox" class="it-marca" data-ix="'+ix+'" '+
+          (mk[String(ix)] ? 'checked ' : '')+'onchange="itensRecalcular()" aria-label="Quero participar do item '+esc(String(it.n || (ix+1)))+'"></label></td>'
+      : '<td class="it-in" data-lbl="Meu valor mín."><input type="text" inputmode="decimal" class="it-valor" data-ix="'+ix+'" '+
         'placeholder="0,00" value="'+(meu > 0 ? _vBRL(meu).replace('R$ ','') : '')+'" '+
         'oninput="itensRecalcular()"></td>'+
-      '<td class="it-num it-tot" data-lbl="Total" id="ittot-'+ix+'">—</td>'+
+      '<td class="it-num it-tot" data-lbl="Total" id="ittot-'+ix+'">—</td>')+
     '</tr>';
   }).join('');
 
@@ -4002,9 +4063,18 @@ function itensAbrir(id){
   document.getElementById('it-sub').textContent =
     [proc.arr[2], proc.arr[6]].filter(Boolean).join(' · ') +
     (resp.atualizadoEm ? '  ·  enviado em ' + resp.atualizadoEm : '');
+  document.getElementById('it-olho').textContent = ades ? 'Credenciamento — itens que quero' : 'Preços mínimos por item';
+  document.getElementById('it-lb-est').textContent = ades ? 'Total do edital' : 'Estimado do edital';
+  document.getElementById('it-lb-soma').textContent = ades ? 'Itens que marquei' : 'Sua proposta';
+  document.getElementById('it-lb-dif').textContent = ades ? 'Marcados' : 'Diferença';
+  document.getElementById('it-salvar').textContent = _itRotSalvar(id);
   document.getElementById('it-corpo').innerHTML =
-      '<div class="itens-nota">Preencha o <b>menor valor que você aceita</b> por item. '
-    + 'O que ficar em branco a NH entende como “não vou cotar”.'
+      (ades
+      ? '<div class="itens-nota"><b>Aqui não tem lance.</b> No credenciamento o preço é o do edital: marque só os itens que você atende <b>por esse preço</b>. '
+        + 'O que ficar sem marcar a NH entende como “não quero”. A quantidade é uma estimativa — o órgão chama conforme precisar e não garante contratar tudo.'
+        + (itens.some(function(it){ return !(_vNum(it.vunit) > 0); }) ? ' Item sem preço na lista: pergunte à NH como o edital define o valor.' : '')
+      : '<div class="itens-nota">Preencha o <b>menor valor que você aceita</b> por item. '
+        + 'O que ficar em branco a NH entende como “não vou cotar”.')
     + (cols.length
         ? ' Este processo é de <b>'+esc(_itRotuloNatureza(d.natureza))+'</b>, então informe também '
           + '<b>'+cols.map(function(x){return esc(x.rot);}).join('</b> e <b>')+'</b> por item.'   /* 28/11/2026: o esc vinha depois do join e mostrava as tags na tela */
@@ -4015,13 +4085,16 @@ function itensAbrir(id){
        esse número que eu não digitei". */
     + (resp.nhAtualizadoEm
         ? '<div class="itens-nota" style="border-color:var(--nh);color:var(--nh)">'
-          + '✎ A NH registrou valores neste processo em '+esc(resp.nhAtualizadoEm)
+          + '✎ A NH '+(ades ? 'marcou itens' : 'registrou valores')+' neste processo em '+esc(resp.nhAtualizadoEm)
           + '. Confira e ajuste se precisar.</div>'
         : '')
     /* Desconto em % (14/12/2026): o cliente diz "aceito até 10% abaixo
        do estimado" e o sistema preenche o mínimo de cada item. Depois
        dá para ajustar item a item. */
-    + (itens.some(function(it){ return _vNum(it.vunit) > 0; })
+    + (ades
+        ? '<div class="it-desc-bar"><button type="button" onclick="itensMarcarTodos(true)">✓ Marcar todos</button>'
+          + '<button type="button" onclick="itensMarcarTodos(false)">Desmarcar todos</button></div>'
+        : itens.some(function(it){ return _vNum(it.vunit) > 0; })
         ? '<div class="it-desc-bar"><b>Desconto sobre o estimado</b>'
           + '<input type="text" inputmode="decimal" id="it-pct" placeholder="0" value="'+(resp.desconto ? String(resp.desconto).replace('.', ',') : '')+'"'
           + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();itensAplicarDesconto();}"> %'
@@ -4030,9 +4103,9 @@ function itensAbrir(id){
         : '')
     + '<div class="itens-rolo"><table class="itens-tab">'
     +   '<thead><tr><th>#</th><th>Descrição</th><th>Un.</th><th class="it-num">Qtd</th>'
-    +   '<th class="it-num">Estimado</th>'
+    +   '<th class="it-num">'+(ades ? 'Preço do edital' : 'Estimado')+'</th>'
     +   cols.map(function(x){ return '<th>'+esc(x.rot)+'</th>'; }).join('')
-    +   '<th>Meu valor mín.</th><th class="it-num">Total</th></tr></thead>'
+    +   (ades ? '<th class="it-num">Total</th><th style="text-align:center">Quero</th>' : '<th>Meu valor mín.</th><th class="it-num">Total</th>')+'</tr></thead>'
     +   '<tbody>'+linhas+'</tbody>'
     + '</table></div>'
     + '<div class="itens-extra">'
@@ -4041,6 +4114,12 @@ function itensAbrir(id){
     + '</div>';
   document.getElementById('it-est').textContent = _vBRL(estTotal);
   document.getElementById('mo-itens').style.display = 'flex';
+  itensRecalcular();
+}
+
+function _itRotSalvar(id){ return _itAdesao(id) ? '💾 Enviar itens marcados' : '💾 Enviar valores'; }
+function itensMarcarTodos(v){
+  document.querySelectorAll('#it-corpo input.it-marca').forEach(function(c){ c.checked = !!v; });
   itensRecalcular();
 }
 
@@ -4093,6 +4172,20 @@ function itensRecalcular(){
   var d = ITENS_EDITAL[id];
   var itens = (d && d.itens) || [];
   var soma = 0, est = 0;
+  if(_itAdesao(id)){
+    var n = 0, semPreco = 0;
+    itens.forEach(function(it, ix){
+      var c = document.querySelector('#it-corpo input.it-marca[data-ix="'+ix+'"]'), on = !!(c && c.checked);
+      var lin = document.getElementById('itlin-'+ix); if(lin) lin.classList.toggle('it-on', on);
+      if(!on) return;
+      n++;
+      if(_vNum(it.vunit) > 0) soma += _vNum(it.vunit) * (_vNum(it.qtd) || 0); else semPreco++;
+    });
+    document.getElementById('it-soma').textContent = n ? (soma > 0 ? _vBRL(soma) : 'sem preço no edital') : '—';
+    var df = document.getElementById('it-dif');
+    df.textContent = n + ' de ' + itens.length; df.className = 'it-dif' + (n ? ' abaixo' : '');
+    return;
+  }
   itens.forEach(function(it, ix){
     var qtd = _vNum(it.qtd) || 0;
     est += _vNum(it.vunit) * qtd;
@@ -4121,11 +4214,13 @@ function itensRecalcular(){
 function itensColetar(id){
   var d = ITENS_EDITAL[id];
   if(!d || !Array.isArray(d.itens) || !d.itens.length) return null;
-  var valores = {}, extras = {};
+  var valores = {}, extras = {}, marcados = {}, ades = _itAdesao(id);
   d.itens.forEach(function(_it, ix){
     var inp = document.querySelector('#it-corpo input.it-valor[data-ix="'+ix+'"]');
     var v = inp ? _vNum(inp.value) : 0;
     if(v > 0) valores[String(ix)] = v;
+    var cb = document.querySelector('#it-corpo input.it-marca[data-ix="'+ix+'"]');
+    if(cb && cb.checked) marcados[String(ix)] = true;
     /* As colunas da natureza do objeto (marca/modelo e afins) seguem a
        mesma regra do preço: em branco não vira chave. Guardar campo
        vazio só engorda o documento e confunde quem lê do outro lado. */
@@ -4137,7 +4232,7 @@ function itensColetar(id){
     if(Object.keys(linha).length) extras[String(ix)] = linha;
   });
   var lk = document.getElementById('it-link');
-  return {valores: valores, extras: extras, link: lk ? String(lk.value || '').trim() : '', desconto: _itDescAplicado};
+  return {adesao: ades, marcados: marcados, valores: valores, extras: extras, link: lk ? String(lk.value || '').trim() : '', desconto: _itDescAplicado};
 }
 
 async function itensSalvar(){
@@ -4146,6 +4241,8 @@ async function itensSalvar(){
   var btn = document.getElementById('it-salvar');
   var dados = itensColetar(id);
   if(!dados) return;
+  if(dados.adesao && !Object.keys(dados.marcados).length &&
+     !confirm('Nenhum item marcado. Enviar assim diz à NH que você não quer nenhum item deste credenciamento. Continuar?')) return;
 
   if(btn){ btn.disabled = true; btn.textContent = 'Enviando…'; }
   var d = ITENS_EDITAL[id] || {};
@@ -4158,7 +4255,10 @@ async function itensSalvar(){
                  : (d.empresa || '');
   var antes = d.resposta || {};
   var resposta = {
-    valores: dados.valores,
+    /* Cada modo guarda o seu: marcar itens não apaga preço já digitado
+       (e vice-versa), caso a NH troque o modo do processo. */
+    marcados: dados.adesao ? dados.marcados : (antes.marcados || {}),
+    valores: dados.adesao ? (antes.valores || {}) : dados.valores,
     extras: dados.extras,
     link: dados.link,
     /* % de desconto usado no cálculo, quando houve (só registro). */
@@ -4175,11 +4275,14 @@ async function itensSalvar(){
     /* `empresa` no documento é o que a regra do Firestore usa para saber
        que esta planilha é desta empresa — sem ele, ninguém lê nem grava. */
     await db.collection('itens_edital').doc('e-' + id)
-      .set({empresa: emp, resposta: resposta}, {merge: true});
+      /* mergeFields troca a resposta INTEIRA. Com merge:true o Firestore
+         juntava os mapas: apagar um preço (ou desmarcar um item) não
+         apagava no banco — 15/12/2026. */
+      .set({empresa: emp, resposta: resposta}, {mergeFields: ['empresa', 'resposta']});
     d.resposta = resposta; d.empresa = emp;
     ITENS_EDITAL[id] = d;
     delete _itensSujos[id];
-    toast('Valores enviados para a NH', 'ok');
+    toast(dados.adesao ? 'Itens enviados para a NH' : 'Valores enviados para a NH', 'ok');
     itensFechar();
     /* O botão do cartão passa a mostrar quantos foram preenchidos. */
     var card = document.getElementById('card-' + id);
@@ -4192,7 +4295,7 @@ async function itensSalvar(){
   }catch(e){
     toast('Não consegui enviar: ' + ((e && e.message) || e), 'err');
   }finally{
-    if(btn){ btn.disabled = false; btn.textContent = '💾 Enviar valores'; }
+    if(btn){ btn.disabled = false; btn.textContent = _itRotSalvar(id); }
   }
 }
 
@@ -4234,9 +4337,11 @@ function _itensLinhas(id){
      planilha que a empresa manda de volta por e-mail tem de dizer o
      mesmo que a tela onde ela preencheu. */
   var cols = _itColunas(d);
-  var cab = ['#','Descrição','Unidade','Qtd','Valor estimado'];
+  var ades = _itAdesao(id);
+  var cab = ['#','Descrição','Unidade','Qtd', ades ? 'Preço do edital' : 'Valor estimado'];
   cols.forEach(function(x){ cab.push(x.rot); });
-  cab.push('Meu valor mínimo','Total');
+  if(ades) cab.push('Quero participar','Total');
+  else cab.push('Meu valor mínimo','Total');
   var out = [cab];
   d.itens.forEach(function(it, ix){
     var qtd = _vNum(it.qtd) || 0;
@@ -4247,6 +4352,10 @@ function _itensLinhas(id){
       var e = document.querySelector('#it-corpo input.it-extra[data-ix="'+ix+'"][data-col="'+x.id+'"]');
       l.push(e ? String(e.value||'').trim() : '');
     });
+    if(ades){
+      var cb = document.querySelector('#it-corpo input.it-marca[data-ix="'+ix+'"]'), on = !!(cb && cb.checked);
+      l.push(on ? 'SIM' : 'não', on && _vNum(it.vunit) > 0 ? _vNum(it.vunit)*qtd : '');
+    } else
     l.push(v || '', v > 0 ? (v*qtd) : '');
     out.push(l);
   });
