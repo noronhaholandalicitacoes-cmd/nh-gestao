@@ -574,6 +574,7 @@ html body .seg button .n,html body .chips button .n{color:#fb923c}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.js"></script>
 <script src="nh-robo-motor.js?v=20261214"></script>
+<script src="nh-precos.js?v=20261217"></script>
 <script>
 var firebaseConfig={apiKey:"AIzaSyBhcpJP9dRM0SEJsGfcNUXYb1rTMdEDw6M",authDomain:"nh-licitacoes.firebaseapp.com",projectId:"nh-licitacoes",storageBucket:"nh-licitacoes.firebasestorage.app",messagingSenderId:"1081646053691",appId:"1:1081646053691:web:a8abcb5792d026ade71f1e"};
 firebase.initializeApp(firebaseConfig);
@@ -638,15 +639,18 @@ function editalDo(r){
 function itensDo(r){
   var ed=editalDo(r), doc=ed?ITENS[String(ed[0])]:null;
   var cfg=CFG['a-'+r[0]]||{};
+  /* Como se disputa (17/12/2026): disputa por %, taxa ou oferta não entra
+     no robô — ele só sabe menor preço em R$. Percentual nunca vira mínimo. */
+  var F=NHPrecos.forma(doc||{},{modalidade:r._modalidade||(ed&&ed._modalidade),disputa:r._disputa||(ed&&ed._disputa),titulo:tit(r),objeto:String(r[4]||'')}),serve=!doc||NHPrecos.roboServe(F);
   var ajuste={};(cfg.itens||[]).forEach(function(i){ajuste[i.idx]=i;});
   var lista=((doc&&doc.itens)||[]).map(function(it,idx){
-    var cli=doc.resposta&&doc.resposta.valores?numBR(doc.resposta.valores[idx]):0;
+    var cli=serve&&doc.resposta&&doc.resposta.valores&&!NHPrecos.ehFixo(F,it,idx)?numBR(doc.resposta.valores[idx]):0;
     var a=ajuste[idx];
     return {idx:idx,n:it.n||idx+1,desc:String(it.desc||''),qtd:Number(it.qtd)||0,unid:String(it.unid||''),vunit:numBR(it.vunit),
       minCliente:cli, minimo:a&&a.minimo!=null&&a.minimo!==''?numBR(a.minimo):cli, ajustado:!!(a&&a.minimo!=null&&a.minimo!==''&&numBR(a.minimo)!==cli),
       ativo:a?a.ativo!==false:true};
   });
-  return {edital:ed,doc:doc,itens:lista};
+  return {edital:ed,doc:doc,itens:lista,forma:F,serve:serve,porque:serve?'':F.adesao?'Credenciamento não tem lance.':F.aConferir?'Falta confirmar no Gestão (Itens do TR) como este edital é disputado: '+F.motivo+'.':'Este edital é disputado por '+F.titulo+'. O robô só disputa menor preço em R$.'};
 }
 
 /* ── Relógio de Brasília e contagens regressivas ─────────── */
@@ -845,7 +849,7 @@ function prontidao(a,info,cfg){
   var ed=info.edital,dis=a._disputa||(ed&&ed._disputa)||'';
   var rb=ROBO_ST||{};
   var c=[
-    {ok:info.itens.length>0,t:'Itens do TR',d:info.itens.length?info.itens.length+' itens':'não extraídos'},
+    {ok:info.itens.length>0&&info.serve,t:'Itens do TR',d:!info.serve?'disputa fora do robô':info.itens.length?info.itens.length+' itens':'não extraídos'},
     {ok:ativos.length&&comMin===ativos.length,am:comMin>0&&comMin<ativos.length,t:'Valores mínimos',d:comMin+' de '+ativos.length},
     {ok:!!dis,am:!dis,t:'Modo de disputa',d:dis||'não informado'},
     {ok:!!cfg.compra,t:'Sala no '+nomePortal(a),d:cfg.compra?rotCompra(cfg.compra).toLowerCase():'buscando…'},
@@ -915,6 +919,7 @@ function abrir(id){
     '</div></div></div>';
 
   h+='<div class="cartao" style="margin-top:16px"><h3>Itens e valores mínimos <small>— itens do TR · mínimo do cliente no Viabilidade</small></h3>';
+  if(!info.serve)h+='<div class="aviso vm"><b>O robô não disputa este pregão.</b> '+esc(info.porque)+'</div>';
   if(!info.itens.length){
     h+='<div class="aviso vm">Este processo ainda não tem os <b>Itens do TR</b> extraídos. Abra o card do edital no Gestão → Ferramentas → <b>Itens do TR</b>, e peça ao cliente o valor mínimo no Viabilidade.</div>';
   }else{
@@ -1190,6 +1195,8 @@ async function salvar(silencioso){
   }catch(e){toast('Não consegui salvar: '+(e.message||e),'err');return false;}
 }
 function pedirArmar(){
+  var _a=AND.find(function(x){return String(x[0])===SEL;}),_inf=_a&&itensDo(_a);
+  if(_inf&&!_inf.serve){toast('O robô não disputa este pregão. '+_inf.porque,'err');return;}
   var c=lerForm(),erros=validar(c);
   if(erros.length){toast(erros[0],'err');return;}
   var ativos=c.itens.filter(function(i){return i.ativo;}).length;
