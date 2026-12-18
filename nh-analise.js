@@ -286,7 +286,7 @@ function _nhPromptAnaliseEdital(hoje, at, ctx, temImagem) {
     '- Declarações: tipo declaracao, e em "acao" o que precisam afirmar e se há modelo em anexo.\n\n' +
     'DEMAIS\n' +
     '- "resumo": 4 a 6 frases. "riscos": cláusulas restritivas ou fora da lei, multas, prazos apertados, pagamento demorado, amostra/visita obrigatória. "prazos": impugnação, esclarecimento, sessão, documentos, assinatura, início. "disputa": modo, intervalo de lances, desempate, amostra. "participacao": ME/EPP, cotas, consórcio, subcontratação. "execucao": local, vigência, medição, pagamento, reajuste, penalidades.\n' +
-    '- "itens_total": quantos itens a licitação tem. "itens": todos, na ordem, até ' + AN_MAX_ITENS + ', com o número do edital em "n", descrição de até 160 caracteres, "qtd" e "valor_unit" só com números no formato brasileiro ("" se sigiloso). "colunas": só o que a proposta exige por item além do preço.\n\n' +
+    '- "itens_total": quantas LINHAS tem a tabela de itens do TR, da planilha ou do modelo de proposta. Se a disputa é por lote ou global, conte as linhas de dentro do lote, não o lote. "itens": uma entrada para CADA linha dessa tabela, na ordem, até ' + AN_MAX_ITENS + '. Nunca resuma a tabela nem coloque o objeto ou o lote como item único; um item só, apenas se a tabela tem mesmo uma linha. Cada item com o número do edital em "n", descrição de até 160 caracteres, "qtd" e "valor_unit" só com números no formato brasileiro ("" se sigiloso). "colunas": só o que a proposta exige por item além do preço.\n\n' +
     'ATESTADOS DA EMPRESA (objeto — contratante — quantidades):\n' + (at && at.length ? at.join('\n') : '(nenhum informado: use "conferir")') + '\n\n' +
     'O QUE O SISTEMA JÁ SABE SOBRE ESTE PROCESSO (para a viabilidade):\n' + (ctx ? JSON.stringify(ctx) : '(edital avulso)');
 }
@@ -330,17 +330,56 @@ async function _anChamar(partes) {
 
 /* ── 4. Habilitação conferida pelo sistema, sem IA ─────────────────── */
 var AN_HB = { contrato_social: 'Contrato social e alterações', cnpj: 'Cartão CNPJ', socios: 'Documentos dos sócios', inscricao: 'Inscrição estadual / municipal', federal: 'Certidão federal (Receita e PGFN)', fgts: 'FGTS (CRF)', cndt: 'Débitos trabalhistas (CNDT)', estadual: 'Certidão estadual', municipal: 'Certidão municipal', falencia: 'Falência e recuperação judicial', balanco: 'Balanço patrimonial e DRE', atestado: 'Atestados de capacidade técnica', conselho: 'Registro no conselho profissional', alvara: 'Alvará de funcionamento' };
+/* Documentos fora da lista da habilitação, pelos nomes que cada um usa. */
+var AN_GRUPOS = [
+  { n: 'licença sanitária', re: /sanit[aá]ri|vigil[aâ]ncia|agevisa/i, lic: 1 }, { n: 'AFE da ANVISA', re: /anvisa|\bafe\b|autoriza[cç][aã]o de funcionamento/i, lic: 1 },
+  { n: 'bombeiros', re: /bombeir|\bavcb\b|\bclcb\b/i, lic: 1 }, { n: 'licença ambiental', re: /ambienta|\bibama\b|licen[cç]a de opera/i, nao: /trabalho|sanit/i, lic: 1 },
+  { n: 'CAT', re: /acervo|\bcat\b/i, pro: 1, sc: 1 }, { n: 'ART/RRT', re: /\bart\b|\brrt\b|anota[cç][aã]o de responsabilidade/i, pro: 1, sc: 1 },
+  { n: 'responsável técnico', re: /respons[aá]vel t[eé]cnic|responsabilidade t[eé]cnica|v[ií]nculo|\bctps\b|carteira de trabalho|contrato (individual )?de trabalho|servi[cç]o t[eé]cnico/i, sc: 1 },
+  { n: 'idoneidade', re: /inid[oô]ne|\btcu\b|\bceis\b|\bcnep\b|\bcnj\b|improbidade|correcional/i }, { n: 'SICAF', re: /sicaf/i }, { n: 'Cadastur', re: /cadastur/i },
+  { n: 'certidão simplificada', re: /simplificada|porte empres|enquadramento|microempresa/i, sc: 1, soNome: 1 }, { n: 'CNES', re: /\bcnes\b|estabelecimentos? de sa[uú]de/i }, { n: 'CNEN', re: /\bcnen\b|radiol[oó]g|radioprote/i },
+  { n: 'ANTT', re: /\bantt\b|rntrc/i }, { n: 'ANAC', re: /\banac\b/i }, { n: 'IPEM/Inmetro', re: /inmetro|\bipem\b|\bimeq\b/i }, { n: 'calibração', re: /calibra[cç]/i }, { n: 'ISO', re: /\biso ?\d|\babnt\b/i }
+];
+/* sc: não tem validade que baste, alguém olha. */
+function _anGrupo(t) { t = _dsNorm(t); return AN_GRUPOS.filter(function (g) { return g.re.test(t) && !(g.nao && g.nao.test(t)); })[0] || null; }
+var AN_CONSELHOS = [['CREA', /\bcrea\b|engenharia/i], ['CAU', /\bcau\b|arquitet/i], ['CRQ', /\bcrq\b|qu[ií]mic/i], ['CRF', /\bcrf\b|farm[aá]c/i], ['CRA', /\bcra\b|conselho (regional|federal) de administra/i], ['CRMV', /\bcrmv\b|veterin/i], ['CRM', /\bcrm\b|conselho (regional|federal) de medicina(?! vet)/i],
+  ['COREN', /\bcoren\b|enfermagem/i], ['CRC', /\bcrc\b|contabilidade/i], ['CFT/CRT', /\bcft\b|\bcrt\b|t[eé]cnicos industriais/i], ['CRO', /\bcro\b|odontolog/i], ['CRN', /\bcrn\b|nutri[cç]/i], ['CRBM', /\bcrbm\b|biomedic/i], ['CREFITO', /crefito|fisioterap/i], ['CRP', /\bcrp\b|psicolog/i], ['OAB', /\boab\b/i], ['CRECI', /\bcreci\b/i]];
+function _anConselhos(t) { t = _dsNorm(t); return AN_CONSELHOS.filter(function (c) { return c[1].test(t); }).map(function (c) { return c[0]; }); }
 function _anHbItem(h) {
+  var g = _anGrupo(h.doc);
+  if (g && g.lic && (h.tipo === 'alvara' || h.tipo === 'outro' || !h.tipo) && !/funcionamento/i.test(String(h.doc).replace(/autoriza[cç][aã]o de funcionamento/i, ''))) return null;
+  if (g && g.pro && (h.tipo === 'conselho' || h.tipo === 'outro' || !h.tipo) && !/atestad/i.test(h.doc)) return null;
+  if (h.tipo === 'outro') return g ? null : HB_LISTA.filter(function (i) { return _hbCasa(i, String(h.doc || '')); })[0] || null;
   if (h.tipo) return HB_LISTA.filter(function (i) { return i.nome === AN_HB[h.tipo]; })[0] || null;
   if (/atestad|capacidade t[eé]cnic/i.test(h.doc || '')) return HB_LISTA.filter(function (i) { return i.atestados; })[0];
   return HB_LISTA.filter(function (i) { return _hbCasa(i, String(h.doc || '')); })[0] || null;
 }
+/* Documento pedido pelo edital x o que a empresa tem (18/12/2026). */
 function _anAvaliar(h, f, dSessao) {
-  var it = _anHbItem(h); if (!it) return null;
-  var r = _hbAvaliar(it, f);
+  var it = _anHbItem(h), r, nomes = [], semData = false;
+  if (it && it.atestados) {
+    r = _hbAvaliar(it, f);
+    if (r.st === 'falta') return { s: f.erro ? 'conferir' : 'falta', d: _anNaoLi(f) };
+    if (h.atestado_atende === 'nao') return { s: 'conferir', d: r.det + ', mas pela leitura nenhum cobre o que o edital pede' };
+    return { s: h.atestado_atende === 'sim' ? 'tem' : 'conferir', d: r.det };
+  }
+  if (it && it.opcional) {
+    /* Registro no conselho: CRQ não serve para quem pede CREA. */
+    var ped = _anConselhos(h.doc + ' ' + (h.exigencia || '')), tem = [];
+    var cons = { casa: function (x) { if (!_hbCasaDoc(it, x)) return false; var c = _anConselhos(x.nome + ' ' + (x.org || '')); c.forEach(function (k) { if (tem.indexOf(k) < 0) tem.push(k); }); return !ped.length || !c.length || c.some(function (k) { return ped.indexOf(k) >= 0; }); } };
+    r = _hbAvaliar(cons, f);
+    if (r.st === 'falta' && tem.length && !f.erro) return { s: 'falta', d: 'o edital pede ' + ped.join(' ou ') + ' e só há registro no ' + tem.join(', ') };
+  } else if (it) r = _hbAvaliar(it, f);
+  else {
+    var g = _anGrupo(h.doc); if (!g) return null;
+    r = _hbAvaliar({ casa: function (x) { var t = _dsNorm(x.nome + ' ' + (g.soNome ? '' : x.org || '')), ok = !/^(atestado de capac|of[ií]cio|parecer|resolu|protocolo|di[aá]rio|nf-?e|portf)/i.test(x.nome) && g.re.test(t) && !(g.nao && g.nao.test(t)); if (ok && nomes.indexOf(x.nome) < 0) nomes.push(x.nome); if (ok && _hbDias(x.validade) === null) semData = true; return ok; } }, f);
+    if (nomes.length && (r.st === 'conf' || g.sc || (r.st === 'venc' && semData))) return { s: 'conferir', d: 'a empresa tem: ' + nomes.slice(0, 2).join(', ') + (r.st === 'conf' ? ' (sem validade registrada)' : '') };
+  }
+  if ((r.st === 'falta' || r.st === 'opc') && f.erro) return { s: 'conferir', d: _anNaoLi(f) };
   if (r.dias != null && r.dias >= 0 && dSessao != null && dSessao >= 0 && r.dias < dSessao) return { s: 'vencido', d: r.det, a: 'Vence antes da sessão: renovar.' };
   return { s: { ok: 'tem', perto: 'tem', venc: 'vencido', conf: 'conferir', falta: 'falta', opc: 'falta' }[r.st], d: r.st === 'falta' || r.st === 'opc' ? '' : r.det, hb: it };
 }
+function _anNaoLi(f) { return f.erro ? 'não consegui ler ' + f.erro + ' agora: abra de novo' : ''; }
 /* Devolve uma cópia da análise com a situação de hoje de cada documento. */
 function _anCruzar(an, f, sessao) {
   var o = Object.assign({}, an), d = _hjData(sessao) || _hjData(an.sessao), ds = d ? _hjDias(d) : null, ic = f && f.dossie && f.dossie.indices_contabeis || {};
@@ -349,16 +388,13 @@ function _anCruzar(an, f, sessao) {
     if (h.tipo === 'declaracao' || _aeEhDeclaracao(h)) { h.situacao = 'gerar'; h.categoria = 'Declarações'; return h; }
     if (!f) { h.situacao = 'conferir'; h.no_dossie = ''; return h; }
     var v = _anAvaliar(h, f, ds);
-    if (v && v.hb && v.hb.atestados) {
-      if (v.s !== 'tem') { h.situacao = 'falta'; h.no_dossie = ''; }
-      else { if (h.atestado_atende) h.situacao = { sim: 'tem', nao: 'falta' }[h.atestado_atende] || 'conferir'; else if (h.situacao === 'falta') h.situacao = 'conferir'; h.no_dossie = v.d; }
-    } else if (v) { h.situacao = v.s; h.no_dossie = v.d; if (v.a) h.acao = v.a; }
+    if (v) { h.situacao = v.s; h.no_dossie = v.d; if (v.a) h.acao = v.a; }
     else if (h.tipo === 'indices') { h.situacao = 'conferir'; h.no_dossie = Object.keys(ic).filter(function (k) { return ic[k]; }).map(function (k) { return k.replace(/_/g, ' ') + ' ' + ic[k]; }).join(' · '); }
     else if (h.tipo) {
       /* Documento fora da lista: procura pelo nome. */
-      var pal = _dsNorm(h.doc).split(' ').filter(function (p) { return p.length > 4 && !/^(certidao|certificado|comprovante|comprovacao|documento|registro|prova|empresa|negativa|licitante|apresentacao)$/.test(p); });
-      var ach = pal.length ? f.lista.filter(function (x) { var n = _dsNorm(x.nome); return pal.filter(function (p) { return n.indexOf(p) >= 0; }).length >= Math.min(2, pal.length); })[0] : null;
-      h.situacao = ach || h.categoria === 'Outros' ? 'conferir' : 'falta'; h.no_dossie = ach ? 'pode ser: ' + ach.nome : '';
+      var pal = _dsNorm(h.doc).split(' ').filter(function (p) { return p.length > 4 && !/^(certidao|certificado|comprovante|comprovacao|documento|registro|prova|empresa|negativa|licitante|apresentacao|emitid[ao]|expedid[ao]|pessoa|juridica|orgao|competente|relativ[ao]|quando|sobre|capacidade|tecnic[ao]|atestado|contrato|servicos?|regularidade)$/.test(p); });
+      var ach = pal.length ? f.lista.filter(function (x) { var n = _dsNorm(x.nome + ' ' + (x.org || '')); return pal.filter(function (p) { return n.indexOf(p) >= 0; }).length >= Math.min(2, pal.length); })[0] : null;
+      h.situacao = ach || f.erro || h.categoria === 'Outros' ? 'conferir' : 'falta'; h.no_dossie = ach ? 'pode ser: ' + ach.nome + ' · ' + ach.fonte : _anNaoLi(f);
     }
     if (h.obrigatorio === false && (h.situacao === 'falta' || h.situacao === 'vencido')) h.situacao = 'conferir';
     return h;
@@ -374,7 +410,7 @@ function _anAtestados(f) {
   var l = []; var c = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
   (f.dossie && f.dossie.atestados || []).forEach(function (a) { l.push([c(a.objeto, 170), c(a.contratante, 60), c(a.quantidades, 90)].filter(Boolean).join(' — ')); });
   f.atestados.forEach(function (r) { l.push([c(r[4] || r[3], 170), c(r[13], 60)].filter(Boolean).join(' — ')); });
-  return l.filter(function (x, i) { return x && l.indexOf(x) === i; }).slice(0, 25);
+  return l.filter(function (x, i) { return x && l.indexOf(x) === i; }).slice(0, 60);
 }
 
 /* Pendência dos cards: some o que já foi regularizado, sem ninguém abrir
@@ -391,11 +427,12 @@ async function _anAtualizarPendencias() {
   for (var i = 0; i < emps.length; i++) try {
     var g = _anFCache[emps[i]]; if (!g || Date.now() - g.em > 1.2e6) g = _anFCache[emps[i]] = { em: Date.now(), f: await _hbFontes(emps[i]) };
     var f = g.f;
+    if (f.erro) { delete _anFCache[emps[i]]; continue; }
     porEmp[emps[i]].forEach(function (x) {
-      var falta = function (o) { var h = { doc: o.doc }, it = _anHbItem(h); if (!it || it.atestados) return true; var v = _anAvaliar(h, f, x.n); return !(v && v.s === 'tem'); };
+      var falta = function (o) { var v = _anAvaliar({ doc: o.doc }, f, x.n); if (v && v.s === 'conferir') conf = true; return !(v && (v.s === 'tem' || v.s === 'conferir')); }, conf = false;
       var fa = (x.p.faltantes || []).filter(falta), ve = (x.p.vencidos || []).filter(falta);
       if (fa.length + ve.length === (x.p.faltantes || []).length + (x.p.vencidos || []).length) return;
-      PENDENCIAS[x.k] = Object.assign({}, x.p, { faltantes: fa, vencidos: ve, status: fa.length || ve.length ? x.p.status : 'APTA' }); mudou = true;
+      PENDENCIAS[x.k] = Object.assign({}, x.p, { faltantes: fa, vencidos: ve, status: fa.length || ve.length || conf ? x.p.status : 'APTA' }); mudou = true;
     });
   } catch (_e) { console.warn('[pendências]', _e); }
   if (mudou) try { renderTbl(CUR); } catch (_e2) { /* tela sem tabela */ }
@@ -452,18 +489,55 @@ async function _anItensPncp(chave) {
   } catch (_e) { return []; }
   return out;
 }
+/* Quantas linhas de item a tabela parece ter: 1, 2, 3… em linhas que também
+   trazem unidade ou valor. É só desconfiança: serve para mandar reler. */
+function _anContarLinhas(texto) {
+  var un = /\b(und?|unid(ade)?s?|serv(i[cç]o)?s?|m[eê]s(es)?|kg|m[23²³]?|cx|caixas?|pct|pacotes?|di[aá]rias?|horas?|hr?s|litros?|lt?s?|frascos?|fr|par(es)?|kits?|rolos?|gl|pe[cç]as?|p[cç]s?|conj(unto)?s?|vb|verba|global|ampolas?|comprimidos?|cp)\b|\d{1,3}(\.\d{3})*,\d{2}/i;
+  var melhor = 0, seq = 0, ult = 0, ls = String(texto || '').split('\n');
+  for (var i = 0; i < ls.length; i++) {
+    var m = ls[i].match(/^\s*(?:item\s*)?0{0,3}([1-9]\d{0,2})\s*(?:[|.)–-]\s*)?(?=[\sA-Za-zÀ-ú|])/i); if (!m) continue;
+    var n = +m[1]; if (n !== 1 && n !== seq + 1) continue;
+    if (/^\s*\d+\s*[.)]\s*(d[aeo]s?|disposi|objeto|condi|prazo)\b/i.test(ls[i]) || !un.test([ls[i].slice(m[0].length), ls[i + 1] || '', ls[i + 2] || ''].join(' '))) continue;
+    if (n === 1 && seq > 1 && i - ult < 3) continue;
+    seq = n; ult = i; if (seq > melhor) melhor = seq;
+  }
+  return melhor;
+}
+/* Leitura só da tabela de itens, com as páginas que parecem ter tabela. */
+var AN_ESQ_ITENS = { type: 'object', additionalProperties: false, required: ['itens_total', 'itens'], properties: { itens_total: { type: 'integer' }, itens: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['n', 'descricao', 'qtd', 'un', 'valor_unit'], properties: { n: { type: 'string' }, descricao: { type: 'string' }, qtd: { type: 'string' }, un: { type: 'string' }, valor_unit: { type: 'string' } } } } } };
+async function _anLerSoItens(texto) {
+  var pags = String(texto || '').split(/\n(?=\[(?:pág\. \d|planilha ))/), pts = pags.map(function (p, i) {
+    var n = (p.match(/\b(itens?|quant(idade)?|qtde?|unid(ade)?|und|valor unit|descri[cç][aã]o|especifica[cç]|lote)\b/gi) || []).length + (p.match(/^\s*\d{1,3}\s*\|/gm) || []).length * 3 + (p.match(/\d,\d{2}/g) || []).length;
+    return { i: i, n: n, t: p.slice(0, 60000) };
+  }).filter(function (p) { return p.n > 2; }).sort(function (a, b) { return b.n - a.n; });
+  var cabe = 140000, usa = pts.filter(function (p) { if (cabe < p.t.length) return false; cabe -= p.t.length; return true; }).sort(function (a, b) { return a.i - b.i; });
+  if (!usa.length) return [];
+  var j = await chamarClaude(_nhClaudeKey(), [{ text: usa.map(function (p) { return p.t; }).join('\n') }, { text: 'Acima estão páginas de um edital e do termo de referência. Extraia a TABELA DE ITENS da contratação: uma entrada para CADA linha, na ordem. Não resuma: se houver 200 linhas, traga as 200. Se a disputa é por lote, traga as linhas de dentro dos lotes, nunca o lote como item. Se a mesma tabela aparece repetida (edital, TR, proposta), traga uma vez. "n": número do item no edital. "descricao": até 160 caracteres. "qtd" e "valor_unit": só números no formato brasileiro, "" se não houver. "itens_total": quantas linhas a tabela tem.' }], 40000, { longo: true, formato: AN_ESQ_ITENS, esforco: 'low' });
+  var r = _nhLerAnaliseEdital(_nhClaudeTexto(j)), u = j.usage || {}, uso = { in: u.input_tokens || 0, out: u.output_tokens || 0 };
+  uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100; _anContar(uso, false);
+  return r && !r._cortada ? _anItensLimpos(r.itens) : [];
+}
 async function _anGuardarItens(eK, an, texto, completo) {
   var d = ITENS_TR[eK] || {}, atual = d.itens || [], respondeu = NHPrecos.temResposta(d) || _itMarcados(d) > 0, aviso = '';
-  var novos = _anItensLimpos(an.itens), total = +an.itens_total || novos.length;
-  if ((total > novos.length || an._cortada) && !respondeu && atual.length < total) {
-    var pn = await _anItensPncp(eK);
-    if (pn.length >= total * 0.95 && pn.length > novos.length) novos = pn;
-    else {
+  var novos = _anItensLimpos(an.itens), visto = _anContarLinhas(texto), total = Math.max(+an.itens_total || 0, novos.length);
+  /* 18/12/2026: "a IA gera 1 item, mando gerar de novo e ela gera certo". A
+     leitura grande às vezes resume a tabela, e antes o sistema acreditava no
+     total que ela mesma dizia. Agora lista curta ou menor que a tabela é
+     conferida sozinha: PNCP (de graça), leitor do TR e, por fim, uma
+     leitura só dos itens. Fica a lista mais completa. */
+  var curta = novos.length <= 2, falta = function () { return novos.length < Math.max(total, visto) * 0.95; };
+  if ((curta || falta() || an._cortada) && !respondeu && atual.length <= Math.max(total, 2)) {
+    var pega = function (l) { if (l && l.length > novos.length) novos = l; };
+    pega(await _anItensPncp(eK));
+    if (novos.length <= 2 || falta()) {
       var g = null; try { g = await _nhLerTRParaChave(eK); } catch (_e) { /* segue */ }
-      if (g && g.ok && g.doc.itens.length >= total * 0.95) novos = g.doc.itens;
-      /* Lista pela metade engana quem precifica: melhor não mandar. */
-      else { aviso = 'O edital tem ' + total + ' itens e só consegui ' + novos.length + ': a planilha não foi enviada ao cliente. Abra "Itens" e use "Ler o TR".'; novos = []; }
+      if (g && g.ok) pega(g.doc.itens);
+      if (falta() || (novos.length <= 2 && !(g && g.ok))) try { pega(await _anLerSoItens(texto)); } catch (_e2) { console.warn('[análise] itens', _e2); }
     }
+    if (novos.length < total * 0.95) {
+      /* Lista pela metade engana quem precifica: melhor não mandar. */
+      aviso = 'O edital tem ' + total + ' itens e só consegui ' + novos.length + ': a planilha não foi enviada ao cliente. Abra "Itens" e use "Ler o TR".'; novos = [];
+    } else if (novos.length && novos.length < visto * 0.8) aviso = 'A tabela parece ter ' + visto + ' linhas e a lista ficou com ' + novos.length + ' itens: confira em "Itens".';
   }
   var doc = { empresa: String((_nhLinhaEdital(eK) || [])[2] || '').trim().replace(/\s+/g, ' ').toUpperCase() };
   Object.assign(doc, await _nhFormaParaDoc(eK, an.precificacao, texto, completo));
@@ -499,6 +573,7 @@ async function _anGuardar(chave, emp, an, cru, extra, texto, completo, dados) {
   await tenta('A análise', async function () { if (JSON.stringify(reg).length > 900000) throw new Error('grande demais'); await fbSave('analise_edital', chave, reg); });
   if (emp) await tenta('A pendência', async function () { var p = _nhPendDaAnalise(cru, emp, hoje); await fbSave('pendencias', chave, p); PENDENCIAS[chave] = p; });
   if (eK) {
+    _anEstado(chave, 'Conferindo a lista de itens…');
     await tenta('A viabilidade do cliente', function () { return _anGuardarViab(eK, an, dados, hoje); });
     await tenta('A planilha de itens', function () { return _anGuardarItens(eK, an, texto, completo); });
   }

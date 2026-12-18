@@ -213,6 +213,14 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(1200px
 .card.analise::before{background:linear-gradient(180deg,var(--ana),#ca8a04);opacity:1}
 .card.sim{border-color:rgba(34,197,94,.3)}
 .card.nao{border-color:rgba(239,68,68,.3)}
+/* Negado pela NH (18/12/2026): o motivo aparece até com o card fechado. */
+html body:not(#vd-x) .card.negado{border-color:rgba(239,68,68,.65)!important}
+html body:not(#vd-x) .card.negado .status-pill.s-nao{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+.vc-negado{margin:0 24px 16px 26px;padding:12px 16px;border-radius:14px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4)}
+.vc-negado b{display:block;font-size:13px;font-weight:700;color:var(--nao)}
+.vc-negado p{margin:3px 0 0;font-size:15px;line-height:1.55;color:var(--txt);white-space:pre-wrap;overflow-wrap:anywhere}
+.vs-neg{font-size:14.5px;line-height:1.5;color:var(--txt2,var(--txt));margin-bottom:12px}
+@media(max-width:640px){.vc-negado{margin:0 14px 14px 16px}}
 .card.analise{border-color:rgba(234,179,8,.35);box-shadow:0 0 0 1px rgba(234,179,8,.12),0 6px 20px rgba(234,179,8,.06)}
 
 .card-head{padding:18px 18px 12px 22px}
@@ -1605,6 +1613,9 @@ function fmtMoeda(n){
 function isAnalise(p){var s=String(p||'').toUpperCase().trim();return s==='EM ANÁLISE'||s==='EM ANALISE'||s==='ANÁLISE'||s==='ANALISE';}
 function isSim(p){return String(p||'').toUpperCase().trim()==='SIM';}
 function isNao(p){var s=String(p||'').toUpperCase().trim();return s==='NÃO'||s==='NAO';}
+/* Negado pela NH (18/12/2026): a Viabilidade do card no Gestão ficou
+   NEGATIVO. Se quem disse não foi o cliente, continua sendo dele. */
+function isNegado(d){var v=String(d&&d.arr&&d.arr[11]||'').toUpperCase().trim();return(v==='NEGATIVO'||v==='NÃO'||v==='NAO'||v==='N')&&(!isNao(d.arr[10])||!!d.negado);}
 
 
 /* ══════════════════════════════════════════════════════════════════
@@ -2092,6 +2103,7 @@ async function carregar(){
         /* A conversa com a NH (03/10/2026) — também campo de primeiro
            nível, pelo mesmo motivo. */
         conversa:_convLimpa(d.conversa),
+        negado:String(d.negadoMotivo||'').trim(),
         /* Quando o CLIENTE abriu a conversa pela última vez (11/12/2026). */
         visto:Number(d.conversaVistaEm)||0});
     });
@@ -2513,6 +2525,7 @@ function vFiltrar(semStatus){
     /* Em Pendentes (o que pede ação) entra também o card com mensagem
        nova da NH, mesmo já decidido (11/12/2026). */
     if(st==='pendente'&&vMsgNaoLida(d)) st='todos';
+    if(st!=='todos' && isNegado(d)){ if(st!=='nao') return false; st='todos'; }
     if(st==='pendente' && (part!=='' && !isAnalise(part))) return false;
     if(st==='pendente' && isAnalise(part)) return false;
     if(st==='analise' && !isAnalise(part)) return false;
@@ -2533,11 +2546,13 @@ function vFiltrar(semStatus){
 
 function atualizarStats(){
   var B=vFiltrar(true);
+  var total=B.length,neg=B.filter(isNegado).length;
+  B=B.filter(function(d){return !isNegado(d);});
   var pend=B.filter(function(d){var p=String(d.arr[10]||'').trim();return !p;}).length;
   var ana=B.filter(function(d){return isAnalise(d.arr[10]);}).length;
   var sim=B.filter(function(d){return isSim(d.arr[10]);}).length;
-  var nao=B.filter(function(d){return isNao(d.arr[10]);}).length;
-  document.getElementById('st-total').textContent=B.length;
+  var nao=neg+B.filter(function(d){return isNao(d.arr[10]);}).length;
+  document.getElementById('st-total').textContent=total;
   document.getElementById('st-pend').textContent=pend;
   document.getElementById('st-ana').textContent=ana;
   document.getElementById('st-sim').textContent=sim;
@@ -2855,13 +2870,14 @@ function renderCard(d){
   var linkPub=String(arr[13]||'').trim();
 
   var empCor=EMP_CORES[emp]||'#f97316';
-  var cardCls=isSim(part)?'sim':isNao(part)?'nao':isAnalise(part)?'analise':'';
+  var neg=isNegado(d);
+  var cardCls=neg?'nao negado':isSim(part)?'sim':isNao(part)?'nao':isAnalise(part)?'analise':'';
   var prio=String(d.prio||'');
   if(prio) cardCls+=' prio-'+prio;
 
   var tagResp=tagResponsavel(arr[9]);
 
-  var pill=_pillHtml(part,_sessaoJaPassou(arr));
+  var pill=neg?'<span class="status-pill s-nao">✕ Negado pela NH</span>':_pillHtml(part,_sessaoJaPassou(arr));
 
   var temPart = part!=='';
   /* ⚠️ ESCREVER DEIXOU DE SER PROIBIDO — 30/08/2026.
@@ -2936,6 +2952,7 @@ function renderCard(d){
       '</div>'+
       '<div class="card-licit">'+esc(licit)+'</div>'+
     '</div>'+
+    (neg?'<div class="vc-negado"><b>Por que foi negado</b><p>'+(d.negado?esc(d.negado):'A NH ainda não escreveu o motivo. Pergunte na conversa do card.')+'</p></div>':'')+
     '<div class="vc-fatos" onclick="if(document.getElementById(\'card-'+id+'\').classList.contains(\'recolhido\'))vcAlternar(\''+id+'\')">'+
       fato('Valor estimado', val>0?fmtMoeda(val):'Não informado', 'destaque')+
       /* 28/11/2026: "Município / UF" repetia o título e a data aparecia três
@@ -2979,6 +2996,7 @@ function renderCard(d){
        traz "Desfazer", e clicar de novo no botão marcado volta para
        pendente; (4) a observação se salva sozinha enquanto se escreve. */
     '<div class="card-acoes">'+
+      (neg?'<div class="vs-neg">A NH não vai participar deste processo. Se discorda, escreva abaixo.</div>':
       '<div class="dec-cab"><b>Sua decisão</b>'+
         '<div class="v-prio-seg" id="prio-'+id+'" role="group" aria-label="Prioridade">'+_prioSegHtml(id, prio)+'</div>'+
       '</div>'+
@@ -2989,7 +3007,7 @@ function renderCard(d){
         '<button class="btn-part'+(isNao(part)?' on-nao':'')+'" onclick="selecionarVoto(\''+id+'\',\'NÃO\')">'+vdIco('x')+'<span class="bp-rot">Não<span class="bp-longo"> participar</span></span></button>'+
         '<button class="btn-part'+(isAnalise(part)?' on-analise':'')+'" onclick="selecionarVoto(\''+id+'\',\'EM ANÁLISE\')">'+vdIco('lupa')+'<span class="bp-rot"><span class="bp-longo">Em </span>análise</span></button>'+
       '</div>'+
-      '<div class="voto-status" id="vst-'+id+'">'+_votoStatusHtml(id, part)+'</div>'+
+      '<div class="voto-status" id="vst-'+id+'">'+_votoStatusHtml(id, part)+'</div>')+
       /* Justificativa e "Dúvida para a NH" eram dois campos para a mesma
          coisa — falar com a NH. Viraram um só (03/10/2026). */
       '<div class="perg" id="perg-'+id+'">'+_perguntaHtml(id)+'</div>'+
@@ -3295,6 +3313,16 @@ function vMsgAoVivo(s){
     var d=TODOS.find(function(x){ return x.id===ch.doc.id; }); if(!d) return;
     var x=ch.doc.data()||{};
     var antes=vMsgUltimaNh(d);
+    /* A NH negou, mudou o motivo ou voltou atrás com a tela aberta. */
+    var eraNeg=isNegado(d),mot=d.negado||'';
+    if(Array.isArray(x._arr)&&x._arr.length){d.arr=x._arr;d._busca=undefined;}
+    d.negado=String(x.negadoMotivo||'').trim();
+    if(isNegado(d)!==eraNeg||(eraNeg&&d.negado!==mot)){
+      var cN=document.getElementById('card-'+d.id);
+      if(cN&&!cN.contains(document.activeElement))cN.outerHTML=renderCard(d);
+      atualizarStats();
+      if(isNegado(d)&&!eraNeg)toast('A NH negou o processo '+String(d.arr[3]||'').slice(0,60),'err');
+    }
     d.conversa=_convLimpa(x.conversa);
     d.visto=Math.max(d.visto||0,Number(x.conversaVistaEm)||0);
     if(vMsgUltimaNh(d)>antes&&vMsgNaoLida(d)) novas.push(d);
