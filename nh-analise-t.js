@@ -186,7 +186,7 @@ async function _anLerUm(nome, buf, lim, prog, nivel, saida) {
   if (u[0] === 0x25 && u[1] === 0x50) ext = 'pdf';              /* vale o conteúdo, não o nome */
   else if (u[0] === 0x50 && u[1] === 0x4b && !/^(docx|xlsx)$/.test(ext)) ext = 'zip';
   if (ext === 'zip') {
-    if (nivel > 1) { saida.fora.push(nome + ' (zip dentro de zip)'); return; }
+    if (nivel > 3) { saida.fora.push(nome + ' (zip dentro de zip)'); return; }
     var l = (await _anZip(buf)).map(function (e) { var c = _anClasse(e.nome.split('/').pop()); e.ordem = c.ordem; return e; }).sort(function (a, b) { return a.ordem - b.ordem; }).slice(0, 40);
     for (var i = 0; i < l.length; i++) try { await _anLerUm(l[i].nome.split('/').pop(), await l[i].ler(), lim, prog, nivel + 1, saida); } catch (e) { saida.fora.push(l[i].nome.split('/').pop() + ' (' + e.message + ')'); }
     return;
