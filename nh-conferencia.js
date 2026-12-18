@@ -121,18 +121,28 @@
   /** Confere uma lista de itens.
    *  o: {T, completo, pncp:[{n,desc,unid,qtd,vunit,total}], total (R$ do edital), declarados}
    *  Devolve {itens, st:'ok'|'conferir'|'trava', resumo, motivos, notas, linhas, pontos} */
-  /* O PNCP às vezes publica só o total de cada lote. Se a soma das linhas,
-     na ordem, dá exatamente esses totais, a tabela está provada. */
+  /* O PNCP às vezes publica só o total de cada lote. Procura, em qualquer
+     ordem, o trecho seguido de linhas que soma cada total. Tudo encaixou: a
+     tabela está provada. Só um lote não encaixou: o erro está nas linhas que
+     sobraram. {ok, sobra:[linhas], lote, soma} */
   function porLote(l, pn) {
-    if (!pn.length || pn.length >= l.length) return false;
-    var x = 0;
-    for (var j = 0; j < pn.length; j++) {
-      var alvo = pn[j].total || pn[j].qtd * pn[j].vunit, s = 0, tol = 0.05 + l.length * 0.01;
-      if (!(alvo > 0)) return false;
-      while (x < l.length && s < alvo - tol) { if (!(l[x].qtd > 0 && l[x].vunit > 0)) return false; s += l[x].qtd * l[x].vunit; x++; }
-      if (Math.abs(s - alvo) > tol) return false;
-    }
-    return x === l.length;
+    var nada = { ok: false, sobra: [] };
+    if (!pn.length || pn.length >= l.length) return nada;
+    var v = l.map(function (i) { return Math.round((i.qtd || 0) * (i.vunit || 0) * 100) / 100; }), uso = {}, falta = [];
+    pn.forEach(function (p) {
+      var alvo = p.total || p.qtd * p.vunit, achou = false;
+      if (!(alvo > 0)) { falta.push(p); return; }
+      for (var a = 0; a < v.length && !achou; a++) for (var b = a, s = 0; b < v.length && !uso[b] && v[b] > 0; b++) {
+        s += v[b];
+        if (Math.abs(s - alvo) <= 0.05 + (b - a + 1) * 0.01) { for (var c = a; c <= b; c++) uso[c] = 1; achou = true; break; }
+        if (s > alvo + 1) break;
+      }
+      if (!achou) falta.push(p);
+    });
+    var sobra = l.map(function (_x, k) { return k; }).filter(function (k) { return !uso[k]; });
+    if (!falta.length && !sobra.length) return { ok: true, sobra: [] };
+    if (pn.length > 2 && falta.length === 1 && falta[0].total > 0 && sobra.length && sobra.length < l.length * 0.5) return { ok: false, sobra: sobra, lote: falta[0], soma: sobra.reduce(function (s, k) { return s + v[k]; }, 0) };
+    return nada;
   }
   function conferir(bruta, o) {
     o = o || {};
@@ -149,7 +159,7 @@
     if (ns.every(function (n) { return n > 0; }) && Math.min.apply(null, ns) === 1 && max <= l.length * 1.6 + 2) for (var n = 1; n <= max; n++) if (ns.indexOf(n) < 0) falt.push(n);
 
     var lotes = pn.length && pn.every(function (p) { return /^\W*(lote|grupo)\b/i.test(p.desc || ''); }) && pn.length < l.length;
-    var somaLote = porLote(l, pn), usaPn = pn.length && !lotes && !somaLote && pn.length >= l.length * 0.5, liga = usaPn ? casar(l, pn) : [], corr = 0, semPar = [], meses = {};
+    var lot = porLote(l, pn), somaLote = lot.ok, usaPn = pn.length && !lotes && !somaLote && pn.length >= l.length * 0.5, liga = usaPn ? casar(l, pn) : [], corr = 0, semPar = [], meses = {};
     var unico = l.length === 1 && pn.length === 1;
     if (unico) liga = [0];
 
@@ -187,6 +197,15 @@
     else if (l.length <= 2 && nc >= 5 && !(pn.length === l.length && !/^\W*(lote|grupo)\b/i.test(pn[0].desc || ''))) { trava = true; motivos.push('a tabela parece ter ' + nc + ' linhas e a lista tem ' + l.length + ': pode ser um lote lido como item único'); }
     if (semPar.length && semPar.length <= l.length * 0.5) semPar.forEach(function (x) { if (!linhas[x] && prova(T, l[x].qtd, l[x].vunit) !== 'par') marca(x, 'não achei este item no PNCP', false); });
 
+    if (lot.lote) {
+      var dl = Math.round((lot.soma - lot.lote.total) * 100) / 100;
+      motivos.push('um lote não fecha: as linhas marcadas somam ' + rs(Math.round(lot.soma * 100) / 100) + ' e o PNCP publicou ' + rs(lot.lote.total));
+      lot.sobra.forEach(function (k) {
+        var tt = Math.round(l[k].qtd * l[k].vunit * 100) / 100, q = (tt - dl) / l[k].vunit;
+        marca(k, dl > 0 && q > 0 && Math.abs(q - Math.round(q)) < 0.001 && Math.abs(q / l[k].qtd - 0.5) < 0.001 ? 'a conta do edital não fecha aqui: o total do lote considera ' + br(Math.round(q)) + ', metade desta quantidade' : 'faz parte do lote que não fecha com o PNCP', false);
+      });
+    }
+
     /* Soma × total do edital. */
     var soma = l.reduce(function (s, i) { return s + (i.qtd || 0) * (i.vunit || 0) * (i.meses || 1); }, 0), fecha = false;
     /* Prova é bater em centavos; perto disso não acusa, mas também não prova. */
@@ -196,7 +215,7 @@
       fecha = Math.abs(total - soma) <= folga || tPn > 0 && Math.abs(tPn - soma) <= folga;
       var mt = MESES.filter(function (z) { return Math.abs(total - soma * z) <= folga * z; })[0];
       if (!fecha && mt) { fecha = true; notas.push('os valores são por mês: a soma × ' + mt + ' dá o total do edital'); l.forEach(function (i) { if (!/m[eê]s|mensal|di[aá]ria/i.test(i.unid)) i.meses = mt; }); }
-      if (!fecha && !perto && prov < l.length) motivos.push('a soma dos itens dá ' + rs(Math.round(soma * 100) / 100) + ' e ' + (o.total > 0 ? 'o edital fala em ' : 'o PNCP publicou ') + rs(total));
+      if (!fecha && !lot.lote && (!perto || tPn > 0 && prov === l.length && Math.abs(r - 1) > 0.0005) && (prov < l.length || tPn > 0 && Math.abs(total - tPn) <= folga)) motivos.push('a soma dos itens dá ' + rs(Math.round(soma * 100) / 100) + ' e ' + (o.total > 0 ? 'o edital fala em ' : 'o PNCP publicou ') + rs(total));
     }
     l.forEach(function (i) { if (i.meses) i.unid = (String(i.unid || 'un').slice(0, 13) + '/mês'); });
     if (graves) { motivos.unshift(graves + (graves > 1 ? ' itens com diferença que o edital não resolveu' : ' item com diferença que o edital não resolveu')); if (graves > Math.max(0, l.length * 0.02) && !fecha) trava = true; }
