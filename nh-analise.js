@@ -227,6 +227,29 @@ async function _anLerUm(nome, buf, lim, prog, nivel, saida) {
   if (lim.txt - r.texto.length < 0) { saida.fora.push(nome + (lim.txt > 20000 ? ' (só o começo: passou do limite)' : ' (passou do limite)')); if (lim.txt <= 20000) return; r.texto = r.texto.slice(0, lim.txt); }
   lim.txt -= r.texto.length; saida.lidos.push(r);
 }
+/* ── Repetição entre arquivos — 18/12/2026 ───────────────────────────
+   O TR sai sozinho e de novo dentro do edital, a minuta copia as cláusulas:
+   21% do texto, em média, é cópia exata, e a IA cobrava para ler de novo.
+   Só sai bloco longo IDÊNTICO (número por número) ao de OUTRO arquivo já
+   mandado; no lugar fica um aviso dizendo onde ele está. Dentro do mesmo
+   arquivo nada sai: dois lotes podem ter as mesmas linhas. A conferência
+   (frases, itens, soma) continua usando o texto inteiro. */
+function _anEnxugar(lidos) {
+  var K = 6, visto = {}, antes = 0, depois = 0;
+  lidos.forEach(function (r, q) {
+    var L = String(r.texto || '').split('\n'), N = L.map(function (s) { return s.replace(/\s+/g, ' ').trim(); }), out = [], i = 0, pag = '';
+    var pags = N.map(function (s) { var m = s.match(/^\[(pág\. \d+|planilha .+)\]$/); if (m) pag = m[1]; return pag; });
+    while (i < L.length) {
+      var k = N.slice(i, i + K).join('\u0001'), v = k.length > 240 && !/\[pág\. \d/.test(k) ? visto[k] : null, n = 0;
+      if (v) while (i + n < N.length && v.N[v.i + n] === N[i + n]) n++;
+      if (n >= K) { out.push('[trecho idêntico ao do arquivo ' + lidos[v.q].nome + (v.pag ? ', ' + v.pag : '') + ': já lido acima]'); i += n; }
+      else { out.push(L[i]); i++; }
+    }
+    for (var j = 0; j + K <= N.length; j++) { var c = N.slice(j, j + K).join('\u0001'); if (c.length > 240 && !visto[c]) visto[c] = { q: q, i: j, N: N, pag: pags[j] }; }
+    r.enxuto = out.join('\n'); antes += L.join('\n').length; depois += r.enxuto.length;
+  });
+  return antes ? 1 - depois / antes : 0;
+}
 async function _anLer(arqs, prog) {
   var saida = { lidos: [], fora: [], dispensados: [] }, lim = { txt: AN_MAX_TEXTO, img: AN_MAX_IMG };
   for (var i = 0; i < arqs.length; i++) {
@@ -240,9 +263,10 @@ async function _anLer(arqs, prog) {
   saida.completo = !saida.fora.length && !saida.imagens;
   var h = 5381; for (var c = 0; c < saida.texto.length; c += 7) h = ((h << 5) + h + saida.texto.charCodeAt(c)) | 0;
   saida.impressao = saida.texto.length + '/' + saida.imagens + '/' + h;
+  saida.economia = _anEnxugar(saida.lidos); saida.enxuto = saida.lidos.map(function (r) { return r.enxuto; }).join('\n');
   saida.partes = [];
   saida.lidos.forEach(function (r) {
-    saida.partes.push({ text: '===== ARQUIVO: ' + r.nome + ' =====\n' + (r.texto || '(páginas escaneadas abaixo)') });
+    saida.partes.push({ text: '===== ARQUIVO: ' + r.nome + ' =====\n' + (r.enxuto || '(páginas escaneadas abaixo)') });
     r.imgs.forEach(function (g) { saida.partes.push({ text: '[' + r.nome + ', pág. ' + g.pag + ', escaneada]' }); saida.partes.push({ inline_data: { mime_type: g.mime || 'image/jpeg', data: g.dado } }); });
   });
   return saida;
@@ -337,9 +361,70 @@ function _nhLerAnaliseEdital(resp) {
   }
   return null;
 }
-async function _anChamar(partes) {
+/* ── Fila econômica — 18/12/2026 ─────────────────────────────────────
+   Pedido do dono: baixar o custo sem trocar a IA. A mesma IA, com a mesma
+   leitura, cobra metade quando a resposta pode esperar (em geral menos de
+   1 hora). O número do lote fica guardado neste navegador: se a página
+   fechar, a resposta já paga é buscada na volta. Sessão hoje ou amanhã, ou
+   o botão "Preciso agora", vão pelo caminho imediato, a preço cheio. */
+var AN_LOTES = 'nh_lotes_ia', _anPressa = {};
+function _anLotes() { try { return JSON.parse(localStorage.getItem(AN_LOTES) || '{}') || {}; } catch (_e) { return {}; } }
+function _anLoteGrava(k, v) { var l = _anLotes(); Object.keys(l).forEach(function (x) { if (Date.now() - l[x].em > 26 * 3600e3) delete l[x]; }); if (v) l[k] = v; else delete l[k]; try { localStorage.setItem(AN_LOTES, JSON.stringify(l)); } catch (_e) { /* sem espaço: só não retoma */ } }
+async function _anPost(rota, corpo) {
+  corpo.idToken = await auth.currentUser.getIdToken();
+  var r = await fetch(NH_API + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }), j = await r.json().catch(function () { return {}; });
+  if (!r.ok) { var e = new Error((j.error && j.error.message) || j.erro || ('Erro ' + r.status)); e.st = r.status; throw e; }
+  return j;
+}
+function _anLoteFim(guarda) { Object.keys(_anLotes()).forEach(function (k) { if (k.indexOf(guarda + '|') === 0) _anLoteGrava(k); }); }
+/* A página fechou com leitura na fila: busca a resposta, que já foi paga. */
+async function _anRetomar() {
+  var l = _anLotes(), ks = Object.keys(l).filter(function (k) { return /^[ae]-.+\|ed$/.test(k); });
+  for (var i = 0; i < ks.length; i++) {
+    var k = ks[i].slice(0, -3), g = l[ks[i]], lin = (_anLinhas(k)[0] || { r: [] }).r;
+    if (_anRodando[k] || !lin.length) continue;
+    try {
+      var ja = await _anGuardada(k); if (ja && ja.criadoEm > g.em) { _anLoteFim(k); continue; }
+      var a = (await _anFontes(k)).arqs.filter(function (x) { return (g.nomes || []).indexOf(x.nome) >= 0; });
+      if (a.length !== (g.nomes || []).length) continue;
+      (function (k2, lin2, a2) { _anExecutar(k2, String(lin2[2] || '').trim(), a2, false, '', true).then(function () { toast('✓ Análise pronta: ' + String(lin2[3] || k2).slice(0, 60), 'ok'); try { renderTbl(CUR); } catch (_e) { /* sem tabela */ } }).catch(function (e) { if (e.message !== 'RETOMADA') console.warn('[análise] retomada', e); }); })(k, lin, a);
+    } catch (e) { console.warn('[análise] retomada', e); }
+  }
+}
+function nhAnaAgora(chave) { _anPressa[chave] = 1; _anEstado(chave, 'Certo, fazendo agora…'); }
+/* eco = {chave, fase, marca}: marca muda se os arquivos mudarem. */
+async function _anIA(partes, maxTok, op, eco) {
+  if (!eco || _anPressa[eco.chave]) return chamarClaude(_nhClaudeKey(), partes, maxTok, op);
+  var k = eco.guarda + '|' + eco.fase, g = _anLotes()[k], id = g && g.marca === eco.marca ? g.id : '', ini = g && id ? g.em : Date.now(), seguidas = 0;
+  if (!id && eco.soRetomar && eco.fase === 'ed') throw new Error('RETOMADA');
+  if (!id) {
+    try { id = (await _anPost('/api/ia/claude', { model: CLAUDE_MODEL, max_tokens: maxTok, content: _nhClaudePartsToBlocks(partes), longo: true, lote: true, formato: op.formato, esforco: op.esforco })).lote; }
+    catch (e) { console.warn('[análise] fila econômica', e); if (e.st === 401 || e.st === 403 || e.st === 400) throw e; }
+    if (!id) return chamarClaude(_nhClaudeKey(), partes, maxTok, op);
+    _anLoteGrava(k, { id: id, marca: eco.marca, nomes: eco.nomes, em: Date.now() });
+  }
+  for (;;) {
+    var min = Math.round((Date.now() - ini) / 60000);
+    if (!_anPressa[eco.chave]) _anEstado(eco.chave, (eco.fase === 'hab' ? 'Segunda leitura' : 'Leitura') + ' na fila econômica, pela metade do preço' + (min > 0 ? ' · há ' + min + ' min' : '') + '. Costuma sair em menos de 1 hora; pode continuar trabalhando.', true);
+    for (var s = 0; s < (min < 3 ? 15 : 40) && !_anPressa[eco.chave]; s++) await new Promise(function (r) { setTimeout(r, 1000); });
+    var j = null; try { j = await _anPost('/api/ia/lote', { id: id, cancelar: !!_anPressa[eco.chave] }); seguidas = 0; } catch (e2) { if (++seguidas > 20) throw e2; if (e2.st === 404) j = { falhou: 'sumiu' }; }
+    if (j && j.content) { var h = _anLotes()[k]; if (h && h.pago) j._ja = true; else if (h) { h.pago = 1; _anLoteGrava(k, h); } return j; }
+    if (j && (j.falhou || j.cancelado)) {
+      _anLoteGrava(k); console.warn('[análise] lote', j);
+      if (j.falhou === 'errored' && /schema|output_config|grammar|format/i.test(j.erro || '')) throw new Error(j.erro);
+      return chamarClaude(_nhClaudeKey(), partes, maxTok, op);
+    }
+  }
+}
+/* Sonnet 5: US$ 2 / US$ 10 por milhão; na fila econômica, metade. */
+function _anPreco(j) {
+  var u = j.usage || {}, o = { in: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), out: u.output_tokens || 0 };
+  o.usd = Math.round((o.in * 2 + o.out * 10) * (j._lote ? 0.5 : 1) / 1e4) / 100; if (j._lote) o.eco = true; if (j._ja) o.ja = true;
+  return o;
+}
+async function _anChamar(partes, eco) {
   var op = { longo: true, formato: NH_ESQUEMA_ANALISE, esforco: 'medium' }, j;
-  try { j = await chamarClaude(_nhClaudeKey(), partes, 64000, op); }
+  try { j = await _anIA(partes, 64000, op, eco); }
   catch (e) {
     if (!/schema|output_config|grammar|format/i.test(e.message || '')) throw e;
     console.warn('[análise] esquema recusado:', e.message);
@@ -347,9 +432,7 @@ async function _anChamar(partes) {
     j = await chamarClaude(_nhClaudeKey(), partes.concat([{ text: 'Responda só com um JSON que obedeça a este esquema:\n' + JSON.stringify(NH_ESQUEMA_ANALISE) }]), 64000, op);
   }
   if (j.stop_reason === 'refusal') throw new Error('a IA se recusou a analisar este documento');
-  var an = _nhLerAnaliseEdital(_nhClaudeTexto(j)), u = j.usage || {};
-  var uso = { in: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), out: u.output_tokens || 0 };
-  uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100;      /* Sonnet 5: US$ 2 / US$ 10 por milhão */
+  var an = _nhLerAnaliseEdital(_nhClaudeTexto(j)), uso = _anPreco(j);
   _anContar(uso, false);
   if (!an || !an.resumo) throw new Error('a IA não devolveu a análise' + (j.stop_reason === 'max_tokens' ? ' (documento grande demais: tire arquivos da lista)' : ''));
   return { an: an, uso: uso };
@@ -373,19 +456,19 @@ function _anPagsHab(texto) {
   return String(texto || '').split(/\n(?=\[(?:pág\. \d|planilha ))/).map(function (p, i) { return { i: i, t: p.slice(0, 30000), n: (p.match(re) || []).length }; }).filter(function (p) { return p.n > 1; })
     .sort(function (a, b) { return b.n - a.n; }).filter(function (p) { if (cabe < p.t.length) return false; cabe -= p.t.length; return true; }).sort(function (a, b) { return a.i - b.i; });
 }
-async function _anConferirHab(an, texto, ramos) {
+async function _anConferirHab(an, texto, ramos, enxuto, eco) {
   var T = NHConf.preparar(texto), r = { em: Date.now(), entrou: 0, mudou: 0, semFrase: 0, citados: [], erro: '' };
-  var pags = T.vazio ? [] : _anPagsHab(texto);
+  var pags = T.vazio ? [] : _anPagsHab(enxuto || texto);
   if (pags.length) try {
-    var pis = NHConf.pistas(T, an), j = await chamarClaude(_nhClaudeKey(), [{ text: pags.map(function (p) { return p.t; }).join('\n') }, { text:
+    var pis = NHConf.pistas(T, an), j = await _anIA([{ text: pags.map(function (p) { return p.t; }).join('\n') }, { text:
       'Acima estão as páginas de um edital que falam de documentos. Você é o revisor que assina a lista de habilitação: o primeiro analista já fez a lista abaixo e o seu trabalho é achar o que ele ERROU ou ESQUECEU. Uma exigência esquecida inabilita a empresa.\n\n' +
       'LISTA DO PRIMEIRO ANALISTA\n' + (an.habilitacao || []).map(function (h, i) { return (i + 1) + '. ' + h.doc + ' [' + (h.momento || 'habilitacao') + (h.obrigatorio === false ? ', opcional' : '') + ']: ' + String(h.exigencia || '').slice(0, 260); }).join('\n') + '\n\n' +
       (pis.length ? 'PALAVRAS QUE O SISTEMA ACHOU NO TEXTO E QUE NÃO ESTÃO NA LISTA (verifique uma por uma; muitas são só menção, e aí não são exigência):\n' + pis.map(function (p) { return '- ' + p.nome + ' (pág. ' + p.pags.join(', ') + ')'; }).join('\n') + '\n\n' : '') +
       (ramos && ramos.length ? 'NESTE RAMO costumam pedir: ' + ramos.map(function (x) { return x.doc; }).join('; ') + '. Só vale o que está escrito aqui.\n\n' : '') +
       'RESPONDA\n- "faltou": cada documento que a EMPRESA LICITANTE tem de apresentar e que não está na lista. Um por linha. "exigencia" com todos os números e condições. "momento": proposta, habilitacao ou contratacao (só o vencedor). "acao": como providenciar. Não inclua: o que já está na lista com outro nome; obrigação de execução que não é documento; documento do órgão; regra geral da lei; penalidade ou perda de garantia que só cita o documento (é exigência apenas se a frase manda APRESENTAR, COMPROVAR ou DECLARAR); exigência do fiscal durante o contrato.\n' +
       '- "corrigir": só quando a linha está errada de verdade: exigencia_errada (número, percentual, prazo ou condição diferente do texto, ou faltando), momento_errado, nao_e_exigido. Em "exigencia", escreva o texto certo e completo; em "momento", o certo.\n' +
-      '- "trecho": a frase do edital que prova, copiada LITERALMENTE, até 200 caracteres. Sem frase que prove, não responda a linha: o sistema descarta. "pag": a página.\n- Se a lista está completa e certa, devolva as duas listas vazias. Não invente para parecer útil.' }], 24000, { longo: true, formato: AN_ESQ_HAB, esforco: 'medium' });
-    var u = j.usage || {}, uso = { in: u.input_tokens || 0, out: u.output_tokens || 0 }; uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100; _anContar(uso, false); r.usd = uso.usd;
+      '- "trecho": a frase do edital que prova, copiada LITERALMENTE, até 200 caracteres. Sem frase que prove, não responda a linha: o sistema descarta. "pag": a página.\n- Se a lista está completa e certa, devolva as duas listas vazias. Não invente para parecer útil.' }], 24000, { longo: true, formato: AN_ESQ_HAB, esforco: 'medium' }, eco);
+    var uso = _anPreco(j); _anContar(uso, false, true); r.usd = uso.usd;
     var v = _nhLerAnaliseEdital(_nhClaudeTexto(j)); if (!v) throw new Error('resposta vazia');
     (v.corrigir || []).forEach(function (c) {
       var h = an.habilitacao[c.linha - 1], f = NHConf.frase(T, c.trecho); if (!h || !f.ok) return;
@@ -534,13 +617,14 @@ function _anCfgDe(x) {
 }
 async function _anLerCfg() { try { var d = await db.collection('config').doc('ia_edital').get(); _anCfg = _anCfgDe(d.exists ? d.data() : {}); } catch (_e) { _anCfg = _anCfg || _anCfgDe({}); } return _anCfg; }
 /* auto=true reserva uma vaga do dia (devolve false se acabou). */
-async function _anContar(uso, auto) {
+async function _anContar(uso, auto, parte) {
+  if (uso && uso.ja) return true;            /* resposta da fila já contada antes */
   try {
     var ref = db.collection('config').doc('ia_edital');
     return await db.runTransaction(async function (t) {
       var d = await t.get(ref), c = _anCfgDe(d.exists ? d.data() : {});
       if (auto) { if (!c.ligado || c.n >= c.limite) { _anCfg = c; return false; } c.n++; }
-      if (uso) { c.qtd++; c.usd = Math.round((c.usd + uso.usd) * 100) / 100; }
+      if (uso) { if (!parte) c.qtd++; c.usd = Math.round((c.usd + uso.usd) * 100) / 100; }
       t.set(ref, c); _anCfg = c; return true;
     });
   } catch (e) { console.warn('[análise] contador', e.message); return !auto; }
@@ -579,7 +663,7 @@ async function _anItensPncp(chave) {
 /* Leitura só da tabela de itens. Edital grande vai em partes, para nenhuma
    tabela ficar de fora por falta de espaço. Devolve {itens, total}. */
 var AN_ESQ_ITENS = { type: 'object', additionalProperties: false, required: ['itens_total', 'itens'], properties: { itens_total: { type: 'integer' }, itens: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['n', 'descricao', 'qtd', 'un', 'valor_unit'], properties: { n: { type: 'string' }, descricao: { type: 'string' }, qtd: { type: 'string' }, un: { type: 'string' }, valor_unit: { type: 'string' } } } } } };
-async function _anLerSoItens(texto, problema) {
+async function _anLerSoItens(texto, problema, eco) {
   var pags = String(texto || '').split(/\n(?=\[(?:pág\. \d|planilha ))/), pts = pags.map(function (p, i) {
     var n = (p.match(/\b(itens?|quant(idade)?|qtde?|unid(ade)?|und|valor unit|descri[cç][aã]o|especifica[cç]|lote)\b/gi) || []).length + (p.match(/^\s*\d{1,3}\s*\|/gm) || []).length * 3 + (p.match(/\d,\d{2}/g) || []).length;
     return { i: i, n: n, t: p.slice(0, 60000) };
@@ -588,16 +672,15 @@ async function _anLerSoItens(texto, problema) {
   var blocos = []; usa.forEach(function (p) { var b = blocos[blocos.length - 1]; if (!b || b.n + p.t.length > 150000) blocos.push(b = { n: 0, t: [] }); b.t.push(p.t); b.n += p.t.length; });
   var itens = [], total = 0;
   for (var k = 0; k < blocos.length; k++) {
-    var j = await chamarClaude(_nhClaudeKey(), [{ text: blocos[k].t.join('\n') }, { text:
+    var j = await _anIA([{ text: blocos[k].t.join('\n') }, { text:
       'Acima estão páginas de um edital' + (blocos.length > 1 ? ' (parte ' + (k + 1) + ' de ' + blocos.length + ')' : '') + '. Extraia a TABELA DE ITENS da contratação, aquela em que a empresa vai pôr preço. Um item a menos ou um número trocado faz a empresa perder dinheiro.\n' +
       '- Fonte: a tabela do termo de referência, da planilha ou do modelo de proposta, na versão mais nova. A do estudo técnico preliminar (ETP), da pesquisa de preços ou do mapa de cotação NÃO serve se houver a do TR. Se a mesma tabela se repete, traga uma vez.' + (blocos.length > 1 ? ' Se nesta parte não há tabela de itens, devolva a lista vazia.' : '') + '\n' +
       '- Primeiro conte as linhas ("itens_total"); depois escreva uma entrada para CADA linha, na ordem, sem resumir: se há 200, traga as 200. Em lote, traga as linhas de dentro, nunca o lote. Cota reservada para ME/EPP é outro item.\n' +
       '- A descrição pode vir quebrada em várias linhas e os números só na última: junte pela numeração, sem passar número de um item para outro.\n' +
       '- "n": número no edital (com o lote, se a numeração recomeça: "2.1"). "descricao": até 160 caracteres, com o que muda o preço (medida, capacidade, concentração, marca de referência). "qtd": a quantidade que multiplica o unitário, não o número de meses nem o código. "un": a unidade; se o preço é mensal, "mês" ou "posto/mês". "valor_unit": o preço de UMA unidade, nunca o total, com todas as casas decimais; "" se não houver. Só números no formato brasileiro.\n' +
       '- Confira cada linha: qtd × valor_unit tem de dar o total escrito na tabela.' +
-      (problema ? '\n\nA leitura anterior tinha este defeito, resolva: ' + problema : '') }], 60000, { longo: true, formato: AN_ESQ_ITENS, esforco: 'medium' });
-    var r = _nhLerAnaliseEdital(_nhClaudeTexto(j)), u = j.usage || {}, uso = { in: u.input_tokens || 0, out: u.output_tokens || 0 };
-    uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100; _anContar(uso, false);
+      (problema ? '\n\nA leitura anterior tinha este defeito, resolva: ' + problema : '') }], 60000, { longo: true, formato: AN_ESQ_ITENS, esforco: 'medium' }, eco && Object.assign({}, eco, { fase: 'it' + k }));
+    var r = _nhLerAnaliseEdital(_nhClaudeTexto(j)), uso = _anPreco(j); _anContar(uso, false, true);
     if (!r) continue;
     itens = itens.concat(_anItensLimpos(r.itens)); total += Math.max(r.itens_total || 0, (r.itens || []).length);
   }
@@ -633,7 +716,7 @@ async function anConferirDoc(chave, doc, aviso) {
   doc.travado = !!NHPrecos.forma(Object.assign({}, ITENS_TR[chave] || {}, doc), _nhProcDe(chave)).travado;
   return doc;
 }
-async function _anGuardarItens(eK, an, texto, completo) {
+async function _anGuardarItens(eK, an, texto, completo, eco) {
   var d = ITENS_TR[eK] || {}, atual = d.itens || [], respondeu = NHPrecos.temResposta(d) || _itMarcados(d) > 0, aviso = '', m = null;
   var pn = await _anItensPncp(eK), T = NHConf.preparar(texto), o = { T: T, completo: completo, pncp: pn, declarados: +an.itens_total || 0, total: _anTopo(an.valor_estimado) };
   var c = [{ de: 'análise', itens: _anItensLimpos(an.itens) }, { de: 'PNCP', itens: pn }];
@@ -641,7 +724,7 @@ async function _anGuardarItens(eK, an, texto, completo) {
     m = _anMelhorLista(c, o);
     if (!m || m.st === 'trava') {
       var pq = m ? m.motivos.join('; ') : 'a lista veio vazia';
-      try { var s = await _anLerSoItens(texto, pq); if (s.total) o.declarados = s.total; c.push({ de: 'itens', itens: s.itens }); m = _anMelhorLista(c, o); } catch (e) { console.warn('[análise] itens', e); }
+      try { var s = await _anLerSoItens(texto, pq, eco); if (s.total) o.declarados = s.total; c.push({ de: 'itens', itens: s.itens }); m = _anMelhorLista(c, o); } catch (e) { console.warn('[análise] itens', e); }
       if (!m || m.st === 'trava') try { var g = await _nhLerTRParaChave(eK); if (g && g.ok) { c.push({ de: 'TR', itens: g.doc.itens }); m = _anMelhorLista(c, o); } } catch (_e) { /* segue com o que tem */ }
     }
   }
@@ -674,7 +757,7 @@ async function _anGuardarViab(eK, an, dados, hoje) {
     relatorio: String(v.justificativa || '').slice(0, 20000), contexto: _nhViabContexto(dados), contrato: _nhContratoLimpo(v.contrato), tr: _nhTrParaViab(an, hoje) };
   await fbSave('analise_viabilidade', eK, reg); ANALISES_VIAB[eK] = reg;
 }
-async function _anGuardar(chave, emp, an, cru, extra, texto, completo, dados) {
+async function _anGuardar(chave, emp, an, cru, extra, texto, completo, dados, eco) {
   var hoje = new Date().toLocaleDateString('pt-BR'), av = [], eK = _anChaveEdital(chave);
   var tenta = async function (nome, fn) { try { var r = await fn(); if (r) av.push(r); } catch (e) { console.error('[análise] ' + nome, e); av.push(nome + ' não foi salvo (' + (e.message || e) + ').'); } };
   var reg = Object.assign({ analise: cru, empresa: emp, data: hoje, criadoEm: Date.now(), por: (auth.currentUser && (auth.currentUser.email || auth.currentUser.phoneNumber)) || '' }, extra);
@@ -683,19 +766,21 @@ async function _anGuardar(chave, emp, an, cru, extra, texto, completo, dados) {
   if (eK) {
     _anEstado(chave, 'Conferindo a lista de itens…');
     await tenta('A viabilidade do cliente', function () { return _anGuardarViab(eK, an, dados, hoje); });
-    await tenta('A planilha de itens', function () { return _anGuardarItens(eK, an, texto, completo); });
+    await tenta('A planilha de itens', function () { return _anGuardarItens(eK, an, texto, completo, eco); });
   }
   reg.avisos = av; return reg;
 }
 
 /* ── 7. Rodar ──────────────────────────────────────────────────────── */
-function _anEstado(chave, msg) {
+var _anNaFila = {};
+function _anEstado(chave, msg, fila) {
   if (msg) _anRodando[chave] = msg; else delete _anRodando[chave];
-  if (_anaCtx && _anaCtx.chave === chave && msg) { var o = document.getElementById('nh-ana-and'); if (o) o.innerHTML = '<div class="spin" style="width:18px;height:18px"></div><span>' + esc0(msg) + '</span>'; }
+  if (msg && (fila || (fila === undefined && _anNaFila[chave] === msg))) _anNaFila[chave] = msg; else delete _anNaFila[chave];
+  if (_anaCtx && _anaCtx.chave === chave && msg) { var o = document.getElementById('nh-ana-and'); if (o) o.innerHTML = '<div class="spin" style="width:18px;height:18px"></div><span>' + esc0(msg) + (_anNaFila[chave] ? '<br><button type="button" class="btn" style="margin-top:8px" onclick="nhAnaAgora(\'' + esc0(chave) + '\')">Preciso agora (preço cheio)</button>' : '') + '</span>'; }
   _anPintarChips(chave);
 }
-window.addEventListener('beforeunload', function (e) { if (Object.keys(_anRodando).length) { e.preventDefault(); e.returnValue = ''; } });
-async function _anExecutar(chave, emp, arqs, avulsa, impressaoAntes) {
+window.addEventListener('beforeunload', function (e) { if (Object.keys(_anRodando).some(function (k) { return !_anNaFila[k]; })) { e.preventDefault(); e.returnValue = ''; } });
+async function _anExecutar(chave, emp, arqs, avulsa, impressaoAntes, soRetomar) {
   if (_anRodando[chave]) throw new Error('a análise deste processo já está rodando');
   _anEstado(chave, 'Abrindo os arquivos…');
   try {
@@ -704,18 +789,23 @@ async function _anExecutar(chave, emp, arqs, avulsa, impressaoAntes) {
     var f = emp ? await _hbFontes(emp) : null, eK = avulsa ? '' : _anChaveEdital(chave), dados = eK ? _nhContextoViabilidade(eK.slice(2)) : null;
     if (dados) { dados.contrato = { historico: _nhHistoricoContratos(eK.slice(2)) }; }
     _anEstado(chave, 'O Claude está lendo o edital (2 a 4 minutos). Pode fechar esta janela, mas não o sistema.');
+    /* Sessão hoje ou amanhã não espera na fila. */
+    var dSes = _hjData((_anLinhas(chave)[0] || { r: [] }).r[1]), nSes = dSes ? _hjDias(dSes) : 9, guarda = avulsa ? 'avulsa-' + lidos.impressao : chave;
+    var eco = nSes >= 0 && nSes <= 1 ? null : { chave: chave, guarda: guarda, marca: lidos.impressao + '|' + (emp || ''), nomes: arqs.map(function (a) { return a.nome; }).slice(0, 40), soRetomar: !!soRetomar };
+    var faseDe = function (f2) { return eco && Object.assign({}, eco, { fase: f2 }); };
     var hoje = new Date().toLocaleDateString('pt-BR'), lin = (_anLinhas(chave)[0] || { r: [] }).r, ramos = NHConf.ramos(String(lin[4] || ''), lidos.texto);
-    var r = await _anChamar(lidos.partes.concat([{ text: _nhPromptAnaliseEdital(hoje, _anAtestados(f), dados, lidos.imagens > 0, ramos) }]));
+    var r = await _anChamar(lidos.partes.concat([{ text: _nhPromptAnaliseEdital(hoje, _anAtestados(f), dados, lidos.imagens > 0, ramos) }]), faseDe('ed'));
     _anEstado(chave, 'Segunda leitura: procurando exigência esquecida…');
-    var rv = await _anConferirHab(r.an, lidos.texto, ramos); r.uso.usd = Math.round((r.uso.usd + (rv.usd || 0)) * 100) / 100;
+    var rv = await _anConferirHab(r.an, lidos.texto, ramos, lidos.enxuto, faseDe('hab')); r.uso.usd = Math.round((r.uso.usd + (rv.usd || 0)) * 100) / 100;
     r.an.ramo = ramos.map(function (x) { return x.nome; }).join(' e ');
     var ses = lin[1], cru = _anCruzar(r.an, f, ses);
     var extra = { arquivos: lidos.lidos.map(function (x) { return x.nome; }).slice(0, 40), naoLidos: lidos.fora.slice(0, 30), dispensados: lidos.dispensados.slice(0, 12), impressao: lidos.impressao, uso: r.uso };
-    if (avulsa) { var cf = _anMelhorLista([{ de: 'análise', itens: _anItensLimpos(r.an.itens) }], { T: NHConf.preparar(lidos.texto), completo: lidos.completo, declarados: +r.an.itens_total || 0, total: _anTopo(r.an.valor_estimado) }); return Object.assign({ analise: cru, empresa: emp, data: hoje, avulsa: true, avisos: [], conferencia: cf && NHConf.paraDoc(cf) }, extra); }
+    if (avulsa) { var cf = _anMelhorLista([{ de: 'análise', itens: _anItensLimpos(r.an.itens) }], { T: NHConf.preparar(lidos.texto), completo: lidos.completo, declarados: +r.an.itens_total || 0, total: _anTopo(r.an.valor_estimado) }); _anLoteFim(guarda); return Object.assign({ analise: cru, empresa: emp, data: hoje, avulsa: true, avisos: [], conferencia: cf && NHConf.paraDoc(cf) }, extra); }
     _anEstado(chave, 'Guardando no processo e no Viabilidade…');
-    var reg = await _anGuardar(chave, emp, r.an, cru, extra, lidos.texto, lidos.completo, dados);
+    var reg = await _anGuardar(chave, emp, r.an, cru, extra, lidos.texto, lidos.completo, dados, eco);
+    _anLoteFim(guarda);
     return reg;
-  } finally { _anEstado(chave, ''); }
+  } finally { delete _anPressa[chave]; _anEstado(chave, ''); }
 }
 async function nhRodarAnaliseCard() {
   var ctx = _anaCtx; if (!ctx) return;
@@ -743,9 +833,10 @@ async function _anGuardada(chave) {
 }
 /* O mesmo edital já lido para outra empresa: aproveita a leitura. Só vai
    o que é do EDITAL; nada da outra empresa (nem resposta, nem atestado). */
+function _anMesmo(l, r) { var t = propNorm(l[3] || ''); return !!((l._pncp && r._pncp === l._pncp) || (t.length > 15 && propNorm(r[3] || '') === t && String(r[1]) === String(l[1]) && String(r[6]) === String(l[6]))); }
 async function _anReaproveitar(id) {
-  var l = _nhLinhaEdital('e-' + id), t = propNorm(l[3] || '');
-  var irm = (ALL.editais || []).filter(function (r) { return r !== l && ANALISES_VIAB['e-' + r[0]] && ANALISES_VIAB['e-' + r[0]].completa && ((l._pncp && r._pncp === l._pncp) || (t.length > 15 && propNorm(r[3] || '') === t && String(r[1]) === String(l[1]) && String(r[6]) === String(l[6]))); }).slice(0, 3);
+  var l = _nhLinhaEdital('e-' + id);
+  var irm = (ALL.editais || []).filter(function (r) { return r !== l && ANALISES_VIAB['e-' + r[0]] && ANALISES_VIAB['e-' + r[0]].completa && _anMesmo(l, r); }).slice(0, 3);
   for (var i = 0; i < irm.length; i++) {
     var kO = 'e-' + irm[i][0], d = await db.collection('analise_edital').doc(kO).get(), reg = d.exists && d.data()._arr;
     if (!reg || !reg.analise || !reg.analise.viabilidade || !reg.analise.precificacao || reg.analise._cortada) continue;
@@ -771,13 +862,25 @@ function nhFilaEdital(ids) {
   (ids || []).forEach(function (id) { id = String(id || '').trim(); if (id && _anFila.indexOf(id) < 0 && !(ANALISES_VIAB['e-' + id] || {}).completa) _anFila.push(id); });
   if (!_anFilaAnda) _anAndarFila();
 }
+var _anCuida = [];
 async function _anAndarFila() {
   _anFilaAnda = true;
-  var fim = { ok: 0, reuso: 0, itens: 0, erro: '' };
+  var fim = { ok: 0, reuso: 0, itens: 0, erro: '' }, un = [];
+  /* Na fila econômica quase tudo é espera: cinco andam juntas. */
+  for (var q = 0; q < 5; q++) un.push(_anOperario(fim));
+  await Promise.all(un);
+  _anFilaAnda = false;
+  if (_anFila.length) _anAndarFila();
+  _anFilaFim(fim);
+}
+async function _anOperario(fim) {
   while (_anFila.length) {
     var id = _anFila.shift(), k = 'e-' + id, l = _nhLinhaEdital(k), soItens = true;
     if (!l) continue;
+    _anCuida.push(id);
     try {
+      /* O mesmo edital, de outra empresa, já está sendo lido: espera e aproveita. */
+      for (;;) { var ant = _anCuida.slice(0, _anCuida.indexOf(id)).some(function (o) { var lo = _nhLinhaEdital('e-' + o); return lo && _anMesmo(l, lo); }); if (!ant) break; await new Promise(function (ok) { setTimeout(ok, 10000); }); }
       if (await _anReaproveitar(id)) { fim.reuso++; soItens = false; }
       else if (!_anDescartado(l) && !(await _anGuardada(k))) {
         var fo = await _anFontes(k), arqs = fo.arqs.filter(function (a) { return a.usar; });
@@ -789,10 +892,12 @@ async function _anAndarFila() {
         } else fim.limite = true;
       }
     } catch (e) { fim.erro = e.message || String(e); console.error('análise automática #' + id, e); }
+    _anCuida.splice(_anCuida.indexOf(id), 1);
     if (soItens) { fim.itens++; try { nhFilaItensTR([id]); } catch (_e) { /* leitura rápida do TR é só reserva */ } }
     try { if (CUR === 'editais') renderTbl('editais'); } catch (_e2) { /* outra aba */ }
   }
-  _anFilaAnda = false;
+}
+function _anFilaFim(fim) {
   var v = fim.ult && ANALISES_VIAB[fim.ult];
   if (fim.ok === 1 && v) toast('✓ Edital analisado: nota ' + v.nota.toFixed(1).replace('.', ',') + '. Já está no Viabilidade do cliente.', 'ok');
   else if (fim.ok) toast('✓ ' + fim.ok + ' editais analisados', 'ok');
@@ -815,6 +920,7 @@ if (typeof loadAll === 'function') {
     await _anLoadAll.apply(this, arguments);
     (ALL.editais || []).forEach(function (l) { var d = _hjData(l[1]); if (!ANALISES_VIAB['e-' + l[0]] && d && _hjDias(d) >= 0 && !_anDescartado(l) && !l._pncp && !nhExtrairFolderId(l[14]) && !nhExtrairFolderId(l[13])) _anSemArq[String(l[0])] = 1; });
     clearTimeout(window._anPendT); window._anPendT = setTimeout(_anAtualizarPendencias, 15000);
+    if (!window._anRetomou) { window._anRetomou = 1; setTimeout(_anRetomar, 9000); }
   };
 }
 
