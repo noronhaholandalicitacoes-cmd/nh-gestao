@@ -422,19 +422,30 @@ function _anPreco(j) {
   o.usd = Math.round((o.in * 2 + o.out * 10) * (j._lote ? 0.5 : 1) / 1e4) / 100; if (j._lote) o.eco = true; if (j._ja) o.ja = true;
   return o;
 }
+/* O esquema é grande demais para a saída rígida da Anthropic ("compiled
+   grammar is too large", medido em 18/12/2026: recusava sempre, em silêncio,
+   e a análise saía na segunda tentativa). Então ele vai escrito no pedido e a
+   resposta é acertada aqui: lista que faltou vira [], opção escrita de outro
+   jeito ("Contratação") vira a da lista. */
+function _anAjustar(v, e, raiz) {
+  if (e.$ref) e = raiz.$defs[e.$ref.split('/').pop()];
+  if (e.type === 'object') { if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; Object.keys(e.properties).forEach(function (k) { var x = _anAjustar(v[k], e.properties[k], raiz); if (x === undefined) delete v[k]; else v[k] = x; }); return v; }
+  if (e.type === 'array') return (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []).filter(function (x) { return x != null; }).map(function (x) { return _anAjustar(x, e.items, raiz); }).filter(function (x) { return x !== undefined; });
+  if (e.type === 'boolean') return typeof v === 'boolean' ? v : /^(true|sim|1)$/i.test(String(v));
+  if (e.type === 'integer' || e.type === 'number') { var n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : undefined; }
+  v = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+  if (!e.enum || e.enum.indexOf(v) >= 0) return v;
+  var lim = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9%$]+/g, '_'); }, a = lim(v);
+  return e.enum.filter(function (x) { return lim(x) === a; })[0] || ['habilitacao', 'conferir', 'Outros', 'outro', 'media', 'medio', 'indefinido', 'nenhum'].filter(function (x) { return e.enum.indexOf(x) >= 0; })[0] || e.enum[0];
+}
 async function _anChamar(partes, eco) {
-  var op = { longo: true, formato: NH_ESQUEMA_ANALISE, esforco: 'medium' }, j;
-  try { j = await _anIA(partes, 64000, op, eco); }
-  catch (e) {
-    if (!/schema|output_config|grammar|format/i.test(e.message || '')) throw e;
-    console.warn('[análise] esquema recusado:', e.message);
-    delete op.formato;
-    j = await chamarClaude(_nhClaudeKey(), partes.concat([{ text: 'Responda só com um JSON que obedeça a este esquema:\n' + JSON.stringify(NH_ESQUEMA_ANALISE) }]), 64000, op);
-  }
+  var j = await _anIA(partes.concat([{ text: 'Responda SÓ com um JSON (sem texto antes ou depois) que obedeça a este esquema, com todos os campos:\n' + JSON.stringify(NH_ESQUEMA_ANALISE) }]), 64000, { longo: true, esforco: 'medium' }, eco);
   if (j.stop_reason === 'refusal') throw new Error('a IA se recusou a analisar este documento');
   var an = _nhLerAnaliseEdital(_nhClaudeTexto(j)), uso = _anPreco(j);
   _anContar(uso, false);
+  if (eco && (!an || !an.resumo)) _anLoteFim(eco.guarda);      /* resposta ruim não é reaproveitada */
   if (!an || !an.resumo) throw new Error('a IA não devolveu a análise' + (j.stop_reason === 'max_tokens' ? ' (documento grande demais: tire arquivos da lista)' : ''));
+  var cort = an._cortada; an = _anAjustar(an, NH_ESQUEMA_ANALISE, NH_ESQUEMA_ANALISE); if (cort) an._cortada = cort;
   return { an: an, uso: uso };
 }
 
