@@ -391,7 +391,8 @@ async function _anRetomar() {
     } catch (e) { console.warn('[análise] retomada', e); }
   }
 }
-function nhAnaAgora(chave) { _anPressa[chave] = 1; _anEstado(chave, 'Certo, fazendo agora…'); }
+var _anAcorda = {};
+function nhAnaAgora(chave) { _anPressa[chave] = 1; _anEstado(chave, 'Certo, fazendo agora…'); if (_anAcorda[chave]) _anAcorda[chave](); }
 /* eco = {chave, fase, marca}: marca muda se os arquivos mudarem. */
 async function _anIA(partes, maxTok, op, eco) {
   if (!eco || _anPressa[eco.chave]) return chamarClaude(_nhClaudeKey(), partes, maxTok, op);
@@ -406,7 +407,8 @@ async function _anIA(partes, maxTok, op, eco) {
   for (;;) {
     var min = Math.round((Date.now() - ini) / 60000);
     if (!_anPressa[eco.chave]) _anEstado(eco.chave, (eco.fase === 'hab' ? 'Segunda leitura' : 'Leitura') + ' na fila econômica, pela metade do preço' + (min > 0 ? ' · há ' + min + ' min' : '') + '. Costuma sair em menos de 1 hora; pode continuar trabalhando.', true);
-    for (var s = 0; s < (min < 3 ? 15 : 40) && !_anPressa[eco.chave]; s++) await new Promise(function (r) { setTimeout(r, 1000); });
+    /* Um relógio só: aba escondida atrasa quem conta de segundo em segundo. */
+    if (!_anPressa[eco.chave]) await new Promise(function (r) { _anAcorda[eco.chave] = r; setTimeout(r, min < 10 ? 15000 : 40000); });
     var j = null; try { j = await _anPost('/api/ia/lote', { id: id, cancelar: !!_anPressa[eco.chave] }); seguidas = 0; } catch (e2) { if (++seguidas > 20) throw e2; if (e2.st === 404) j = { falhou: 'sumiu' }; }
     if (j && j.content) { var h = _anLotes()[k]; if (h && h.pago) j._ja = true; else if (h) { h.pago = 1; _anLoteGrava(k, h); } return j; }
     if (j && (j.falhou || j.cancelado)) {
