@@ -121,6 +121,19 @@
   /** Confere uma lista de itens.
    *  o: {T, completo, pncp:[{n,desc,unid,qtd,vunit,total}], total (R$ do edital), declarados}
    *  Devolve {itens, st:'ok'|'conferir'|'trava', resumo, motivos, notas, linhas, pontos} */
+  /* O PNCP às vezes publica só o total de cada lote. Se a soma das linhas,
+     na ordem, dá exatamente esses totais, a tabela está provada. */
+  function porLote(l, pn) {
+    if (!pn.length || pn.length >= l.length) return false;
+    var x = 0;
+    for (var j = 0; j < pn.length; j++) {
+      var alvo = pn[j].total || pn[j].qtd * pn[j].vunit, s = 0, tol = 0.05 + l.length * 0.01;
+      if (!(alvo > 0)) return false;
+      while (x < l.length && s < alvo - tol) { if (!(l[x].qtd > 0 && l[x].vunit > 0)) return false; s += l[x].qtd * l[x].vunit; x++; }
+      if (Math.abs(s - alvo) > tol) return false;
+    }
+    return x === l.length;
+  }
   function conferir(bruta, o) {
     o = o || {};
     var T = o.T, pn = (o.pncp || []).slice(), motivos = [], notas = [], linhas = {}, graves = 0, prov = 0, noTx = 0, vistos = {}, dup = 0;
@@ -136,12 +149,12 @@
     if (ns.every(function (n) { return n > 0; }) && Math.min.apply(null, ns) === 1 && max <= l.length * 1.6 + 2) for (var n = 1; n <= max; n++) if (ns.indexOf(n) < 0) falt.push(n);
 
     var lotes = pn.length && pn.every(function (p) { return /^\W*(lote|grupo)\b/i.test(p.desc || ''); }) && pn.length < l.length;
-    var usaPn = pn.length && !lotes && pn.length >= l.length * 0.5, liga = usaPn ? casar(l, pn) : [], corr = 0, semPar = [], meses = {};
+    var somaLote = porLote(l, pn), usaPn = pn.length && !lotes && !somaLote && pn.length >= l.length * 0.5, liga = usaPn ? casar(l, pn) : [], corr = 0, semPar = [], meses = {};
     var unico = l.length === 1 && pn.length === 1;
     if (unico) liga = [0];
 
     l.forEach(function (i, x) {
-      var p = liga.length && liga[x] >= 0 ? pn[liga[x]] : null, pa = prova(T, i.qtd, i.vunit), ok = pa === 'par';
+      var p = liga.length && liga[x] >= 0 ? pn[liga[x]] : null, pa = prova(T, i.qtd, i.vunit), ok = pa === 'par' || somaLote;
       if (p) {
         var dq = p.qtd > 0 && !igual(i.qtd, p.qtd), du = p.vunit > 0 && !igual(i.vunit, p.vunit) && Math.abs(i.vunit - p.vunit) > 0.0051;
         if (!dq && !du) ok = true;
@@ -176,18 +189,20 @@
 
     /* Soma × total do edital. */
     var soma = l.reduce(function (s, i) { return s + (i.qtd || 0) * (i.vunit || 0) * (i.meses || 1); }, 0), fecha = false;
-    if (o.total > 0 && soma > 0) {
-      var r = o.total / soma;
-      fecha = Math.abs(r - 1) < 0.005;
-      var mt = MESES.filter(function (z) { return Math.abs(r - z) < z * 0.005; })[0];
+    /* Prova é bater em centavos; perto disso não acusa, mas também não prova. */
+    var tPn = pn.reduce(function (s, p) { return s + (p.total || 0); }, 0), total = o.total > 0 ? o.total : tPn, folga = 0.05 + l.length * 0.01;
+    if (total > 0 && soma > 0) {
+      var r = total / soma, perto = Math.abs(r - 1) < 0.005;
+      fecha = Math.abs(total - soma) <= folga || tPn > 0 && Math.abs(tPn - soma) <= folga;
+      var mt = MESES.filter(function (z) { return Math.abs(total - soma * z) <= folga * z; })[0];
       if (!fecha && mt) { fecha = true; notas.push('os valores são por mês: a soma × ' + mt + ' dá o total do edital'); l.forEach(function (i) { if (!/m[eê]s|mensal|di[aá]ria/i.test(i.unid)) i.meses = mt; }); }
-      if (!fecha && prov < l.length) motivos.push('a soma dos itens dá ' + rs(Math.round(soma * 100) / 100) + ' e o edital fala em ' + rs(o.total));
+      if (!fecha && !perto && prov < l.length) motivos.push('a soma dos itens dá ' + rs(Math.round(soma * 100) / 100) + ' e ' + (o.total > 0 ? 'o edital fala em ' : 'o PNCP publicou ') + rs(total));
     }
     l.forEach(function (i) { if (i.meses) i.unid = (String(i.unid || 'un').slice(0, 13) + '/mês'); });
     if (graves) { motivos.unshift(graves + (graves > 1 ? ' itens com diferença que o edital não resolveu' : ' item com diferença que o edital não resolveu')); if (graves > Math.max(0, l.length * 0.02) && !fecha) trava = true; }
     var st = trava ? 'trava' : motivos.length || Object.keys(linhas).length ? 'conferir' : 'ok';
     /* Sem nenhuma segunda fonte ninguém pode dizer que está conferido. */
-    var fontes = [usaPn || unico ? 'PNCP' : '', noTx >= l.length * 0.5 ? 'texto do edital' : '', fecha ? 'soma total' : ''].filter(Boolean);
+    var fontes = [usaPn || unico ? 'PNCP' : '', somaLote ? 'o total de cada lote no PNCP' : '', noTx >= l.length * 0.5 ? 'texto do edital' : '', fecha ? 'soma total' : ''].filter(Boolean);
     if (st === 'ok' && (!fontes.length || prov < l.length * 0.9 && !fecha)) { st = 'conferir'; motivos.push(temTexto ? 'só ' + prov + ' de ' + l.length + ' itens foram achados no texto' : 'não havia outra fonte para comparar'); }
     var ref = Math.max(usaPn ? pn.length : 0, o.declarados || 0, l.length);
     return {

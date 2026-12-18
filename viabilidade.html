@@ -1245,7 +1245,7 @@ body.light-theme #login-screen.nh-acesso{background:var(--bg)!important}
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.0/firebase-auth-compat.js"></script>
-<script src="nh-precos.js?v=20261217"></script>
+<script src="nh-precos.js?v=20261218"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyBhcpJP9dRM0SEJsGfcNUXYb1rTMdEDw6M",authDomain:"nh-licitacoes.firebaseapp.com",projectId:"nh-licitacoes",storageBucket:"nh-licitacoes.firebasestorage.app",messagingSenderId:"1081646053691",appId:"1:1081646053691:web:a8abcb5792d026ade71f1e"};
 (function(){try{if(!localStorage.getItem("nh_idb_limpo_v1")){var _dbs=["firestore/[DEFAULT]/nh-licitacoes/main","firebaseLocalStorageDb"];if(window.indexedDB&&indexedDB.databases){indexedDB.databases().then(function(list){(list||[]).forEach(function(d){if(d&&d.name&&d.name.indexOf("firestore")!==-1){try{indexedDB.deleteDatabase(d.name);}catch(e){}}});});}else{_dbs.forEach(function(n){try{indexedDB.deleteDatabase(n);}catch(e){}});}localStorage.setItem("nh_idb_limpo_v1","1");}}catch(e){}})();
@@ -3952,7 +3952,7 @@ function renderItens(id){
   }
 
   var resp = (d && d.resposta) || {};
-  if(_itAdesao(id)){
+  if(_itAdesao(id) && !_itForma(id).travado){
     var mk = resp.marcados || {}, q = itens.filter(function(_i, ix){ return mk[String(ix)]; }).length;
     return '<button type="button" class="itens-bt'+(q ? ' feito' : '')+'" onclick="itensAbrir(\''+esc(id)+'\')">'+
       '<span class="itens-bt-ic">'+vdIco('check')+'</span>'+
@@ -3965,7 +3965,7 @@ function renderItens(id){
     return '<button type="button" class="itens-bt parcial" onclick="itensAbrir(\''+esc(id)+'\')">'+
       '<span class="itens-bt-ic">'+vdIco('moeda')+'</span>'+
       '<span class="itens-bt-txt"><b>Preços por item</b>'+
-        '<i>a NH está confirmando como este edital é disputado</i></span>'+
+        '<i>'+(F.listaPendente?'a NH está conferindo a lista de itens':'a NH está confirmando como este edital é disputado')+'</i></span>'+
       '<span class="itens-bt-seta">›</span></button>';
   }
   /* Conta só o que foi respondido de verdade, no formato da disputa. */
@@ -4130,6 +4130,8 @@ function _itRotSalvar(id){ var F = _itForma(id); return F.adesao ? '💾 Enviar 
    A IA lê no edital a forma da disputa e cria os campos; aqui a tela diz
    em português o que preencher, com a frase do edital que manda. */
 function _itNotaForma(F){
+  if(F.listaPendente)
+    return '<div class="itens-nota"><b>Ainda não preencha.</b> A NH está conferindo se a lista de itens está igual à do edital. Assim que conferir, os campos abrem aqui para você.</div>';
   if(F.travado)
     return '<div class="itens-nota"><b>Ainda não preencha.</b> A NH está confirmando no edital como será a disputa (por valor, por desconto ou por taxa). '
       + 'Assim que confirmar, os campos certos abrem aqui para você.';
@@ -4316,7 +4318,7 @@ async function itensSalvar(){
   var btn = document.getElementById('it-salvar');
   var dados = itensColetar(id);
   if(!dados) return;
-  if(dados.travado){ toast('A NH ainda está confirmando como este edital é disputado.', 'err'); return; }
+  if(dados.travado){ toast('A NH ainda está conferindo este edital. Assim que terminar, abre para você.', 'err'); return; }
   if(dados.ruins){ toast(dados.ruins === 1 ? 'Há 1 campo com número que não dá para usar — está em vermelho.' : 'Há '+dados.ruins+' campos com número que não dá para usar — estão em vermelho.', 'err'); return; }
   if(dados.adesao && !Object.keys(dados.marcados).length &&
      !confirm('Nenhum item marcado. Enviar assim diz à NH que você não quer nenhum item deste credenciamento. Continuar?')) return;

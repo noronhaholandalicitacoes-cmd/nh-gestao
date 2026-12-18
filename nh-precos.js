@@ -167,11 +167,15 @@
     return Object.keys(v).some(function (k) { return Number(v[k]) > 0; }) || Object.keys(c).some(function (k) { return c[k] && Object.keys(c[k]).length; });
   }
 
+  /* A lista de itens não fechou na conferência e ninguém da NH olhou ainda
+     (18/12/2026). Quem já respondeu não é travado. */
+  function listaPendente(doc) { var c = doc && doc.conferencia, r = doc && doc.resposta; return !!(c && c.trava && !c.ok) && !temResposta(doc) && !(r && r.marcados && Object.keys(r.marcados).length); }
+
   /** A forma que vale para este processo, já com a trava resolvida.
    *  proc: {modalidade, disputa, titulo, objeto} */
   function forma(doc, proc) {
     doc = doc || {}; proc = proc || {};
-    if (ehAdesao(doc.modo, proc.modalidade, proc.disputa, proc.titulo, proc.objeto)) return { adesao: true, campos: [], fixos: [], travado: false, aConferir: false, titulo: 'Credenciamento' };
+    if (ehAdesao(doc.modo, proc.modalidade, proc.disputa, proc.titulo, proc.objeto)) return { adesao: true, campos: [], fixos: [], travado: listaPendente(doc), listaPendente: listaPendente(doc), aConferir: false, titulo: 'Credenciamento' };
     var nh = doc.formaNH && limpar(doc.formaNH), ia = !nh && doc.forma && limpar(doc.forma), F = nh || ia || padrao();
     F.adesao = false; F.daNH = !!nh; F.daIA = !!ia; F.padrao = ehPadrao(F);
     if (nh) { F.aConferir = false; F.motivo = ''; }
@@ -181,7 +185,8 @@
       F.aConferir = !!s; F.motivo = s;
     }
     /* Quem já respondeu continua vendo o que respondeu; a equipe é avisada. */
-    F.travado = F.aConferir && !(F.padrao && temResposta(doc));
+    F.listaPendente = listaPendente(doc);
+    F.travado = (F.aConferir && !(F.padrao && temResposta(doc))) || F.listaPendente;
     /* Havia preço em R$ e a disputa é de outro jeito: avisar dos dois lados. */
     var v = (doc.resposta && doc.resposta.valores) || {};
     F.sobraramReais = !F.campos.some(function (c) { return c.id === 'valor'; }) && Object.keys(v).some(function (k) { return Number(v[k]) > 0; });

@@ -29,8 +29,9 @@ function _anClasse(nome) {
   var n = String(nome || '').replace(/[_\-.]+/g, ' ');
   var doEdital = /edital|aviso|termo de ref|\btr\b|anexo|minuta|modelo|projeto b|estudo t|errata|retifica|esclarec|planilha/i.test(n);
   var seu = !doEdital && /certid|\bcnds?\b|cndt|fgts|\bcrf\b|contrato social|altera[cç][aã]o contratual|\bcnpj\b|\brg\b|\bcnh\b|\bcpf\b|balan[cç]o|\bdre\b|atestado|procura[cç]|alvar|habilita[cç]|declara[cç]|dossi|proposta|comprovante|sicaf|fal[eê]ncia|inscri[cç][aã]o|federal|estadual|trabalhista/i.test(n);
-  var ordem = /edital|aviso/i.test(n) ? 0 : /errata|retifica|esclarec|impugna|adendo|termo de ref|\btr\b|projeto b[aá]sico/i.test(n) ? 1
-    : /planilha|or[cç]amento|anexo|modelo/i.test(n) ? 2 : /minuta|contrato|\bata\b/i.test(n) ? 3 : /\betp\b|estudo t/i.test(n) ? 5 : 4;
+  /* Preparatórios: não são fonte de item, preço nem exigência (18/12/2026). */
+  var ordem = /\betp\b|estudo t[eé]cnico|mapa de (gerenciamento|risco|pre[cç]o|cota)|pesquisa de pre[cç]o|cota[cç][oõ]es/i.test(n) ? 5 : /edital|aviso/i.test(n) ? 0 : /errata|retifica|esclarec|impugna|adendo|termo de ref|\btr\b|projeto b[aá]sico/i.test(n) ? 1
+    : /planilha|or[cç]amento|anexo|modelo/i.test(n) ? 2 : /minuta|contrato|\bata\b/i.test(n) ? 3 : 4;
   return { ordem: ordem, seu: seu };
 }
 function _anNovoArq(o) { var c = _anClasse(o.nome); o.ordem = c.ordem; o.seu = c.seu; o.usar = o.de === 'manual' || !c.seu; return o; }
@@ -174,11 +175,18 @@ function _anSemRepeticao(pags) {
   var c = {}, k = function (l) { return l.trim().replace(/\d+/g, '#'); };
   pags.forEach(function (p) { var v = {}; p.split('\n').forEach(function (l) { var q = k(l); if (q.length > 3 && q.length < 160 && !v[q]) { v[q] = 1; c[q] = (c[q] || 0) + 1; } }); });
   var min = pags.length * 0.6;
-  return pags.map(function (p, i) { return i === 0 ? p : p.split('\n').filter(function (l) { return !(c[k(l)] > min); }).join('\n'); });
+  return pags.map(function (p, i) { return i === 0 ? p : p.split('\n').filter(function (l) { return !(c[k(l)] > min) || /\d,\d{2}/.test(l); }).join('\n'); });
 }
 function _anXml(x) {
   return x.replace(/<w:tab\/>/g, ' ').replace(/<\/w:tc>/g, ' | ').replace(/<\/w:p>|<w:br[^>]*>|<\/w:tr>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+}
+/* A biblioteca do Excel escreve número à americana (4.14); aqui vira 4,14. */
+function _anNumeroBr(ws) {
+  Object.keys(ws || {}).forEach(function (c) {
+    var x = ws[c]; if (c[0] === '!' || !x || x.t !== 'n' || !x.w || !/^[\sR$%()\-]*\d{1,3}(,?\d{3})*(\.\d+)?[\s%()]*$/.test(x.w)) return;
+    x.w = x.w.trim().replace(/[.,]/g, function (s) { return s === '.' ? ',' : '.'; });
+  });
 }
 async function _anLerUm(nome, buf, lim, prog, nivel, saida) {
   var ext = (String(nome).match(/\.([a-z0-9]{2,5})$/i) || [])[1] || '', u = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
@@ -186,11 +194,13 @@ async function _anLerUm(nome, buf, lim, prog, nivel, saida) {
   if (u[0] === 0x25 && u[1] === 0x50) ext = 'pdf';              /* vale o conteúdo, não o nome */
   else if (u[0] === 0x50 && u[1] === 0x4b && !/^(docx|xlsx)$/.test(ext)) ext = 'zip';
   if (ext === 'zip') {
-    if (nivel > 1) { saida.fora.push(nome + ' (zip dentro de zip)'); return; }
+    if (nivel > 3) { saida.fora.push(nome + ' (zip dentro de zip)'); return; }
     var l = (await _anZip(buf)).map(function (e) { var c = _anClasse(e.nome.split('/').pop()); e.ordem = c.ordem; return e; }).sort(function (a, b) { return a.ordem - b.ordem; }).slice(0, 40);
     for (var i = 0; i < l.length; i++) try { await _anLerUm(l[i].nome.split('/').pop(), await l[i].ler(), lim, prog, nivel + 1, saida); } catch (e) { saida.fora.push(l[i].nome.split('/').pop() + ' (' + e.message + ')'); }
     return;
   }
+  /* Com o TR na mão e muito texto lido, o preparatório só encarece e confunde. */
+  if (AN_MAX_TEXTO - lim.txt > 200000 && _anClasse(nome).ordem === 5 && saida.lidos.some(function (x) { return /termo de ref|\btr\b|projeto b[aá]sico/i.test(String(x.nome).replace(/[_\-.]+/g, ' ')); })) { saida.dispensados.push(nome); return; }
   var r = { nome: nome, pags: null, texto: '', imgs: [] };
   if (ext === 'pdf') {
     var p = await _anPdf(buf, lim, prog ? function (a, b) { prog(nome + ' — página ' + a + ' de ' + b); } : null);
@@ -202,7 +212,8 @@ async function _anLerUm(nome, buf, lim, prog, nivel, saida) {
     r.texto = _anXml(new TextDecoder().decode(await d.ler()));
   } else if (/^xlsx?$/.test(ext)) {
     var w = XLSX.read(new Uint8Array(buf), { type: 'array' });
-    r.texto = w.SheetNames.slice(0, 12).map(function (n) { return '[planilha ' + n + ']\n' + XLSX.utils.sheet_to_csv(w.Sheets[n], { FS: ' | ', blankrows: false }).replace(/( \| ){2,}/g, ' | ').slice(0, 80000); }).join('\n');
+    w.SheetNames.slice(0, 12).forEach(function (n) { _anNumeroBr(w.Sheets[n]); });
+    r.texto = w.SheetNames.slice(0, 12).map(function (n) { return '[planilha ' + n + ']\n' + XLSX.utils.sheet_to_csv(w.Sheets[n], { FS: ' | ', blankrows: false }).replace(/( \| ){2,}/g, ' | ').replace(/(^| \| )"([^"\n]*)"(?= \| |$)/gm, '$1$2').slice(0, 80000); }).join('\n');
   } else if (/^(txt|csv)$/.test(ext)) r.texto = new TextDecoder().decode(buf);
   else if (/^(png|jpe?g|webp)$/.test(ext) && buf.byteLength < 4.5e6 && lim.img > 0) {
     lim.img--; var b = ''; u = new Uint8Array(buf); for (var j = 0; j < u.length; j += 32768) b += String.fromCharCode.apply(null, u.subarray(j, j + 32768));
@@ -217,7 +228,7 @@ async function _anLerUm(nome, buf, lim, prog, nivel, saida) {
   lim.txt -= r.texto.length; saida.lidos.push(r);
 }
 async function _anLer(arqs, prog) {
-  var saida = { lidos: [], fora: [] }, lim = { txt: AN_MAX_TEXTO, img: AN_MAX_IMG };
+  var saida = { lidos: [], fora: [], dispensados: [] }, lim = { txt: AN_MAX_TEXTO, img: AN_MAX_IMG };
   for (var i = 0; i < arqs.length; i++) {
     if (prog) prog('Lendo ' + arqs[i].nome.split(' / ').pop());
     try { await _anLerUm(arqs[i].nome + (arqs[i].gdoc && !AN_LEGIVEL.test(arqs[i].nome) ? '.txt' : ''), await _anBaixar(arqs[i]), lim, prog, 0, saida); }
@@ -251,7 +262,7 @@ var NH_ESQUEMA_ANALISE = (function () {
     viabilidade: obj(['motivo', 'justificativa'], { nota: { type: 'number' }, risco: E('baixo', 'medio', 'alto'),
       contrato: obj(['tipo', 'reajuste', 'recomposicao', 'garantia', 'pagamento'], { srp: E('sim', 'nao', 'indefinido'), risco: E('baixo', 'medio', 'alto'), riscos: lista(S) }) }),
     decisao: obj(['resumo', 'exequibilidade'], { custos: lista(linha), operacao: lista(linha), perguntas: lista(S) }),
-    habilitacao: lista(obj(['doc', 'exigencia', 'acao', 'pag', 'trecho'], { tipo: { type: 'string', enum: AN_TIPOS }, categoria: E('Jurídica', 'Fiscal e trabalhista', 'Econômico-financeira', 'Técnica', 'Declarações', 'Outros'), obrigatorio: B, atestado_atende: E('sim', 'conferir', 'nao', 'nao_se_aplica') })),
+    habilitacao: lista(obj(['doc', 'exigencia', 'acao', 'pag', 'trecho'], { tipo: { type: 'string', enum: AN_TIPOS }, categoria: E('Jurídica', 'Fiscal e trabalhista', 'Econômico-financeira', 'Técnica', 'Declarações', 'Outros'), obrigatorio: B, atestado_atende: E('sim', 'conferir', 'nao', 'nao_se_aplica'), momento: E('proposta', 'habilitacao', 'contratacao') })),
     riscos: lista(obj(['titulo', 'explicacao', 'pag', 'trecho'], { gravidade: E('alta', 'media', 'baixa') })),
     prazos: lista(obj(['nome', 'quando', 'descricao', 'pag', 'trecho'])),
     disputa: lista(linha), participacao: lista(linha), garantias: lista(linha), execucao: lista(linha),
@@ -262,31 +273,47 @@ var NH_ESQUEMA_ANALISE = (function () {
   return o;
 })();
 
-function _nhPromptAnaliseEdital(hoje, at, ctx, temImagem) {
-  return 'HOJE É ' + hoje + '. Você é um consultor sênior de licitações públicas (Lei 14.133/2021). Acima estão os documentos de UMA licitação, em texto; "[pág. N]" marca a página' + (temImagem ? ', e as páginas escaneadas vão como imagem' : '') + '. ' +
-    'Faça, numa leitura só, a análise que a equipe usa para habilitar, o sócio usa para decidir e o cliente usa para precificar.\n\n' +
-    'REGRAS GERAIS\n' +
-    '- "pag" é a página ("" se não souber). "trecho" é a frase do documento copiada LITERALMENTE, até 200 caracteres; obrigatório em precificacao, habilitacao e riscos, e "" nos demais.\n' +
-    '- Não invente: o que o documento não diz fica fora ou "não informado". Datas em dd/mm/aaaa hh:mm. Textos curtos.\n' +
-    '- Não cite o nome da empresa cliente nem o conteúdo dos atestados dela fora de "habilitacao".\n\n' +
-    'PRECIFICACAO — a parte que NÃO pode errar: preço no formato errado desclassifica a empresa.\n' +
+function _nhPromptAnaliseEdital(hoje, at, ctx, temImagem, ramos) {
+  return 'HOJE É ' + hoje + '. Você é o analista-chefe de uma assessoria de licitações (Lei 14.133/2021) e a sua leitura decide se a empresa entra na disputa, com quais documentos e com que preço. Acima estão os documentos de UMA licitação, em texto; "[pág. N]" marca a página' + (temImagem ? ', e as páginas escaneadas vão como imagem' : '') + '. ' +
+    'Uma exigência esquecida inabilita a empresa; um item ou preço errado dá prejuízo. Faça, numa leitura só, a análise que a equipe usa para habilitar, o sócio para decidir e o cliente para precificar.\n\n' +
+    'COMO LER\n' +
+    '1. Leia todos os arquivos até o fim, inclusive anexos: exigência de habilitação aparece também no TR, no anexo de habilitação, na minuta do contrato e no meio das obrigações.\n' +
+    '2. Se dois documentos se contradizem, vale nesta ordem: errata, adendo ou edital retificado mais novo; edital; TR ou projeto básico; minuta do contrato. O estudo técnico preliminar (ETP), a pesquisa de preços e mapas de cotação são preparatórios: nunca tire deles item, quantidade, preço ou exigência se o TR ou o edital trouxer. Registre a contradição em "riscos".\n' +
+    '3. "pag" é a página em que a frase está ("" se não souber). "trecho" é a frase do documento copiada LITERALMENTE, até 200 caracteres: o sistema procura essa frase no edital e marca como suspeito o que não achar. É obrigatório em precificacao, habilitacao e riscos, e "" nos demais.\n' +
+    '4. Não invente nem complete com o que é comum em outros editais: o que o documento não diz fica fora ou "não informado". Datas em dd/mm/aaaa hh:mm. Textos curtos, em português simples.\n' +
+    '5. Não cite o nome da empresa cliente nem o conteúdo dos atestados dela fora de "habilitacao".\n\n' +
+    (ramos && ramos.length ? 'RAMO DESTE EDITAL\n' + ramos.map(function (r) {
+      return r.nome + '.\n- Documentos que costumam aparecer neste ramo (PROCURE cada um no texto; só inclua o que este edital exige de fato): ' + r.doc + '.\n- O que muda o preço neste ramo (responda em "decisao.custos" com o que o edital diz; se ele for omisso, vire pergunta ou risco): ' + r.preco + '.';
+    }).join('\n') + '\n\n' : '') +
+    'PRECIFICACAO — preço no formato errado desclassifica a empresa\n' +
     'Descubra como o lance é dado, lendo o critério de julgamento, o modo de disputa, o modelo de proposta e a planilha. NÃO presuma menor preço. Passagens aéreas, vale-alimentação, combustível, gestão de frota, peças e obras por tabela, medicamentos por CMED/ABCFARMA, estágio e publicidade costumam ser disputados por PERCENTUAL (maior desconto ou menor taxa de administração/agenciamento) ou por valor da taxa, com o gasto em si apenas repassado; folha de pagamento, concessão e leilão, por maior oferta.\n' +
-    '- "criterio", "titulo" (ex.: "Maior desconto sobre a tabela SINAPI"), "explicacao": 1 ou 2 frases simples para o cliente leigo saber o que o número dele significa.\n' +
+    '- "criterio", "titulo" (ex.: "Maior desconto sobre a tabela SINAPI"), "explicacao": 1 ou 2 frases simples para o cliente leigo saber o que o número dele significa, dizendo se o valor é por unidade, por mês, por ano ou pelo contrato todo.\n' +
     '- "campos": crie exatamente os campos que a empresa precisa decidir para dar o lance neste edital. "un": R$, %, num ou texto. "papel": lance (é disputado) ou info (só vai na proposta). "melhor": quem ganha, menor ou maior ("nenhum" em info). "negativo": true só se o edital aceita taxa negativa. "base": sobre o que o percentual incide. "sobre_estimado": true só se incide sobre o valor estimado do próprio item. "ajuda": o que digitar, com exemplo. "itens": números dos itens em que o campo vale, [] = todos.\n' +
     '- No caso comum (menor preço por item ou lote) use UM campo: rotulo "Meu valor mínimo", un R$, lance, menor, sobre_estimado true.\n' +
-    '- "itens_fixos": números dos itens que não entram na disputa (repasse, valor fixo). "trecho": a frase que define o critério. "certeza": alta só quando essa frase é clara; se há contradição entre edital, TR e planilha, use baixa e explique em "explicacao".\n\n' +
+    '- "itens_fixos": números dos itens que não entram na disputa (repasse, verba de peças, valor fixo). "trecho": a frase que define o critério. "certeza": alta só quando essa frase é clara; se há contradição entre edital, TR e planilha, use baixa e explique em "explicacao".\n\n' +
     'VIABILIDADE\n' +
     '- "nota" de 0 a 10: vale a pena disputar? Pese porte e valor, se o estimado cobre os custos que o TR impõe, dificuldade da operação e da habilitação, concorrência prevista, preços já praticados, CAPAG (A/B bom pagador; C/D atraso provável) e o contrato (registro de preços não obriga a comprar; mão de obra depende de repactuação). "motivo": uma frase. "justificativa": 3 a 5 frases para o sócio da empresa, que não leu o edital.\n' +
     '- "contrato": use o edital e o histórico abaixo; até 6 riscos curtos.\n\n' +
     'DECISAO — para quem não vai ler o TR\n' +
     '- "custos": tudo o que entra no preço, com os números do TR (postos e jornada, piso/convenção, adicionais, uniforme/EPI, materiais, equipamentos, veículos, deslocamento, seguros, BDI/encargos, quantidades e frequências). "operacao": o que a empresa precisa ter ou fazer (equipe, responsável técnico, estrutura local, prazo de mobilização, licenças, visita, amostra). "exequibilidade": como o órgão julga se o preço é exequível e a validade da proposta. "perguntas": 3 a 6 perguntas diretas.\n\n' +
-    'HABILITACAO — uma linha por documento exigido\n' +
+    'HABILITACAO — a lista completa e fiel do que esta empresa tem de apresentar\n' +
+    '- Percorra uma por uma: jurídica; fiscal, social e trabalhista; econômico-financeira; técnica (da empresa E do profissional); declarações; e documentos pedidos junto da proposta (catálogo, ficha, registro do produto, amostra, planilha). Uma linha por DOCUMENTO: se uma cláusula pede três documentos, são três linhas. Não junte CREA com atestado, nem FGTS com certidão federal. O mesmo documento citado em vários lugares entra uma vez.\n' +
+    '- "doc": o nome curto e reconhecível (ex.: "Registro da empresa no CREA", "AFE da ANVISA", "Balanço dos 2 últimos exercícios").\n' +
+    '- "exigencia": o que exatamente é pedido, com TODO número e condição: quantidade ou percentual mínimo do atestado, se aceita soma de atestados, tempo de experiência, exercícios do balanço, índice e valor mínimo, percentual de capital ou patrimônio, validade ou prazo máximo desde a emissão, reconhecimento de firma, alternativa aceita ("ou").\n' +
     '- "tipo" identifica o documento: federal (Receita/PGFN/INSS), fgts, cndt, estadual, municipal, falencia, balanco, indices (índices, capital ou patrimônio mínimo), atestado, conselho (CREA, CRA...), contrato_social, cnpj, socios, inscricao (estadual/municipal), alvara, declaracao, outro. O sistema confere a validade sozinho: não opine sobre a situação.\n' +
-    '- "acao": como providenciar, se faltar. Para tipo atestado, compare com os atestados da empresa abaixo e diga em "atestado_atende" (sim, conferir ou nao; nos demais nao_se_aplica) e em "acao" o porquê.\n' +
-    '- Declarações: tipo declaracao, e em "acao" o que precisam afirmar e se há modelo em anexo.\n\n' +
+    '- "momento": proposta (vai com a proposta ou antes), habilitacao, ou contratacao (só o vencedor apresenta, para assinar o contrato ou começar). Documento do contrato marcado como habilitação faz a empresa desistir à toa; o contrário a inabilita.\n' +
+    '- "obrigatorio": false só quando o edital diz que é facultativo, alternativo ou só para um caso (consórcio, cooperativa, ME/EPP, recuperação judicial, filial); diga o caso em "exigencia".\n' +
+    '- "acao": como providenciar, se faltar. Para tipo atestado, compare com os atestados da empresa abaixo em três pontos: mesmo serviço, quantidade mínima e prazo mínimo. "atestado_atende": sim só se os três estiverem escritos no atestado e cobrirem o que o edital pede; conferir se o serviço é o mesmo mas a quantidade ou o prazo não aparece; nao se nenhum é do mesmo serviço (nos demais tipos, nao_se_aplica). Em "acao", diga qual atestado serve e o que falta nele.\n' +
+    '- Declarações: tipo declaracao, e em "acao" o que precisam afirmar e se há modelo em anexo. Declarações marcadas no próprio sistema da disputa vão numa linha só.\n\n' +
+    'ITENS — a planilha em que o cliente vai pôr preço\n' +
+    '- Fonte: a tabela do TR (ou da planilha ou do modelo de proposta) na versão mais nova. Nunca a do ETP nem a da pesquisa de preços. Se a mesma tabela se repete, use uma só vez.\n' +
+    '- "itens_total": conte as LINHAS da tabela antes de escrever. Se a disputa é por lote ou global, conte as linhas de dentro do lote, não o lote. "itens": uma entrada para CADA linha, na ordem, até ' + AN_MAX_ITENS + ', sem resumir. O objeto ou o lote nunca é um item, salvo se a tabela tem mesmo uma linha só. Cota reservada para ME/EPP é outro item.\n' +
+    '- A descrição pode estar quebrada em várias linhas e os números virem só na última: junte pela numeração, sem passar número de um item para outro.\n' +
+    '- "n": número do item no edital (com o lote, se a numeração recomeça: "2.1"). "descricao": até 160 caracteres, mantendo o que muda o preço (medida, potência, capacidade, concentração, marca de referência). "qtd": a quantidade que multiplica o preço unitário, sem trocar com o número de meses, o código do produto ou a quantidade por pacote. "un": a unidade da tabela; se o preço é mensal, escreva "mês" ou "posto/mês". "valor_unit": o preço de UMA unidade, nunca o total da linha; só números no formato brasileiro, com todas as casas decimais ("" se sigiloso). Confira: qtd × valor_unit tem de dar o total da linha.\n' +
+    '- "colunas": só o que a proposta exige por item além do preço.\n\n' +
     'DEMAIS\n' +
-    '- "resumo": 4 a 6 frases. "riscos": cláusulas restritivas ou fora da lei, multas, prazos apertados, pagamento demorado, amostra/visita obrigatória. "prazos": impugnação, esclarecimento, sessão, documentos, assinatura, início. "disputa": modo, intervalo de lances, desempate, amostra. "participacao": ME/EPP, cotas, consórcio, subcontratação. "execucao": local, vigência, medição, pagamento, reajuste, penalidades.\n' +
-    '- "itens_total": quantas LINHAS tem a tabela de itens do TR, da planilha ou do modelo de proposta. Se a disputa é por lote ou global, conte as linhas de dentro do lote, não o lote. "itens": uma entrada para CADA linha dessa tabela, na ordem, até ' + AN_MAX_ITENS + '. Nunca resuma a tabela nem coloque o objeto ou o lote como item único; um item só, apenas se a tabela tem mesmo uma linha. Cada item com o número do edital em "n", descrição de até 160 caracteres, "qtd" e "valor_unit" só com números no formato brasileiro ("" se sigiloso). "colunas": só o que a proposta exige por item além do preço.\n\n' +
+    '- "resumo": 4 a 6 frases. "valor_estimado": o total da contratação como está no edital. "riscos": cláusulas restritivas ou fora da lei, multas, prazos apertados, pagamento demorado, amostra/visita obrigatória, contradições. "prazos": impugnação, esclarecimento, sessão, documentos, assinatura, início. "disputa": modo, intervalo de lances, desempate, amostra. "participacao": ME/EPP, cotas, consórcio, subcontratação. "execucao": local, vigência, medição, pagamento, reajuste, penalidades.\n\n' +
+    'ANTES DE RESPONDER, confira em silêncio: toda cláusula de habilitação virou linha; cada "trecho" está igual ao texto; "itens" tem a mesma quantidade de "itens_total" e a conta de cada linha fecha.\n\n' +
     'ATESTADOS DA EMPRESA (objeto — contratante — quantidades):\n' + (at && at.length ? at.join('\n') : '(nenhum informado: use "conferir")') + '\n\n' +
     'O QUE O SISTEMA JÁ SABE SOBRE ESTE PROCESSO (para a viabilidade):\n' + (ctx ? JSON.stringify(ctx) : '(edital avulso)');
 }
@@ -326,6 +353,64 @@ async function _anChamar(partes) {
   _anContar(uso, false);
   if (!an || !an.resumo) throw new Error('a IA não devolveu a análise' + (j.stop_reason === 'max_tokens' ? ' (documento grande demais: tire arquivos da lista)' : ''));
   return { an: an, uso: uso };
+}
+
+/* ── 3b. Segunda leitura, só da documentação (18/12/2026) ────────────
+   A leitura grande vê tudo de uma vez e pode pular uma cláusula. Esta lê só
+   as páginas que falam de documento, com a lista já pronta na mão e as
+   palavras que o sistema achou no texto e ninguém explicou. Nada entra sem a
+   frase do edital: o que a IA disser e não estiver escrito é descartado. */
+var AN_ESQ_HAB = (function () {
+  var S = { type: 'string' }, B = { type: 'boolean' }, M = { type: 'string', enum: ['proposta', 'habilitacao', 'contratacao'] }, ob = function (p) { return { type: 'object', additionalProperties: false, required: Object.keys(p), properties: p }; };
+  return ob({
+    faltou: { type: 'array', items: ob({ doc: S, exigencia: S, tipo: { type: 'string', enum: AN_TIPOS }, categoria: { type: 'string', enum: ['Jurídica', 'Fiscal e trabalhista', 'Econômico-financeira', 'Técnica', 'Declarações', 'Outros'] }, obrigatorio: B, momento: M, acao: S, pag: S, trecho: S }) },
+    corrigir: { type: 'array', items: ob({ linha: { type: 'integer' }, erro: { type: 'string', enum: ['exigencia_errada', 'momento_errado', 'nao_e_exigido'] }, exigencia: S, momento: M, pag: S, trecho: S }) }
+  });
+})();
+function _anPagsHab(texto) {
+  var re = /habilita[cç]|atestad|certid|balan[cç]o|registro (n[oa]|junto)|\bcrea\b|\bcau\b|\bcr[amqf]\b|qualifica[cç][aã]o (t[eé]c|econ)|declara[cç][aã]o|vistoria|visita t[eé]c|alvar[aá]|licen[cç]a|respons[aá]vel t[eé]c|patrim[oô]nio l|capital social|[ií]ndice|amostra|cat[aá]logo|garantia (de|da) proposta|anvisa|autoriza[cç][aã]o de func|acervo|\bart\b/gi;
+  var cabe = 120000;
+  return String(texto || '').split(/\n(?=\[(?:pág\. \d|planilha ))/).map(function (p, i) { return { i: i, t: p.slice(0, 30000), n: (p.match(re) || []).length }; }).filter(function (p) { return p.n > 1; })
+    .sort(function (a, b) { return b.n - a.n; }).filter(function (p) { if (cabe < p.t.length) return false; cabe -= p.t.length; return true; }).sort(function (a, b) { return a.i - b.i; });
+}
+async function _anConferirHab(an, texto, ramos) {
+  var T = NHConf.preparar(texto), r = { em: Date.now(), entrou: 0, mudou: 0, semFrase: 0, citados: [], erro: '' };
+  var pags = T.vazio ? [] : _anPagsHab(texto);
+  if (pags.length) try {
+    var pis = NHConf.pistas(T, an), j = await chamarClaude(_nhClaudeKey(), [{ text: pags.map(function (p) { return p.t; }).join('\n') }, { text:
+      'Acima estão as páginas de um edital que falam de documentos. Você é o revisor que assina a lista de habilitação: o primeiro analista já fez a lista abaixo e o seu trabalho é achar o que ele ERROU ou ESQUECEU. Uma exigência esquecida inabilita a empresa.\n\n' +
+      'LISTA DO PRIMEIRO ANALISTA\n' + (an.habilitacao || []).map(function (h, i) { return (i + 1) + '. ' + h.doc + ' [' + (h.momento || 'habilitacao') + (h.obrigatorio === false ? ', opcional' : '') + ']: ' + String(h.exigencia || '').slice(0, 260); }).join('\n') + '\n\n' +
+      (pis.length ? 'PALAVRAS QUE O SISTEMA ACHOU NO TEXTO E QUE NÃO ESTÃO NA LISTA (verifique uma por uma; muitas são só menção, e aí não são exigência):\n' + pis.map(function (p) { return '- ' + p.nome + ' (pág. ' + p.pags.join(', ') + ')'; }).join('\n') + '\n\n' : '') +
+      (ramos && ramos.length ? 'NESTE RAMO costumam pedir: ' + ramos.map(function (x) { return x.doc; }).join('; ') + '. Só vale o que está escrito aqui.\n\n' : '') +
+      'RESPONDA\n- "faltou": cada documento que a EMPRESA LICITANTE tem de apresentar e que não está na lista. Um por linha. "exigencia" com todos os números e condições. "momento": proposta, habilitacao ou contratacao (só o vencedor). "acao": como providenciar. Não inclua: o que já está na lista com outro nome; obrigação de execução que não é documento; documento do órgão; regra geral da lei; penalidade ou perda de garantia que só cita o documento (é exigência apenas se a frase manda APRESENTAR, COMPROVAR ou DECLARAR); exigência do fiscal durante o contrato.\n' +
+      '- "corrigir": só quando a linha está errada de verdade: exigencia_errada (número, percentual, prazo ou condição diferente do texto, ou faltando), momento_errado, nao_e_exigido. Em "exigencia", escreva o texto certo e completo; em "momento", o certo.\n' +
+      '- "trecho": a frase do edital que prova, copiada LITERALMENTE, até 200 caracteres. Sem frase que prove, não responda a linha: o sistema descarta. "pag": a página.\n- Se a lista está completa e certa, devolva as duas listas vazias. Não invente para parecer útil.' }], 24000, { longo: true, formato: AN_ESQ_HAB, esforco: 'medium' });
+    var u = j.usage || {}, uso = { in: u.input_tokens || 0, out: u.output_tokens || 0 }; uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100; _anContar(uso, false); r.usd = uso.usd;
+    var v = _nhLerAnaliseEdital(_nhClaudeTexto(j)); if (!v) throw new Error('resposta vazia');
+    (v.corrigir || []).forEach(function (c) {
+      var h = an.habilitacao[c.linha - 1], f = NHConf.frase(T, c.trecho); if (!h || !f.ok) return;
+      if (c.erro === 'nao_e_exigido') { h.obrigatorio = false; h.revisao = 'A revisão entendeu que o edital não exige: confira.'; }
+      else if (c.erro === 'momento_errado') h.momento = c.momento;
+      else if (String(c.exigencia || '').length > 5) h.exigencia = c.exigencia;
+      h.trecho = c.trecho; h.pag = f.pag || c.pag; r.mudou++;
+    });
+    (v.faltou || []).forEach(function (h) {
+      var f = NHConf.frase(T, h.trecho); if (!f.ok || !h.doc) return;
+      if (an.habilitacao.some(function (x) { return _dsNorm(x.doc) === _dsNorm(h.doc); })) return;
+      h.atestado_atende = h.tipo === 'atestado' ? 'conferir' : 'nao_se_aplica'; h.pag = f.pag || h.pag; h.revisao = 'Achado na segunda leitura.';
+      an.habilitacao.push(h); r.entrou++;
+    });
+  } catch (e) { console.warn('[análise] segunda leitura', e); r.erro = e.message || String(e); }
+  else r.erro = 'o edital é escaneado, sem texto para conferir';
+  /* A frase citada existe? A página está certa? Isto é conta, não é IA. */
+  if (!T.vazio) {
+    [].concat(an.habilitacao || [], an.riscos || []).forEach(function (h) { if (!h.trecho) return; var f = NHConf.frase(T, h.trecho); if (f.ok) { if (f.pag) h.pag = f.pag; } else h.sem_frase = true; });
+    (an.habilitacao || []).forEach(function (h) { if (!h.trecho) h.sem_frase = true; if (h.sem_frase) r.semFrase++; });
+    r.citados = NHConf.pistas(T, an).map(function (p) { return p.nome + ' (pág. ' + p.pags.slice(0, 3).join(', ') + ')'; }).slice(0, 14);
+  }
+  r.total = (an.habilitacao || []).length;
+  an.revisao_hab = r;
+  return r;
 }
 
 /* ── 4. Habilitação conferida pelo sistema, sem IA ─────────────────── */
@@ -397,9 +482,11 @@ function _anCruzar(an, f, sessao) {
       h.situacao = ach || f.erro || h.categoria === 'Outros' ? 'conferir' : 'falta'; h.no_dossie = ach ? 'pode ser: ' + ach.nome + ' · ' + ach.fonte : _anNaoLi(f);
     }
     if (h.obrigatorio === false && (h.situacao === 'falta' || h.situacao === 'vencido')) h.situacao = 'conferir';
+    /* Só o vencedor apresenta: não impede de disputar, mas precisa saber. */
+    if (h.momento === 'contratacao' && (h.situacao === 'falta' || h.situacao === 'vencido')) { h.no_dossie = [h.situacao === 'falta' ? 'a empresa ainda não tem' : h.no_dossie, 'só é pedido de quem vencer'].filter(Boolean).join(', '); h.situacao = 'conferir'; }
     return h;
   });
-  var r = o.habilitacao.map(function (h) { return h.situacao; });
+  var r = o.habilitacao.map(function (h) { return h.momento === 'contratacao' && h.situacao === 'conferir' ? 'tem' : h.situacao; });
   o.status = r.some(function (s) { return s === 'falta' || s === 'vencido' || s === 'conferir'; }) ? 'PENDENCIAS' : 'APTA';
   if (!r.length) o.status = 'PENDENCIAS';      /* sem a parte da habilitação ninguém pode dizer que está apta */
   if (an.status === 'NAO_APTA' && o.status !== 'APTA') o.status = 'NAO_APTA';
@@ -483,67 +570,88 @@ async function _anItensPncp(chave) {
       var r = await fetch('https://pncp.gov.br/api/pncp/v1/orgaos/' + p.cnpj + '/compras/' + p.ano + '/' + p.seq + '/itens?pagina=' + g + '&tamanhoPagina=50', { signal: AbortSignal.timeout(20000) });
       if (!r.ok) break;
       var j = await r.json(), l = Array.isArray(j) ? j : j.data || [];
-      l.forEach(function (i) { out.push({ n: i.numeroItem, desc: String(i.descricao || '').replace(/\s+/g, ' ').trim().slice(0, 400), unid: String(i.unidadeMedida || 'un').slice(0, 20), qtd: +i.quantidade || 0, vunit: +i.valorUnitarioEstimado || 0 }); });
+      l.forEach(function (i) { out.push({ n: i.numeroItem > 9999 ? out.length + 1 : i.numeroItem, total: +i.valorTotal || 0, desc: String(i.descricao || '').replace(/\s+/g, ' ').trim().slice(0, 400), unid: String(i.unidadeMedida || 'un').slice(0, 20), qtd: +i.quantidade || 0, vunit: +i.valorUnitarioEstimado || 0 }); });
       if (l.length < 50) break;
     }
   } catch (_e) { return []; }
   return out;
 }
-/* Quantas linhas de item a tabela parece ter: 1, 2, 3… em linhas que também
-   trazem unidade ou valor. É só desconfiança: serve para mandar reler. */
-function _anContarLinhas(texto) {
-  var un = /\b(und?|unid(ade)?s?|serv(i[cç]o)?s?|m[eê]s(es)?|kg|m[23²³]?|cx|caixas?|pct|pacotes?|di[aá]rias?|horas?|hr?s|litros?|lt?s?|frascos?|fr|par(es)?|kits?|rolos?|gl|pe[cç]as?|p[cç]s?|conj(unto)?s?|vb|verba|global|ampolas?|comprimidos?|cp)\b|\d{1,3}(\.\d{3})*,\d{2}/i;
-  var melhor = 0, seq = 0, ult = 0, ls = String(texto || '').split('\n');
-  for (var i = 0; i < ls.length; i++) {
-    var m = ls[i].match(/^\s*(?:item\s*)?0{0,3}([1-9]\d{0,2})\s*(?:[|.)–-]\s*)?(?=[\sA-Za-zÀ-ú|])/i); if (!m) continue;
-    var n = +m[1]; if (n !== 1 && n !== seq + 1) continue;
-    if (/^\s*\d+\s*[.)]\s*(d[aeo]s?|disposi|objeto|condi|prazo)\b/i.test(ls[i]) || !un.test([ls[i].slice(m[0].length), ls[i + 1] || '', ls[i + 2] || ''].join(' '))) continue;
-    if (n === 1 && seq > 1 && i - ult < 3) continue;
-    seq = n; ult = i; if (seq > melhor) melhor = seq;
-  }
-  return melhor;
-}
-/* Leitura só da tabela de itens, com as páginas que parecem ter tabela. */
+/* Leitura só da tabela de itens. Edital grande vai em partes, para nenhuma
+   tabela ficar de fora por falta de espaço. Devolve {itens, total}. */
 var AN_ESQ_ITENS = { type: 'object', additionalProperties: false, required: ['itens_total', 'itens'], properties: { itens_total: { type: 'integer' }, itens: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['n', 'descricao', 'qtd', 'un', 'valor_unit'], properties: { n: { type: 'string' }, descricao: { type: 'string' }, qtd: { type: 'string' }, un: { type: 'string' }, valor_unit: { type: 'string' } } } } } };
-async function _anLerSoItens(texto) {
+async function _anLerSoItens(texto, problema) {
   var pags = String(texto || '').split(/\n(?=\[(?:pág\. \d|planilha ))/), pts = pags.map(function (p, i) {
     var n = (p.match(/\b(itens?|quant(idade)?|qtde?|unid(ade)?|und|valor unit|descri[cç][aã]o|especifica[cç]|lote)\b/gi) || []).length + (p.match(/^\s*\d{1,3}\s*\|/gm) || []).length * 3 + (p.match(/\d,\d{2}/g) || []).length;
     return { i: i, n: n, t: p.slice(0, 60000) };
   }).filter(function (p) { return p.n > 2; }).sort(function (a, b) { return b.n - a.n; });
-  var cabe = 140000, usa = pts.filter(function (p) { if (cabe < p.t.length) return false; cabe -= p.t.length; return true; }).sort(function (a, b) { return a.i - b.i; });
-  if (!usa.length) return [];
-  var j = await chamarClaude(_nhClaudeKey(), [{ text: usa.map(function (p) { return p.t; }).join('\n') }, { text: 'Acima estão páginas de um edital e do termo de referência. Extraia a TABELA DE ITENS da contratação: uma entrada para CADA linha, na ordem. Não resuma: se houver 200 linhas, traga as 200. Se a disputa é por lote, traga as linhas de dentro dos lotes, nunca o lote como item. Se a mesma tabela aparece repetida (edital, TR, proposta), traga uma vez. "n": número do item no edital. "descricao": até 160 caracteres. "qtd" e "valor_unit": só números no formato brasileiro, "" se não houver. "itens_total": quantas linhas a tabela tem.' }], 40000, { longo: true, formato: AN_ESQ_ITENS, esforco: 'low' });
-  var r = _nhLerAnaliseEdital(_nhClaudeTexto(j)), u = j.usage || {}, uso = { in: u.input_tokens || 0, out: u.output_tokens || 0 };
-  uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100; _anContar(uso, false);
-  return r && !r._cortada ? _anItensLimpos(r.itens) : [];
+  var cabe = 420000, usa = pts.filter(function (p) { if (cabe < p.t.length) return false; cabe -= p.t.length; return true; }).sort(function (a, b) { return a.i - b.i; });
+  var blocos = []; usa.forEach(function (p) { var b = blocos[blocos.length - 1]; if (!b || b.n + p.t.length > 150000) blocos.push(b = { n: 0, t: [] }); b.t.push(p.t); b.n += p.t.length; });
+  var itens = [], total = 0;
+  for (var k = 0; k < blocos.length; k++) {
+    var j = await chamarClaude(_nhClaudeKey(), [{ text: blocos[k].t.join('\n') }, { text:
+      'Acima estão páginas de um edital' + (blocos.length > 1 ? ' (parte ' + (k + 1) + ' de ' + blocos.length + ')' : '') + '. Extraia a TABELA DE ITENS da contratação, aquela em que a empresa vai pôr preço. Um item a menos ou um número trocado faz a empresa perder dinheiro.\n' +
+      '- Fonte: a tabela do termo de referência, da planilha ou do modelo de proposta, na versão mais nova. A do estudo técnico preliminar (ETP), da pesquisa de preços ou do mapa de cotação NÃO serve se houver a do TR. Se a mesma tabela se repete, traga uma vez.' + (blocos.length > 1 ? ' Se nesta parte não há tabela de itens, devolva a lista vazia.' : '') + '\n' +
+      '- Primeiro conte as linhas ("itens_total"); depois escreva uma entrada para CADA linha, na ordem, sem resumir: se há 200, traga as 200. Em lote, traga as linhas de dentro, nunca o lote. Cota reservada para ME/EPP é outro item.\n' +
+      '- A descrição pode vir quebrada em várias linhas e os números só na última: junte pela numeração, sem passar número de um item para outro.\n' +
+      '- "n": número no edital (com o lote, se a numeração recomeça: "2.1"). "descricao": até 160 caracteres, com o que muda o preço (medida, capacidade, concentração, marca de referência). "qtd": a quantidade que multiplica o unitário, não o número de meses nem o código. "un": a unidade; se o preço é mensal, "mês" ou "posto/mês". "valor_unit": o preço de UMA unidade, nunca o total, com todas as casas decimais; "" se não houver. Só números no formato brasileiro.\n' +
+      '- Confira cada linha: qtd × valor_unit tem de dar o total escrito na tabela.' +
+      (problema ? '\n\nA leitura anterior tinha este defeito, resolva: ' + problema : '') }], 60000, { longo: true, formato: AN_ESQ_ITENS, esforco: 'medium' });
+    var r = _nhLerAnaliseEdital(_nhClaudeTexto(j)), u = j.usage || {}, uso = { in: u.input_tokens || 0, out: u.output_tokens || 0 };
+    uso.usd = Math.round((uso.in * 2 + uso.out * 10) / 1e4) / 100; _anContar(uso, false);
+    if (!r) continue;
+    itens = itens.concat(_anItensLimpos(r.itens)); total += Math.max(r.itens_total || 0, (r.itens || []).length);
+  }
+  return { itens: itens, total: total };
+}
+/* Todas as listas passam pela mesma conferência; fica a que tem mais prova. */
+function _anMelhorLista(cands, o) {
+  var m = null;
+  cands.forEach(function (c) { if (!c || !c.itens || !c.itens.length) return; var r = NHConf.conferir(c.itens, o); r.de = c.de; if (!m || r.pontos > m.pontos + 0.01) m = r; });
+  return m;
+}
+/* O texto do edital, para conferir a lista lida pelo botão (sem gastar IA). */
+var _anTextos = {};
+async function _anTextoDe(chave) {
+  var g = _anTextos[chave]; if (g && Date.now() - g.em < 1.8e6) return g;
+  var f = await _anFontes(chave), a = f.arqs.filter(function (x) { return x.usar; }); if (!a.length) return null;
+  var l = await _anLer(a, null); return _anTextos[chave] = { em: Date.now(), texto: l.texto, completo: l.completo };
+}
+/** Confere a lista que veio do leitor rápido do TR, antes de gravar. */
+async function anConferirDoc(chave, doc, aviso) {
+  try {
+    if (aviso) aviso('Conferindo a lista com o PNCP e com o texto do edital…');
+    var pn = await _anItensPncp(chave), tx = null; try { tx = await _anTextoDe(chave); } catch (e) { console.warn('[itens] texto', e); }
+    var T = tx && NHConf.preparar(tx.texto), o = { T: T, completo: !!(tx && tx.completo), pncp: pn, declarados: doc._declarados || 0 }, c = [{ de: 'TR', itens: doc.itens }, { de: 'PNCP', itens: pn }];
+    var m = _anMelhorLista(c, o);
+    if (tx && m && m.st === 'trava') {
+      if (aviso) aviso('A lista não fechou. Lendo de novo, só a tabela de itens…');
+      try { var s = await _anLerSoItens(tx.texto, m.motivos.join('; ')); o.declarados = Math.max(o.declarados, s.total); c.push({ de: 'itens', itens: s.itens }); m = _anMelhorLista(c, o); } catch (e2) { console.warn('[itens] releitura', e2); }
+    }
+    if (m) { doc.itens = m.itens; doc.conferencia = NHConf.paraDoc(m); }
+  } catch (e3) { console.warn('[itens] conferência', e3); }
+  delete doc._declarados;
+  doc.travado = !!NHPrecos.forma(Object.assign({}, ITENS_TR[chave] || {}, doc), _nhProcDe(chave)).travado;
+  return doc;
 }
 async function _anGuardarItens(eK, an, texto, completo) {
-  var d = ITENS_TR[eK] || {}, atual = d.itens || [], respondeu = NHPrecos.temResposta(d) || _itMarcados(d) > 0, aviso = '';
-  var novos = _anItensLimpos(an.itens), visto = _anContarLinhas(texto), total = Math.max(+an.itens_total || 0, novos.length);
-  /* 18/12/2026: "a IA gera 1 item, mando gerar de novo e ela gera certo". A
-     leitura grande às vezes resume a tabela, e antes o sistema acreditava no
-     total que ela mesma dizia. Agora lista curta ou menor que a tabela é
-     conferida sozinha: PNCP (de graça), leitor do TR e, por fim, uma
-     leitura só dos itens. Fica a lista mais completa. */
-  var curta = novos.length <= 2, falta = function () { return novos.length < Math.max(total, visto) * 0.95; };
-  if ((curta || falta() || an._cortada) && !respondeu && atual.length <= Math.max(total, 2)) {
-    var pega = function (l) { if (l && l.length > novos.length) novos = l; };
-    pega(await _anItensPncp(eK));
-    if (novos.length <= 2 || falta()) {
-      var g = null; try { g = await _nhLerTRParaChave(eK); } catch (_e) { /* segue */ }
-      if (g && g.ok) pega(g.doc.itens);
-      if (falta() || (novos.length <= 2 && !(g && g.ok))) try { pega(await _anLerSoItens(texto)); } catch (_e2) { console.warn('[análise] itens', _e2); }
+  var d = ITENS_TR[eK] || {}, atual = d.itens || [], respondeu = NHPrecos.temResposta(d) || _itMarcados(d) > 0, aviso = '', m = null;
+  var pn = await _anItensPncp(eK), T = NHConf.preparar(texto), o = { T: T, completo: completo, pncp: pn, declarados: +an.itens_total || 0, total: _anTopo(an.valor_estimado) };
+  var c = [{ de: 'análise', itens: _anItensLimpos(an.itens) }, { de: 'PNCP', itens: pn }];
+  if (!respondeu) {
+    m = _anMelhorLista(c, o);
+    if (!m || m.st === 'trava') {
+      var pq = m ? m.motivos.join('; ') : 'a lista veio vazia';
+      try { var s = await _anLerSoItens(texto, pq); if (s.total) o.declarados = s.total; c.push({ de: 'itens', itens: s.itens }); m = _anMelhorLista(c, o); } catch (e) { console.warn('[análise] itens', e); }
+      if (!m || m.st === 'trava') try { var g = await _nhLerTRParaChave(eK); if (g && g.ok) { c.push({ de: 'TR', itens: g.doc.itens }); m = _anMelhorLista(c, o); } } catch (_e) { /* segue com o que tem */ }
     }
-    if (novos.length < total * 0.95) {
-      /* Lista pela metade engana quem precifica: melhor não mandar. */
-      aviso = 'O edital tem ' + total + ' itens e só consegui ' + novos.length + ': a planilha não foi enviada ao cliente. Abra "Itens" e use "Ler o TR".'; novos = [];
-    } else if (novos.length && novos.length < visto * 0.8) aviso = 'A tabela parece ter ' + visto + ' linhas e a lista ficou com ' + novos.length + ' itens: confira em "Itens".';
   }
+  var novos = m ? m.itens : [];
+  if (m && m.st === 'trava') aviso = 'Confira a lista de itens antes de mandar ao cliente: ' + m.motivos[0] + '. Abra "Itens do TR".';
   var doc = { empresa: String((_nhLinhaEdital(eK) || [])[2] || '').trim().replace(/\s+/g, ' ').toUpperCase() };
   Object.assign(doc, await _nhFormaParaDoc(eK, an.precificacao, texto, completo));
-  var usar = novos.length && (!atual.length || (!respondeu && novos.length > atual.length));
+  var usar = novos.length && !respondeu && (!atual.length || novos.length >= atual.length || m.st === 'ok');
   if (usar) {
-    doc.itens = novos; doc.natureza = String(an.natureza || ''); doc.colunas = (an.colunas || []).slice(0, 3).map(function (c) { return { id: c, rot: AN_COLUNAS[c] }; }).filter(function (c) { return c.rot; });
+    doc.itens = novos; doc.conferencia = NHConf.paraDoc(m); doc.travado = !!NHPrecos.forma(Object.assign({}, d, doc), _nhProcDe(eK)).travado; doc.natureza = String(an.natureza || ''); doc.colunas = (an.colunas || []).slice(0, 3).map(function (c) { return { id: c, rot: AN_COLUNAS[c] }; }).filter(function (c) { return c.rot; });
     doc.extraidoEm = new Date().toLocaleString('pt-BR'); doc.extraidoMs = Date.now(); doc.extraidoPor = (auth.currentUser && auth.currentUser.email) || '';
   }
   /* A IA falou de um item que não está na lista: alguém confere. */
@@ -595,12 +703,15 @@ async function _anExecutar(chave, emp, arqs, avulsa, impressaoAntes) {
     if (impressaoAntes && impressaoAntes === lidos.impressao && !confirm('Os arquivos são os mesmos da análise guardada. Fazer de novo gasta IA outra vez. Continuar?')) return null;
     var f = emp ? await _hbFontes(emp) : null, eK = avulsa ? '' : _anChaveEdital(chave), dados = eK ? _nhContextoViabilidade(eK.slice(2)) : null;
     if (dados) { dados.contrato = { historico: _nhHistoricoContratos(eK.slice(2)) }; }
-    _anEstado(chave, 'O Claude está lendo o edital (1 a 3 minutos). Pode fechar esta janela, mas não o sistema.');
-    var hoje = new Date().toLocaleDateString('pt-BR');
-    var r = await _anChamar(lidos.partes.concat([{ text: _nhPromptAnaliseEdital(hoje, _anAtestados(f), dados, lidos.imagens > 0) }]));
-    var ses = (_anLinhas(chave)[0] || { r: [] }).r[1], cru = _anCruzar(r.an, f, ses);
-    var extra = { arquivos: lidos.lidos.map(function (x) { return x.nome; }).slice(0, 40), naoLidos: lidos.fora.slice(0, 30), impressao: lidos.impressao, uso: r.uso };
-    if (avulsa) return Object.assign({ analise: cru, empresa: emp, data: hoje, avulsa: true, avisos: [] }, extra);
+    _anEstado(chave, 'O Claude está lendo o edital (2 a 4 minutos). Pode fechar esta janela, mas não o sistema.');
+    var hoje = new Date().toLocaleDateString('pt-BR'), lin = (_anLinhas(chave)[0] || { r: [] }).r, ramos = NHConf.ramos(String(lin[4] || ''), lidos.texto);
+    var r = await _anChamar(lidos.partes.concat([{ text: _nhPromptAnaliseEdital(hoje, _anAtestados(f), dados, lidos.imagens > 0, ramos) }]));
+    _anEstado(chave, 'Segunda leitura: procurando exigência esquecida…');
+    var rv = await _anConferirHab(r.an, lidos.texto, ramos); r.uso.usd = Math.round((r.uso.usd + (rv.usd || 0)) * 100) / 100;
+    r.an.ramo = ramos.map(function (x) { return x.nome; }).join(' e ');
+    var ses = lin[1], cru = _anCruzar(r.an, f, ses);
+    var extra = { arquivos: lidos.lidos.map(function (x) { return x.nome; }).slice(0, 40), naoLidos: lidos.fora.slice(0, 30), dispensados: lidos.dispensados.slice(0, 12), impressao: lidos.impressao, uso: r.uso };
+    if (avulsa) { var cf = _anMelhorLista([{ de: 'análise', itens: _anItensLimpos(r.an.itens) }], { T: NHConf.preparar(lidos.texto), completo: lidos.completo, declarados: +r.an.itens_total || 0, total: _anTopo(r.an.valor_estimado) }); return Object.assign({ analise: cru, empresa: emp, data: hoje, avulsa: true, avisos: [], conferencia: cf && NHConf.paraDoc(cf) }, extra); }
     _anEstado(chave, 'Guardando no processo e no Viabilidade…');
     var reg = await _anGuardar(chave, emp, r.an, cru, extra, lidos.texto, lidos.completo, dados);
     return reg;
@@ -648,7 +759,7 @@ async function _anReaproveitar(id) {
     await _anGuardarViab(k, an, dados, hoje);
     if ((o.itens || []).length && !((ITENS_TR[k] || {}).itens || []).length) {
       var c = { empresa: emp.replace(/\s+/g, ' ').toUpperCase(), itens: o.itens, natureza: o.natureza || '', colunas: o.colunas || [], extraidoEm: new Date().toLocaleString('pt-BR'), extraidoMs: Date.now(), extraidoPor: 'aproveitada' };
-      if (o.forma) c.forma = o.forma; if (o.formaNH) c.formaNH = o.formaNH; if (o.modo) c.modo = o.modo;
+      if (o.conferencia) c.conferencia = o.conferencia; if (o.forma) c.forma = o.forma; if (o.formaNH) c.formaNH = o.formaNH; if (o.modo) c.modo = o.modo;
       c.travado = !!NHPrecos.forma(c, _nhProcDe(k)).travado;
       await _nhGravarItensTR(k, c);
     }
@@ -751,7 +862,7 @@ async function _anMostrar(reg, de) {
     var k = _anChaveEdital(ctx.chave);
     out.innerHTML = ((reg.avisos || []).length ? '<div class="an-erro">' + reg.avisos.map(esc0).join('<br>') + '</div>' : '') +
       (an._cortada ? '<div class="an-erro">A resposta da IA veio cortada no fim: confira se não falta nada em itens e execução.</div>' : '') +
-      ((reg.naoLidos || []).length ? '<div class="an-erro"><b>Não foram lidos:</b> ' + esc0(reg.naoLidos.join('; ')) + '</div>' : '') +
+      ((reg.naoLidos || []).length ? '<div class="an-erro"><b>Não foram lidos:</b> ' + esc0(reg.naoLidos.join('; ')) + '</div>' : '') + ((reg.dispensados || []).length ? '<div class="an-meta">Preparatórios que não servem de fonte, deixados de fora: ' + esc0(reg.dispensados.join('; ')) + '</div>' : '') +
       nhRenderAnaliseEdital(a, { data: reg.data, arquivos: reg.arquivos, semEmpresa: !emp, viab: an.viabilidade || (k && ANALISES_VIAB[k]) || null, forma: k && (ITENS_TR[k] || {}).itens ? _itForma(k) : null, uso: reg.uso, chaveItens: k, aproveitada: reg.por === 'aproveitada' });
   };
   if (!emp) return pinta(_anCruzar(an, null));
